@@ -52,6 +52,8 @@ dialog.big{width:min(96vw,1100px);height:94dvh;max-height:94dvh}dialog.big>texta
 .focus nav{display:none}.focus main{padding-top:8px}
 @media(max-width:700px){#tray{bottom:calc(64px + env(safe-area-inset-bottom))}}
 body:not(.focus) #xf{display:none}#xf{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;z-index:50;opacity:.6}
+#tray[hidden]{display:none}.thead{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px;box-shadow:0 4px 18px #0008}.thead progress{flex:1;min-width:50px}.thead .ic{padding:2px 8px;min-width:0}
+#tray.min{width:auto;max-width:220px;align-self:flex-end}#tray.min .tlist{display:none}#tray.min .thead{cursor:pointer;padding:4px 8px}#tray.min .thead progress{flex:none;width:56px}#tray.bad .thead{border-color:#d9534f}.tlist{display:flex;flex-direction:column;gap:8px}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>

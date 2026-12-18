@@ -335,7 +335,7 @@ const loadGoogle=()=>window.google?.accounts?Promise.resolve():new Promise((ok,n
 async function signIn(){const id=localStorage.getItem('cid');if(!id)throw Error('Paste your Google Client ID first (see README).');await loadGoogle();
   await new Promise((ok,no)=>google.accounts.oauth2.initTokenClient({client_id:id,scope:SCOPE,error_callback:e=>no(Error(e.message||e.type)),
     callback:r=>{if(r.error)return no(Error(r.error));token=r.access_token;tokenEnds=Date.now()+(r.expires_in-60)*1000;ok()}}).requestAccessToken())}
-async function api(url,opt={}){const r=await fetch(url,{...opt,headers:{...opt.headers,Authorization:'Bearer '+token}});if(!r.ok)throw Error('Google Drive error '+r.status);return r}
+async function api(url,opt={}){const r=await fetch(url,{...opt,headers:{...opt.headers,Authorization:'Bearer '+token}});if(!r.ok)throw Error(driveError(r.status));return r}
 async function sync(quiet){if(syncing)return;const ready=token&&Date.now()<tokenEnds;if(quiet&&!ready)return;syncing=true;let seen,synced,got=0,sent=0;
   try{if(!ready)await signIn();
     seen=new Set(await meta('seen')||[]);synced=await meta('synced')||{};let page='';const files=[];
@@ -345,27 +345,34 @@ async function sync(quiet){if(syncing)return;const ready=token&&Date.now()<token
         for(const it of data.items){synced[it.id]=Math.max(synced[it.id]||0,it.rev);let old=items.get(it.id);if(old&&old.rev>=it.rev)continue;
           clearTimeout(timers[it.id]);if(old){Object.keys(old).forEach(k=>delete old[k]);Object.assign(old,it)}else items.set(it.id,old=it);
           last=Math.max(last,it.rev);await req(store('items','readwrite').put(old));got++}
-        seen.add(f.id);t?.done('Downloaded')}catch(e){t?.fail(e.message);throw e}}
+        seen.add(f.id);t?.done('Downloaded')}catch(e){t?.fail(friendly(e.message),retrySync);e.shown=!!t;throw e}}
     // small items go in one file; each large file (PDF, picture) is uploaded on its own with a progress bar
     const changed=[...items.values()].filter(i=>(synced[i.id]||0)<i.rev),big=changed.filter(i=>(i.data?.length||0)>3e5),small=changed.filter(i=>!big.includes(i));
     const send=async(list,label)=>{if(!list.length)return;const revs=list.map(i=>[i.id,i.rev]),body=JSON.stringify({app:'leafline',since:0,upto:Math.max(...list.map(i=>i.rev)),items:list}),t=body.length>3e5?task(label):null;
       try{const start=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'leafline-sync-'+Date.now()+'-'+Math.random().toString(36).slice(2,6)+'.json',parents:['appDataFolder']})});
-        const made=await put(start.headers.get('Location'),body,t,label);seen.add(made.id);revs.forEach(([id,r])=>synced[id]=r);sent+=list.length;t?.done('Uploaded')}catch(e){t?.fail(e.message);throw e}};
+        const made=await put(start.headers.get('Location'),body,t,label);seen.add(made.id);revs.forEach(([id,r])=>synced[id]=r);sent+=list.length;t?.done('Uploaded')}catch(e){t?.fail(friendly(e.message),retrySync);e.shown=!!t;throw e}};
     await send(small,'Syncing notes and cards');for(const i of big)await send([i],'Uploading '+(i.name||'file'));
     localStorage.setItem('syncedAt',Date.now());
     if(!quiet)alert('Synced. Sent '+sent+', received '+got+'.');if(got)decks();
-  }catch(e){if(quiet)task('Sync').fail(e.message);else alert('Sync failed: '+e.message)}
+  }catch(e){if(!e.shown)task('Sync').fail(friendly(e.message),retrySync)}
   finally{syncing=false;if(seen){await meta('seen',[...seen]);await meta('synced',synced)}}}
 const put=(url,body,t,label)=>new Promise((ok,no)=>{const x=new XMLHttpRequest;x.open('PUT',url);x.setRequestHeader('Authorization','Bearer '+token);
   x.upload.onprogress=e=>e.lengthComputable&&t?.set(e.loaded/e.total*100,label+' '+Math.round(e.loaded/e.total*100)+'%');
-  x.onload=()=>x.status<300?ok(JSON.parse(x.responseText)):no(Error('Google Drive error '+x.status));x.onerror=()=>no(Error('Network error during upload'));x.send(body)});
+  x.onload=()=>x.status<300?ok(JSON.parse(x.responseText)):no(Error(driveError(x.status)));x.onerror=()=>no(Error('Network error during upload'));x.send(body)});
 async function download(id,t){const r=await api(DRIVE+'/'+id+'?alt=media'),total=+r.headers.get('Content-Length');if(!r.body||!total||!t)return r.json();
   const rd=r.body.getReader(),parts=[];let got=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;t.set(got/total*100,'Downloading '+Math.round(got/total*100)+'%')}
   return JSON.parse(await new Blob(parts).text())}
-// Drive-style progress tray
-function task(name){const small=h('small'),prog=h('progress',{max:100,value:0}),row=h('div',{className:'task'},h('b',{textContent:name}),prog,small);$('#tray').append(row);
-  return{set(p,msg){prog.value=p;small.textContent=msg||Math.round(p)+'%'},done(msg='Done'){prog.value=100;small.textContent='✓ '+msg;setTimeout(()=>row.remove(),2500)},
-    fail(msg){row.classList.add('bad');prog.hidden=true;small.textContent='⚠ '+msg;row.append(B('Dismiss',()=>row.remove()))}}}
+// Drive-style progress tray: a card per file, or a small pill when minimised
+const tasks=new Set,tl=h('div',{className:'tlist'}),tt=h('b'),tp=h('progress',{max:100,value:0});let tmin=localStorage.getItem('trayMin')==='1';
+const tm=I('▾','Minimise',e=>{e.stopPropagation();tmin=!tmin;localStorage.setItem('trayMin',+tmin);trayDraw()}),th=h('div',{className:'thead'},tt,tp,tm);
+th.onclick=()=>{if(tmin){tmin=false;localStorage.setItem('trayMin',0);trayDraw()}};
+function trayDraw(){const t=$('#tray'),all=[...tasks],live=all.filter(x=>!x.bad&&!x.fin),pct=live.length?Math.round(live.reduce((a,x)=>a+x.p,0)/live.length):100;
+  t.hidden=!all.length;t.classList.toggle('min',tmin);t.classList.toggle('bad',all.some(x=>x.bad));tm.textContent=tmin?'▴':'▾';tp.value=pct;
+  tt.textContent=all.some(x=>x.bad)?'⚠ Problem':live.length?(tmin?'⬆ '+pct+'%':live.length+' in progress · '+pct+'%'):'✓ Done'}
+function task(name){const st={p:0},small=h('small'),prog=h('progress',{max:100,value:0}),row=h('div',{className:'task'},h('b',{textContent:name}),prog,small),gone=()=>{row.remove();tasks.delete(st);trayDraw()};
+  tasks.add(st);tl.append(row);if(!$('#tray').contains(th))$('#tray').append(th,tl);trayDraw();
+  return{set(p,msg){st.p=p;prog.value=p;small.textContent=msg||Math.round(p)+'%';trayDraw()},done(msg='Done'){st.p=100;st.fin=true;prog.value=100;small.textContent='✓ '+msg;trayDraw();setTimeout(gone,2500)},
+    fail(msg,retry){st.bad=true;prog.hidden=true;small.textContent='⚠ '+msg;row.append(bar(...[retry&&B('↻ Retry',()=>{gone();retry()},'go'),B('Dismiss',gone)]));trayDraw()}}}
 // full screen (iPhone has no real full screen, so the menu is hidden instead)
 function fullscreen(){const d=document,el=d.documentElement;if(d.fullscreenElement){d.exitFullscreen();return}
   if(el.requestFullscreen)el.requestFullscreen().catch(()=>d.body.classList.toggle('focus'));else d.body.classList.toggle('focus')}
@@ -414,3 +421,7 @@ function examDialog(item){const target=item.type==='folder'?item:items.get(deckF
 function examList(){const roots=live().filter(f=>f.exam&&daysLeft(f)>=1).sort((a,b)=>daysLeft(a)-daysLeft(b));
   const el=modal(h('h2',{textContent:'📅 Exams'}),roots.length?roots.map(r=>{const q=newQuota(r);return h('div',{className:'item'},h('b',{textContent:nameOf(r)}),
     h('div',{textContent:r.exam+' · '+daysLeft(r)+' days left'}),h('small',{textContent:q.total+' cards · '+q.R+' not started · '+q.left+' new left today'}),bar(B('Change',()=>{el.remove();examDialog(r)})))}):h('p',{textContent:'No exam dates set. Tap 📅 on a deck, PDF, video or paper.'}),bar(B('Close',()=>el.remove())))}
+
+function driveError(status){if(status===401)token=null;return status===401?'Google sign-in expired. Tap Retry to sign in again.':status===403?'Google Drive refused the request (storage full or access denied).':'Google Drive error '+status}
+const friendly=m=>/Failed to fetch|NetworkError|Network error/i.test(m)?'No internet connection, or the upload was interrupted.':m;
+const retrySync=()=>sync(!!(token&&Date.now()<tokenEnds));
