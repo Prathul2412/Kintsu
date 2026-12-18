@@ -47,6 +47,11 @@ dialog.big{width:min(96vw,1100px);height:94dvh;max-height:94dvh}dialog.big>texta
 .stamps .meta{justify-content:flex-start;margin:4px 0}
 .cloze{color:var(--acc);font-weight:700}
 .acts{display:flex;gap:4px}.badge{margin-left:6px;color:var(--acc);white-space:nowrap}
+#tray{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:99;display:flex;flex-direction:column;gap:8px;width:min(320px,calc(100vw - 24px))}
+.task{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:4px;box-shadow:0 4px 18px #0008}.task progress{width:100%}.task.bad{border-color:#d9534f}
+.focus nav{display:none}.focus main{padding-top:8px}
+@media(max-width:700px){#tray{bottom:calc(64px + env(safe-area-inset-bottom))}}
+body:not(.focus) #xf{display:none}#xf{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;z-index:50;opacity:.6}
 </style>
-<nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nb">⚙️ Settings</button></nav><main></main>
+<nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>

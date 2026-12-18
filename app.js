@@ -16,7 +16,9 @@ function drop(it){it.deleted=true;const src=it.src;delete it.data;save(it,1);
   const s=items.get(src);if(s&&!s.page&&!live().some(i=>i.src===src))drop(s)}
 function detach(f){if(live().some(i=>i.src===f.id)){f.page='';save(f,1)}else drop(f)}
 function show(...k){cleanup?.();cleanup=null;speechSynthesis?.cancel();main.replaceChildren(...k.flat().filter(Boolean));main.scrollTop=0}
-const read=f=>new Promise(ok=>{const r=new FileReader;r.onload=()=>ok(r.result);r.readAsDataURL(f)});
+const read=f=>{const t=f.size>2e5?task(f.name):null;return new Promise((ok,no)=>{const r=new FileReader;
+  r.onprogress=e=>e.lengthComputable&&t?.set(e.loaded/e.total*100,'Adding '+Math.round(e.loaded/e.total*100)+'%');
+  r.onload=()=>{t?.done('Saved on this device');ok(r.result)};r.onerror=()=>{t?.fail('Could not read this file');no(r.error)};r.readAsDataURL(f)})};
 const pick=(accept,fn)=>h('input',{type:'file',accept,multiple:true,onchange:async e=>{for(const f of e.target.files)await fn(f)}}).click();
 const nameOf=i=>i.title||i.name||i.front||'Image card';
 const look={folder:['📁','#d99a2b','Folder'],page:['📝','#1f8a6d','Paper'],pdf:['📕','#c4493d','PDF'],video:['▶️','#7a56c2','Video'],card:['🃏','#2f74c0','Card']};
@@ -169,7 +171,7 @@ function study(folder='',all,paper,gate){const out=(...k)=>gate?gate.el.replaceC
     rv={act,done:false,undo};const pad=h('div',{className:'swipe',textContent:'Swipe here: tap to show, then swipe to rate'});out(gate&&B('Skip this time',()=>gate.el.remove()),bar(edit,I('⏸️','Suspend: skip this card until you resume it',()=>suspendNow(x,q,past,next)),I('🗑️','Delete this card',()=>deleteNow(x,q,past,next)),past.length&&I('↩️','Undo last rating (Z)',undo),I('🔄','Reset this card’s progress',()=>{if(!resetCards([x],'this card'))return;for(let i=past.length;i--;)if(past[i].x.c.s===c.s)past.splice(i,1);q.unshift(x);next()})),h('div',{className:'sheet review'},h('small',{textContent:q.length+1+' left'+(c.ctx?' · '+c.ctx:'')+(rootOfCard(x)?' · 📅 exam in '+daysLeft(rootOfCard(x))+'d':'')}),face,c.img&&zoomBox(h('div',{className:'wrap'},h('img',{src:items.get(c.img)?.data}))).view,extra,act,matchMedia('(pointer:coarse)').matches&&pad));swipes(act.parentElement)};next()}
 async function reader(p,focus){p.ann||=[];show(h('p',{textContent:'Opening…'}));let doc;
   try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    doc=await pdfjsLib.getDocument({data:await(await fetch(items.get(p.src).data)).arrayBuffer(),isEvalSupported:false}).promise}catch(e){return show(tools(p),h('p',{textContent:'Could not open this PDF. '+e.message}))}
+    doc=await pdfjsLib.getDocument({data:await(await fetch(items.get(p.src)?.data||Promise.reject(Error('The file has not reached this device yet. Open Settings and tap Sync now on both devices.')))).arrayBuffer(),isEvalSupported:false}).promise}catch(e){return show(tools(p),h('p',{textContent:'Could not open this PDF. '+e.message}))}
   const vp=(await doc.getPage(1)).getViewport({scale:1}),pages=h('div',{className:'pages'}),panel=h('div'),num=h('button',{onclick:()=>jump(+prompt('Go to page 1–'+doc.numPages))});
   let zoom=1,cur=p.last||1,marking=false,obs,wraps=[];
   const jump=n=>{const w=wraps[n-1];if(w)pages.scrollTop=w.offsetTop};
@@ -334,22 +336,40 @@ async function signIn(){const id=localStorage.getItem('cid');if(!id)throw Error(
   await new Promise((ok,no)=>google.accounts.oauth2.initTokenClient({client_id:id,scope:SCOPE,error_callback:e=>no(Error(e.message||e.type)),
     callback:r=>{if(r.error)return no(Error(r.error));token=r.access_token;tokenEnds=Date.now()+(r.expires_in-60)*1000;ok()}}).requestAccessToken())}
 async function api(url,opt={}){const r=await fetch(url,{...opt,headers:{...opt.headers,Authorization:'Bearer '+token}});if(!r.ok)throw Error('Google Drive error '+r.status);return r}
-async function sync(quiet){if(syncing)return;const ready=token&&Date.now()<tokenEnds;if(quiet&&!ready)return;syncing=true;
+async function sync(quiet){if(syncing)return;const ready=token&&Date.now()<tokenEnds;if(quiet&&!ready)return;syncing=true;let seen,synced,got=0,sent=0;
   try{if(!ready)await signIn();
-    const seen=new Set(await meta('seen')||[]),synced=await meta('synced')||{};let page='',got=0;const files=[];
-    do{const r=await(await api(DRIVE+'?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name)&pageToken='+page)).json();files.push(...r.files);page=r.nextPageToken||''}while(page);
-    for(const f of files.filter(f=>f.name.startsWith('leafline-')&&!seen.has(f.id))){const data=await(await api(DRIVE+'/'+f.id+'?alt=media')).json();
-      for(const it of data.items){synced[it.id]=Math.max(synced[it.id]||0,it.rev);let old=items.get(it.id);if(old&&old.rev>=it.rev)continue;
-        clearTimeout(timers[it.id]);if(old){Object.keys(old).forEach(k=>delete old[k]);Object.assign(old,it)}else items.set(it.id,old=it);
-        last=Math.max(last,it.rev);await req(store('items','readwrite').put(old));got++}
-      seen.add(f.id)}
-    const changed=[...items.values()].filter(i=>(synced[i.id]||0)<i.rev);
-    if(changed.length){const revs=changed.map(i=>[i.id,i.rev]),body=JSON.stringify({app:'leafline',since:0,upto:Math.max(...changed.map(i=>i.rev)),items:changed});
-      const start=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'leafline-sync-'+Date.now()+'.json',parents:['appDataFolder']})});
-      const made=await(await api(start.headers.get('Location'),{method:'PUT',body})).json();seen.add(made.id);revs.forEach(([id,r])=>synced[id]=r)}
-    await meta('seen',[...seen]);await meta('synced',synced);localStorage.setItem('syncedAt',Date.now());
-    if(!quiet){alert('Synced. Sent '+changed.length+', received '+got+'.');if(got)decks()}
-  }catch(e){if(!quiet)alert('Sync failed: '+e.message)}finally{syncing=false}}
+    seen=new Set(await meta('seen')||[]);synced=await meta('synced')||{};let page='';const files=[];
+    do{const r=await(await api(DRIVE+'?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,size)&pageToken='+page)).json();files.push(...r.files);page=r.nextPageToken||''}while(page);
+    for(const f of files.filter(f=>f.name.startsWith('leafline-')&&!seen.has(f.id))){const t=+f.size>3e5?task('Downloading from Drive'):null;
+      try{const data=await download(f.id,t);
+        for(const it of data.items){synced[it.id]=Math.max(synced[it.id]||0,it.rev);let old=items.get(it.id);if(old&&old.rev>=it.rev)continue;
+          clearTimeout(timers[it.id]);if(old){Object.keys(old).forEach(k=>delete old[k]);Object.assign(old,it)}else items.set(it.id,old=it);
+          last=Math.max(last,it.rev);await req(store('items','readwrite').put(old));got++}
+        seen.add(f.id);t?.done('Downloaded')}catch(e){t?.fail(e.message);throw e}}
+    // small items go in one file; each large file (PDF, picture) is uploaded on its own with a progress bar
+    const changed=[...items.values()].filter(i=>(synced[i.id]||0)<i.rev),big=changed.filter(i=>(i.data?.length||0)>3e5),small=changed.filter(i=>!big.includes(i));
+    const send=async(list,label)=>{if(!list.length)return;const revs=list.map(i=>[i.id,i.rev]),body=JSON.stringify({app:'leafline',since:0,upto:Math.max(...list.map(i=>i.rev)),items:list}),t=body.length>3e5?task(label):null;
+      try{const start=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'leafline-sync-'+Date.now()+'-'+Math.random().toString(36).slice(2,6)+'.json',parents:['appDataFolder']})});
+        const made=await put(start.headers.get('Location'),body,t,label);seen.add(made.id);revs.forEach(([id,r])=>synced[id]=r);sent+=list.length;t?.done('Uploaded')}catch(e){t?.fail(e.message);throw e}};
+    await send(small,'Syncing notes and cards');for(const i of big)await send([i],'Uploading '+(i.name||'file'));
+    localStorage.setItem('syncedAt',Date.now());
+    if(!quiet)alert('Synced. Sent '+sent+', received '+got+'.');if(got)decks();
+  }catch(e){if(quiet)task('Sync').fail(e.message);else alert('Sync failed: '+e.message)}
+  finally{syncing=false;if(seen){await meta('seen',[...seen]);await meta('synced',synced)}}}
+const put=(url,body,t,label)=>new Promise((ok,no)=>{const x=new XMLHttpRequest;x.open('PUT',url);x.setRequestHeader('Authorization','Bearer '+token);
+  x.upload.onprogress=e=>e.lengthComputable&&t?.set(e.loaded/e.total*100,label+' '+Math.round(e.loaded/e.total*100)+'%');
+  x.onload=()=>x.status<300?ok(JSON.parse(x.responseText)):no(Error('Google Drive error '+x.status));x.onerror=()=>no(Error('Network error during upload'));x.send(body)});
+async function download(id,t){const r=await api(DRIVE+'/'+id+'?alt=media'),total=+r.headers.get('Content-Length');if(!r.body||!total||!t)return r.json();
+  const rd=r.body.getReader(),parts=[];let got=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;t.set(got/total*100,'Downloading '+Math.round(got/total*100)+'%')}
+  return JSON.parse(await new Blob(parts).text())}
+// Drive-style progress tray
+function task(name){const small=h('small'),prog=h('progress',{max:100,value:0}),row=h('div',{className:'task'},h('b',{textContent:name}),prog,small);$('#tray').append(row);
+  return{set(p,msg){prog.value=p;small.textContent=msg||Math.round(p)+'%'},done(msg='Done'){prog.value=100;small.textContent='✓ '+msg;setTimeout(()=>row.remove(),2500)},
+    fail(msg){row.classList.add('bad');prog.hidden=true;small.textContent='⚠ '+msg;row.append(B('Dismiss',()=>row.remove()))}}}
+// full screen (iPhone has no real full screen, so the menu is hidden instead)
+function fullscreen(){const d=document,el=d.documentElement;if(d.fullscreenElement){d.exitFullscreen();return}
+  if(el.requestFullscreen)el.requestFullscreen().catch(()=>d.body.classList.toggle('focus'));else d.body.classList.toggle('focus')}
+$('#nf').onclick=fullscreen;$('#xf').onclick=()=>document.body.classList.remove('focus');
 function syncSettings(){if(localStorage.getItem('cid'))loadGoogle().catch(()=>{});const at=+localStorage.getItem('syncedAt');
   return[h('h2',{textContent:'☁️ Google Drive sync'}),h('small',{textContent:at?'Last synced '+new Date(at).toLocaleString():'Not synced yet'}),
     bar(h('input',{placeholder:'Google OAuth Client ID',value:localStorage.getItem('cid')||'',onchange:e=>{localStorage.setItem('cid',e.target.value.trim());token=null;loadGoogle().catch(()=>{})}})),
