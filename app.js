@@ -34,7 +34,7 @@ function library(f=''){const dir=items.get(f),grid=h('div',{className:'grid'});
     grid.replaceChildren(...[['folder','Folders'],['res','Resources'],['card','Cards']].flatMap(([type,title])=>{const group=found.filter(i=>type==='res'?['page','pdf','video','web'].includes(i.type):i.type===type);if(!group.length)return[];
       return[h('h2',{className:'sec',textContent:title}),...group.map(i=>{const [ic,c]=look[i.type],t=h('div',{className:'tile'},B(ic+' '+nameOf(i).slice(0,60),()=>open(i),'name'),handle(i,()=>library(f)));t.style.setProperty('--c',c);if(i.type==='folder')t.dataset.drop=i.id;return t})]}))};
   const crumbs=[];for(let d=dir;d;d=items.get(d.folder))crumbs.unshift(d);
-  grid.ondragover=e=>e.preventDefault();grid.ondrop=async e=>{e.preventDefault();for(const x of e.dataTransfer.files)if(x.type==='application/pdf'){const src=add({type:'file',name:x.name,data:await read(x)});add({type:'pdf',name:x.name,src:src.id,folder:f,marks:[],hl:[]})}library(f)};
+  grid.ondragover=e=>e.preventDefault();grid.ondrop=async e=>{e.preventDefault();for(const x of e.dataTransfer.files)if(/\.html?$/i.test(x.name))await savePage(f,await x.text(),x.name.replace(/\.html?$/i,''));else if(x.type==='application/pdf'){const src=add({type:'file',name:x.name,data:await read(x)});add({type:'pdf',name:x.name,src:src.id,folder:f,marks:[],hl:[]})}library(f)};
   const make=o=>{o.folder=f;return add(o)};
   show(bar([{id:'',name:'Library'},...crumbs].map(d=>{const b=B(d.name,()=>library(d.id));b.dataset.drop=d.id;return b})),h('h1',{textContent:dir?dir.name:'Library'}),dir&&tools(dir),
     h('div',{className:'bar act'},B('📁\nFolder',()=>{const n=prompt('Folder name');if(n){make({type:'folder',name:n});library(f)}}),
@@ -217,7 +217,7 @@ async function backup(full,quiet){try{const since=full?0:(await meta('last'))||0
 async function restore(files){try{const sets=await Promise.all(files.map(async f=>JSON.parse(await f.text())));
   for(const s of sets.sort((a,b)=>a.upto-b.upto)){if(s.app!=='leafline')throw Error('Not a Leafline backup');for(const it of s.items)if(!(items.get(it.id)?.rev>it.rev)){items.set(it.id,it);await req(store('items','readwrite').put(it))}}library()}catch(e){alert('Restore failed: '+e.message)}}
 $('#nl').onclick=()=>library();$('#nd').onclick=decks;$('#na').onclick=()=>study('',true);
-$('#nb').onclick=()=>show(h('div',{className:'sheet'},h('h1',{textContent:'Settings'}),syncSettings(),webSettings(),settings(),shortcutSettings(),h('h2',{textContent:'Backup'}),bar(B('Back up changes',()=>backup(),'go'),B('Full backup',()=>backup(true)),
+$('#nb').onclick=()=>show(h('div',{className:'sheet'},h('h1',{textContent:'Settings'}),syncSettings(),settings(),shortcutSettings(),h('h2',{textContent:'Backup'}),bar(B('Back up changes',()=>backup(),'go'),B('Full backup',()=>backup(true)),
   B('Choose folder',async()=>{if(!window.showDirectoryPicker)return alert('This browser cannot write to folders, so backups download instead.');try{await meta('dir',await showDirectoryPicker({mode:'readwrite'}));await meta('last',0)}catch{}}),
   B('Restore',()=>{const i=h('input',{type:'file',accept:'.json',multiple:true,onchange:()=>restore([...i.files])});i.click()}))));
 (async()=>{const o=indexedDB.open('leafline',1);o.onupgradeneeded=()=>{o.result.createObjectStore('items',{keyPath:'id'});o.result.createObjectStore('meta')};
@@ -493,28 +493,16 @@ function richBar(){let rec;const col=(label,title,make)=>{const i=h('input',{typ
 const posLabel=(src,v)=>src.type==='video'?clock(v):src.type==='web'?v+'%':'p. '+v;
 const addTo=(f,o)=>add({...o,folder:f});
 function resourceMenu(f){const el=modal(h('h2',{textContent:'Add a resource'}),h('div',{className:'bar act'},
-  B('📝\nPaper',()=>{el.remove();note(addTo(f,{type:'page',title:'Untitled',blocks:[{t:'',d:0}]}))}),B('📕\nPDF',()=>{el.remove();addPdf(f)}),B('▶️\nYouTube',()=>{el.remove();addVideo(f)}),B('🌐\nWeb page',()=>{el.remove();addWeb(f)})),bar(B('Cancel',()=>el.remove())))}
+  B('📝\nPaper',()=>{el.remove();note(addTo(f,{type:'page',title:'Untitled',blocks:[{t:'',d:0}]}))}),B('📕\nPDF',()=>{el.remove();addPdf(f)}),B('▶️\nYouTube',()=>{el.remove();addVideo(f)}),B('🌐\nWeb page (.html)',()=>{el.remove();addWeb(f)})),bar(B('Cancel',()=>el.remove())))}
 const addPdf=f=>pick('application/pdf',async x=>{const sv=add({type:'file',name:x.name,data:await read(x)});addTo(f,{type:'pdf',name:x.name,src:sv.id,marks:[],hl:[]});library(f)});
 function addVideo(f){const u=prompt('YouTube link'),m=u?.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);if(m)video(addTo(f,{type:'video',title:prompt('Title')||'Video',yt:m[1],notes:''}));else if(u)alert('That is not a YouTube video link.')}
-function addWeb(f){const url=h('input',{placeholder:'https://…'}),el=modal(h('h2',{textContent:'Save a web page'}),h('p',{textContent:'It is stored as one self-contained file, so it still opens if the site changes or disappears.'}),
-  bar(B('📄 Import a saved .html file',()=>{el.remove();pick('.html,.htm,text/html',async x=>savePage(f,await x.text(),x.name.replace(/\.html?$/i,''),''))},'go')),bar(url,B('🌐 Save from link',()=>{if(!/^https?:\/\//.test(url.value))return alert('Enter a full address starting with https://');el.remove();fetchPage(f,url.value.trim())})),
-  h('small',{textContent:'Many sites block saving from a link. Then use the SingleFile browser extension to save the page, and import the file here.'}),bar(B('Cancel',()=>el.remove())))}
-async function fetchPage(f,url){const t=task('Saving page');const proxy=localStorage.getItem('proxy')||'',get=async(u,blob)=>{const r=await fetch(proxy?proxy.replace('{url}',encodeURIComponent(u)):u);if(!r.ok)throw Error('HTTP '+r.status);return blob?r.blob():r.text()};
-  try{let html;try{html=await get(url)}catch{throw Error('This site does not allow saving from a link. Save it with the SingleFile browser extension, then import the .html file.')}await savePage(f,html,'',url,t,get)}catch(e){t.fail(e.message)}}
+const addWeb=f=>pick('.html,.htm,text/html',async x=>savePage(f,await x.text(),x.name.replace(/\.html?$/i,'')));
 function cleanDoc(doc){doc.querySelectorAll('script,noscript,iframe,object,embed,base,meta[http-equiv],link[rel~=preload],link[rel~=modulepreload]').forEach(n=>n.remove());
   doc.querySelectorAll('*').forEach(n=>[...n.attributes].forEach(a=>{if(/^on/i.test(a.name)||(/^(href|src|action|formaction|xlink:href)$/i.test(a.name)&&/^\s*javascript:/i.test(a.value)))n.removeAttribute(a.name)}));
   if(!doc.querySelector('meta[charset]'))doc.head.prepend(h('meta',{charset:'utf-8'}))}
-const toURL=b=>new Promise(ok=>{const r=new FileReader;r.onload=()=>ok(r.result);r.readAsDataURL(b)});
-async function savePage(f,html,name,url,t,get){const doc=new DOMParser().parseFromString(html,'text/html');cleanDoc(doc);
-  const abs=u=>{try{return new URL(u,url||location.href).href}catch{return null}};
-  if(get&&url){const imgs=[...doc.images].filter(i=>i.getAttribute('src')&&!/^data:/.test(i.getAttribute('src'))),sheets=[...doc.querySelectorAll('link[rel~=stylesheet]')],all=imgs.length+sheets.length;let n=0;
-    for(const l of sheets){t?.set(100*n++/all,'Saving styles');try{const st=h('style',{textContent:await get(abs(l.getAttribute('href')))});l.replaceWith(st)}catch{l.remove()}}
-    for(const i of imgs){t?.set(100*n++/all,'Saving pictures '+n+' of '+all);try{i.src=await toURL(await get(abs(i.getAttribute('src')),true));i.removeAttribute('srcset')}catch{}}}
-  doc.querySelectorAll('link').forEach(l=>l.remove());
-  const title=(doc.title||name||url||'Web page').trim().slice(0,120),file=new File(['<!doctype html>'+doc.documentElement.outerHTML],title+'.html',{type:'text/html'}),sv=add({type:'file',name:file.name,data:await read(file)});
-  addTo(f,{type:'web',name:title,url:url||'',src:sv.id,marks:[],ann:[],last:0});t?.done('Saved');library(f)}
-function webSettings(){return[h('h2',{textContent:'🌐 Web pages'}),h('small',{textContent:'Saving from a link works only for sites that allow it. Optional proxy: an address with {url} where the page address goes. A proxy can see the pages you save.'}),
-  bar(h('input',{placeholder:'https://your-proxy.example/?u={url}',value:localStorage.getItem('proxy')||'',onchange:e=>localStorage.setItem('proxy',e.target.value.trim())}))]}
+async function savePage(f,html,name){const url=(html.slice(0,2000).match(/\burl:\s*(https?:\/\/\S+)/)||[])[1]||'',doc=new DOMParser().parseFromString(html,'text/html');cleanDoc(doc);doc.querySelectorAll('link').forEach(l=>l.remove());
+  const title=(doc.title||name||'Web page').trim().slice(0,120),file=new File(['<!doctype html>'+doc.documentElement.outerHTML],title+'.html',{type:'text/html'}),sv=add({type:'file',name:file.name,data:await read(file)});
+  addTo(f,{type:'web',name:title,url,src:sv.id,marks:[],ann:[],last:0});library(f)}
 // web page reader: same tools as the PDF reader (cards sidebar, themes, zoom, contents, find, bookmarks, annotations)
 async function webreader(p,focus){p.ann||=[];p.marks||=[];show(h('p',{textContent:'Opening…'}));let html;
   try{html=await(await fetch(items.get(p.src)?.data||Promise.reject(Error('The file has not reached this device yet. Open Settings and tap Sync now on both devices.')))).text()}catch(e){return show(tools(p),h('p',{textContent:'Could not open this page. '+e.message}))}
