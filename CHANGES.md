@@ -1,8 +1,39 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump the cache name in `sw.js`
-(e.g. `kintsu-v29` → `kintsu-v30`) and name the zip with the same number.
+(e.g. `kintsu-v30` → `kintsu-v31`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
+
+## v30 (2026-12-19)
+Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
+
+### Added
+- **Quick switcher** (search button in Library/Decks, or Ctrl/Cmd+K): jump to any paper, PDF, video, web page, deck or card. Searches names and paper text; `#tag` filters by tag; shows recent items first.
+- **Tags**: type `#word` in a paper, or ⋯ > Tags on any item. Tag chips appear in the Library; tap one to filter.
+- **Slash menu**: type `/` in any text box (or tap `/` in the toolbar). Cloze, Q >> A, Term <> Definition, headings, lists, code, maths, divider, highlight, bold, italic, link, today's date, tag. Turn off in Settings > Editor.
+- **Reading mode** for papers (eye button in the top bar): clean view with cloze and Q/A lines tidied. Optional "open papers in reading mode".
+- **Statistics** (Decks ⋯): reviewed today, time, streak, 30-day pass rate, 17-week heatmap, card states (new/learning/young/mature/due/suspended/leeches), 14-day forecast. The review log is one tiny synced item per day (`stat:YYYY-MM-DD`), so it syncs and is backed up.
+- **Card browser** (Decks ⋯ > Browse cards): search text/deck/#tag, filter by state (new, learning, due, young, mature, suspended, leech), sort, tap to edit. Select cards to suspend, resume, move, tag, reset or delete.
+- **Learning and relearning steps** (Settings > Study): default `1m 10m` for new cards, `10m` after forgetting. Again goes back to the first step, Hard repeats, Good moves on, Easy graduates; after the last step FSRS takes over. Buttons show the real time (1m, 10m, 8d). Cards due within 20 minutes appear in the Learn count and queue (learn-ahead). Leave a field empty for no steps.
+- **Leech handling**: after N lapses (default 8, 0 = off) a card is marked as a leech and suspended (or only marked). Filter "leech" in the browser.
+- **FSRS simulator** (Settings > Study): compares target retentions (70-97%) for your new cards/day, review cap, days and seconds per review; shows reviews/day, minutes/day, cards remembered, remembered per hour (★ = best), "Use" button to set retention.
+- **Drive usage meter** (Settings > Sync and storage): space Kintsu uses on Google Drive plus your Google account total (when Google allows it).
+- **Highlights and cards**: in the sidebar, each annotation shows how many cards were made from it ("2 cards") and a Show cards action; tapping it lists only those cards with the quote. Each card made from a highlight has a "highlight" link back to it.
+
+### Changed
+- **Settings look like Obsidian**: search box, an Options list (Appearance, Editor, Study, Sync and storage, Hotkeys and swipes, Backup), each opening its own page.
+- **Themes**: Dark, Light, AMOLED black, or Auto (follows the phone). Accent colour (8 presets + custom), font (System/Serif/Mono/Comfortable), text size, card text size, corner roundness, reset.
+- **Toolbar buttons are customisable** (Settings > Editor): tick/untick every button above the keyboard and move them up or down.
+- **Cards sidebar is on the right on phones too** (a slide-over panel for PDFs and web pages; unchanged for videos).
+- Settings > Study now contains FSRS retention, learning steps, leeches and the gatekeeper in one page.
+
+### Fixed
+- **Decks table**: the New / Learn / Due headings now line up with their numbers (all rows use the same fixed columns), and long deck names no longer run into the counts. Learn now counts cards due within the 20-minute learn-ahead, matching what Study shows.
+
+### Notes
+- Review statistics start from v30; earlier reviews were not logged.
+- Simulator uses the default FSRS weights and a typical mix of answers; real results vary.
+- Not tested on a real phone: themes, keyboard toolbar editing, right-hand sidebar. Please try them and report what looks off.
 
 ## v29 (2026-12-19)
 Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
