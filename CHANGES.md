@@ -1,8 +1,27 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump the cache name in `sw.js`
-(e.g. `kintsu-v28` → `kintsu-v29`) and name the zip with the same number.
+(e.g. `kintsu-v29` → `kintsu-v30`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
+
+## v29 (2026-12-19)
+Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
+
+### Changed: minimal, Obsidian-inspired look
+- **Look**: flatter dark theme, one purple accent, sans-serif headings, line icons instead of emoji (main screens), no coloured tile edges.
+- **Library**: simple list rows (icon, name, count). One round **+** button adds Paper, Folder, PDF, YouTube, Web page or Flashcard.
+  Header has Search, Study and a **⋯** menu (Cards list, and for a folder: Move, Exam date, Rename, Delete).
+- **Every item screen** (PDF, web page, video, paper, card): top bar = Back, then a few always-visible buttons, then **⋯**.
+  The ⋯ menu holds the rest (zoom, theme, contents, find, bookmarks, highlight tool, read aloud, full screen, move, exam date, rename, delete).
+- **Cards sidebar button stays in the top bar** of every resource (PDF, web page, video) and shows/hides the sidebar instantly
+  (it is built once and just hidden/shown, no re-layout). It lights up while the sidebar is open.
+- **Paper**: only the title and the text; Picture, Attach and Review this paper are in ⋯. Indent/Outdent live in the floating bar and move the outline level.
+- **Decks**: header has Review all and a **⋯** menu (Exams, Custom study, New deck).
+- **Bottom menu**: icons only on phones (labels kept on wide screens).
+- Highlight mode shows a purple outline around the pages while it is on.
+
+### Notes
+- Emoji remain in a few secondary screens (card list, review screen, settings); they can be converted next.
 
 ## v28 (2026-12-19)
 Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
