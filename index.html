@@ -54,6 +54,10 @@ dialog.big{width:min(96vw,1100px);height:94dvh;max-height:94dvh}dialog.big>texta
 body:not(.focus) #xf{display:none}#xf{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;z-index:50;opacity:.6}
 #tray[hidden]{display:none}.thead{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px;box-shadow:0 4px 18px #0008}.thead progress{flex:1;min-width:50px}.thead .ic{padding:2px 8px;min-width:0}
 #tray.min{width:auto;max-width:220px;align-self:flex-end}#tray.min .tlist{display:none}#tray.min .thead{cursor:pointer;padding:4px 8px}#tray.min .thead progress{flex:none;width:56px}#tray.bad .thead{border-color:#d9534f}.tlist{display:flex;flex-direction:column;gap:8px}
+.tb2{gap:4px}.tb2 .ic{min-width:34px;padding:4px 6px;font-size:.9rem}.cbtn{position:relative;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid var(--line);border-radius:9px;background:var(--card)}.cbtn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.pv{border-left:3px solid var(--line);padding:2px 10px;margin:2px 0 8px;font-size:.95em}.pv[hidden]{display:none}.cellrt{flex:1;min-width:0}.cellrt textarea{width:100%}
+.rl{margin:4px 0}.rimg{max-width:100%;border-radius:8px}audio{width:100%}pre{background:var(--bg);padding:8px;border-radius:8px;overflow:auto;text-align:left}code{background:var(--bg);padding:0 4px;border-radius:4px}mark{background:#ffd54a;color:#000;border-radius:3px;padding:0 2px}abbr{text-decoration:underline dotted;cursor:help}.face ul,.face ol{text-align:left}
+.webwrap{flex:1;min-width:0;height:100%}iframe.webframe{aspect-ratio:auto;height:100%;background:#fff;border-radius:8px}.sepia{--w:1}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>
