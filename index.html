@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Kintsu</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#1f5c4a">
 <style>
 :root{color-scheme:dark;--bg:#16171d;--card:#20222b;--ink:#e6e7ee;--mute:#9295a8;--acc:#8b9cff;--on:#12142a;--line:#32343f}
@@ -28,12 +28,12 @@ aside{width:280px;flex:none;overflow:auto;background:var(--card);border-radius:1
 .ann{position:absolute;background:#4cc38a55;pointer-events:none}.flash{background:#ff8a3d88}blockquote{margin:6px 0;padding-left:10px;border-left:3px solid var(--acc);text-align:left}
 .selbar{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);z-index:5;background:var(--card);padding:6px;border-radius:12px;width:max-content}.selbar[hidden]{display:none}
 .pages .wrap:not(.marking) .box{pointer-events:none}.pages .textLayer span{cursor:text}
-dialog{width:min(94vw,720px);max-height:92dvh;overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px}dialog::backdrop{background:#000b}input[type=number]{width:80px}
+dialog{width:min(94vw,720px);max-height:calc(var(--vh,100dvh)*.92);overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px}dialog::backdrop{background:#000b}input[type=number]{width:80px}
 .ic{padding:6px 9px;min-width:38px}.tb{flex-wrap:nowrap;overflow-x:auto;margin:0 0 8px;flex:none}.tb>*{flex:none}.tb select{max-width:120px}
 aside{width:320px}aside[hidden]{display:none}.meta{display:flex;gap:8px;align-items:center;justify-content:space-between}
 .dots summary{list-style:none;cursor:pointer;padding:2px 10px;border-radius:8px}.dots summary::-webkit-details-marker{display:none}.dots[open]>div{display:flex;flex-direction:column;gap:4px;margin-top:6px}
 @media(max-width:700px){aside{width:100%}}
-dialog.big{width:min(96vw,1100px);height:94dvh;max-height:94dvh}dialog.big>textarea{width:100%;margin:6px 0;font-size:1.1rem}
+dialog.big{width:min(96vw,1100px);height:calc(var(--vh,100dvh)*.94);max-height:calc(var(--vh,100dvh)*.94)}dialog.big>textarea{width:100%;margin:6px 0;font-size:1.1rem}
 .zoom{overflow:auto;max-height:65dvh;border:1px solid var(--line);border-radius:10px}.zoom .wrap{margin:0}.zoom .wrap.pan{touch-action:auto}
 .tile{flex-direction:row!important;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:9px;padding:6px;min-height:80px}.tile .name{flex:1;border:0;text-align:left;align-self:stretch;min-width:0}
 .sec{grid-column:1/-1;font-size:1rem;margin:8px 0 0;color:var(--mute)}.grip{cursor:grab;touch-action:none;user-select:none;padding:6px 8px;color:var(--mute)}.over{outline:2px dashed var(--acc)}.top{border:1px dashed var(--line);border-radius:9px;padding:6px 10px;color:var(--mute)}
@@ -52,6 +52,7 @@ dialog.big{width:min(96vw,1100px);height:94dvh;max-height:94dvh}dialog.big>texta
 .focus nav{display:none}.focus main{padding-top:8px}
 @media(max-width:700px){#tray{bottom:calc(64px + env(safe-area-inset-bottom))}}
 body:not(.focus) #xf{display:none}#xf{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;z-index:50;opacity:.6}
+body.kb{padding-bottom:0}body.kb dialog{margin:var(--vt,0px) auto auto}@media(max-width:700px){body.kb nav{display:none}}
 #tray[hidden]{display:none}.thead{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px;box-shadow:0 4px 18px #0008}.thead progress{flex:1;min-width:50px}.thead .ic{padding:2px 8px;min-width:0}
 #tray.min{width:auto;max-width:220px;align-self:flex-end}#tray.min .tlist{display:none}#tray.min .thead{cursor:pointer;padding:4px 8px}#tray.min .thead progress{flex:none;width:56px}#tray.bad .thead{border-color:#d9534f}.tlist{display:flex;flex-direction:column;gap:8px}
 .tb2{gap:4px}.tb2 .ic{min-width:34px;padding:4px 6px;font-size:.9rem}.cbtn{position:relative;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid var(--line);border-radius:9px;background:var(--card)}.cbtn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}

@@ -17,3 +17,9 @@ GOOGLE DRIVE SYNC
 4. Clients > Create client > Web application. Authorized JavaScript origins: https://USERNAME.github.io (no path, no trailing slash).
 5. Copy the Client ID. In Kintsu: Settings > Google Drive sync > paste > Sync now.
 6. While the app is in Testing, add your Google address under Audience > Test users. To let others use it, press "Publish app".
+
+CHANGES
+See CHANGES.md for what changed in each version. Add an entry there on every update.
+
+FREEING GOOGLE DRIVE SPACE
+Settings > Storage cleanup > "Find unused files", then "Free Drive space". Only outdated copies are removed.

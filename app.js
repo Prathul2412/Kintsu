@@ -96,7 +96,7 @@ function side(src,now,jump,pre,repaint,only,snap){const box=h('aside'),video=src
   const draw=()=>{box.replaceChildren(...[
     h('div',{className:'meta'},h('b',{textContent:'Cards'}),h('details',{className:'dots'},h('summary',{textContent:'＋ Add'}),h('div',{},
       ['basic','cloze','reverse','image','choice','typed'].map(k=>B(kinds[k],()=>start(k))),B(video?'Add moment for review':src.type==='web'?'Add this spot for review':'Add page for review',()=>start('page'))))),
-    pre?.text&&h('blockquote',{textContent:pre.text}),pre&&!d&&h('div',{},h('small',{textContent:'Make a card from this part:'}),bar(['basic','reverse','cloze',...(snap&&pre.rects?.length?['image']:[])].map(k=>B(kinds[k],()=>fromMark(k))))),only&&B('Show all cards',()=>{only=pre=d=null;draw()}),
+    pre?.text&&h('blockquote',{textContent:pre.text}),pre&&!d&&h('div',{},h('small',{textContent:'Make a card from this part:'}),bar(['basic','reverse','cloze',...(snap&&pre.rects?.length?['image']:[])].map(k=>B(kinds[k],()=>fromMark(k))),B('✕ Cancel',()=>{pre=only=d=null;draw()}))),only&&B('Show all cards',()=>{only=pre=d=null;draw()}),
     ...mine().map(preview),
     ...(!only&&src.ann?.length?[h('b',{textContent:'Annotations'}),...[...src.ann].sort((a,b)=>a.p-b.p).map(a=>h('div',{className:'item'},
       h('div',{className:'meta'},B(posLabel(src,a.p),()=>jump(a.p)),dots(B('Make card',()=>{pre=a;d=null;draw()}),B('Delete',()=>{src.ann.splice(src.ann.indexOf(a),1);save(src,1);repaint();draw()}))),
@@ -217,7 +217,7 @@ async function backup(full,quiet){try{const since=full?0:(await meta('last'))||0
 async function restore(files){try{const sets=await Promise.all(files.map(async f=>JSON.parse(await f.text())));
   for(const s of sets.sort((a,b)=>a.upto-b.upto)){if(s.app!=='leafline')throw Error('Not a Leafline backup');for(const it of s.items)if(!(items.get(it.id)?.rev>it.rev)){items.set(it.id,it);await req(store('items','readwrite').put(it))}}library()}catch(e){alert('Restore failed: '+e.message)}}
 $('#nl').onclick=()=>library();$('#nd').onclick=decks;$('#na').onclick=()=>study('',true);
-$('#nb').onclick=()=>show(h('div',{className:'sheet'},h('h1',{textContent:'Settings'}),syncSettings(),settings(),shortcutSettings(),h('h2',{textContent:'Backup'}),bar(B('Back up changes',()=>backup(),'go'),B('Full backup',()=>backup(true)),
+$('#nb').onclick=()=>show(h('div',{className:'sheet'},h('h1',{textContent:'Settings'}),syncSettings(),cleanupSettings(),settings(),shortcutSettings(),h('h2',{textContent:'Backup'}),bar(B('Back up changes',()=>backup(),'go'),B('Full backup',()=>backup(true)),
   B('Choose folder',async()=>{if(!window.showDirectoryPicker)return alert('This browser cannot write to folders, so backups download instead.');try{await meta('dir',await showDirectoryPicker({mode:'readwrite'}));await meta('last',0)}catch{}}),
   B('Restore',()=>{const i=h('input',{type:'file',accept:'.json',multiple:true,onchange:()=>restore([...i.files])});i.click()}))));
 (async()=>{const o=indexedDB.open('leafline',1);o.onupgradeneeded=()=>{o.result.createObjectStore('items',{keyPath:'id'});o.result.createObjectStore('meta')};
@@ -339,26 +339,26 @@ const askSignIn=()=>{if(asked)return;asked=true;task('Google Drive sync').fail('
 async function sync(quiet){if(syncing)return;let ready=token&&Date.now()<tokenEnds;
   if(!ready&&quiet){if(!localStorage.getItem('signed')||!localStorage.getItem('cid'))return;syncing=true;
     try{await signIn(true);ready=true}catch{askSignIn()}finally{syncing=false}if(!ready)return}
-  syncing=true;let seen,synced,got=0,sent=0;
+  syncing=true;let seen,synced,index,got=0,sent=0;
   try{if(!ready)await signIn();
-    seen=new Set(await meta('seen')||[]);synced=await meta('synced')||{};let page='';const files=[];
+    seen=new Set(await meta('seen')||[]);synced=await meta('synced')||{};index=await meta('driveIndex')||{};let page='';const files=[];
     do{const r=await(await api(DRIVE+'?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,size)&pageToken='+page)).json();files.push(...r.files);page=r.nextPageToken||''}while(page);
     for(const f of files.filter(f=>f.name.startsWith('leafline-')&&!seen.has(f.id))){const t=+f.size>3e5?task('Downloading from Drive'):null;
       try{const data=await download(f.id,t);
         for(const it of data.items){synced[it.id]=Math.max(synced[it.id]||0,it.rev);let old=items.get(it.id);if(old&&old.rev>=it.rev)continue;
           clearTimeout(timers[it.id]);if(old){Object.keys(old).forEach(k=>delete old[k]);Object.assign(old,it)}else items.set(it.id,old=it);
           last=Math.max(last,it.rev);await req(store('items','readwrite').put(old));got++}
-        seen.add(f.id);t?.done('Downloaded')}catch(e){t?.fail(friendly(e.message),retrySync);e.shown=!!t;throw e}}
+        index[f.id]=data.items.map(x=>[x.id,x.rev]);seen.add(f.id);t?.done('Downloaded')}catch(e){t?.fail(friendly(e.message),retrySync);e.shown=!!t;throw e}}
     // small items go in one file; each large file (PDF, picture) is uploaded on its own with a progress bar
     const changed=[...items.values()].filter(i=>(synced[i.id]||0)<i.rev),big=changed.filter(i=>(i.data?.length||0)>3e5),small=changed.filter(i=>!big.includes(i));
     const send=async(list,label)=>{if(!list.length)return;const revs=list.map(i=>[i.id,i.rev]),body=JSON.stringify({app:'leafline',since:0,upto:Math.max(...list.map(i=>i.rev)),items:list}),t=body.length>3e5?task(label):null;
       try{const start=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'leafline-sync-'+Date.now()+'-'+Math.random().toString(36).slice(2,6)+'.json',parents:['appDataFolder']})});
-        const made=await put(start.headers.get('Location'),body,t,label);seen.add(made.id);revs.forEach(([id,r])=>synced[id]=r);sent+=list.length;t?.done('Uploaded')}catch(e){t?.fail(friendly(e.message),retrySync);e.shown=!!t;throw e}};
+        const made=await put(start.headers.get('Location'),body,t,label);seen.add(made.id);index[made.id]=revs;revs.forEach(([id,r])=>synced[id]=r);sent+=list.length;t?.done('Uploaded')}catch(e){t?.fail(friendly(e.message),retrySync);e.shown=!!t;throw e}};
     await send(small,'Syncing notes and cards');for(const i of big)await send([i],'Uploading '+(i.name||'file'));
     localStorage.setItem('syncedAt',Date.now());
     if(!quiet)task('Sync').done('Sent '+sent+', received '+got);if(got)decks();
   }catch(e){if(!e.shown)task('Sync').fail(friendly(e.message),retrySync)}
-  finally{syncing=false;if(seen){await meta('seen',[...seen]);await meta('synced',synced)}}}
+  finally{syncing=false;if(seen){await meta('seen',[...seen]);await meta('synced',synced);await meta('driveIndex',index)}}}
 const put=(url,body,t,label)=>new Promise((ok,no)=>{const x=new XMLHttpRequest;x.open('PUT',url);x.setRequestHeader('Authorization','Bearer '+token);
   x.upload.onprogress=e=>e.lengthComputable&&t?.set(e.loaded/e.total*100,label+' '+Math.round(e.loaded/e.total*100)+'%');
   x.onload=()=>x.status<300?ok(JSON.parse(x.responseText)):no(Error(driveError(x.status)));x.onerror=()=>no(Error('Network error during upload'));x.send(body)});
@@ -384,7 +384,7 @@ function syncSettings(){if(localStorage.getItem('cid'))loadGoogle().catch(()=>{}
   return[h('h2',{textContent:'☁️ Google Drive sync'}),h('small',{textContent:at?'Last synced '+new Date(at).toLocaleString():'Not synced yet'}),
     bar(h('input',{placeholder:'Google OAuth Client ID',value:localStorage.getItem('cid')||'',onchange:e=>{localStorage.setItem('cid',e.target.value.trim());token=null;loadGoogle().catch(()=>{})}})),
     bar(B('🔄 Sync now',()=>sync(),'go'),h('label',{},h('input',{type:'checkbox',checked:!!opt('autosync',0),onchange:e=>localStorage.setItem('autosync',+e.target.checked)}),' Sync on open, on leaving and every minute'),
-      B('Disconnect',async()=>{if(token)window.google?.accounts.oauth2.revoke(token);token=null;localStorage.removeItem('signed');await meta('seen',[]);await meta('synced',{});localStorage.removeItem('syncedAt');alert('Disconnected. Data on this device is unchanged.')}))]}
+      B('Disconnect',async()=>{if(token)window.google?.accounts.oauth2.revoke(token);token=null;localStorage.removeItem('signed');await meta('seen',[]);await meta('synced',{});await meta('driveIndex',{});localStorage.removeItem('syncedAt');alert('Disconnected. Data on this device is unchanged.')}))]}
 setInterval(()=>{if(db&&opt('autosync',0)&&!main.querySelector('textarea,.face,.pages')&&!$('dialog'))sync(true)},6e4);
 
 function leaveNote(x,q,past){const s=x.c.s;for(let i=q.length;i--;)if(q[i].c.s===s)q.splice(i,1);for(let i=past.length;i--;)if(past[i].x.c.s===s)past.splice(i,1)}
@@ -425,7 +425,7 @@ function examList(){const roots=live().filter(f=>f.exam&&daysLeft(f)>=1).sort((a
   const el=modal(h('h2',{textContent:'📅 Exams'}),roots.length?roots.map(r=>{const q=newQuota(r);return h('div',{className:'item'},h('b',{textContent:nameOf(r)}),
     h('div',{textContent:r.exam+' · '+daysLeft(r)+' days left'}),h('small',{textContent:q.total+' cards · '+q.R+' not started · '+q.left+' new left today'}),bar(B('Change',()=>{el.remove();examDialog(r)})))}):h('p',{textContent:'No exam dates set. Tap 📅 on a deck, PDF, video or paper.'}),bar(B('Close',()=>el.remove())))}
 
-function driveError(status){if(status===401)token=null;return status===401?'Google sign-in expired. Tap Retry to sign in again.':status===403?'Google Drive refused the request (storage full or access denied).':'Google Drive error '+status}
+function driveError(status){if(status===401)token=null;return status===401?'Google sign-in expired. Tap Retry to sign in again.':status===403?'Google Drive refused the request (storage full or access denied). If it is full, use Settings > Storage cleanup.':'Google Drive error '+status}
 const friendly=m=>/Failed to fetch|NetworkError|Network error/i.test(m)?'No internet connection, or the upload was interrupted.':m;
 const retrySync=()=>sync(!!(token&&Date.now()<tokenEnds));
 
@@ -537,3 +537,67 @@ async function webreader(p,focus){p.ann||=[];p.marks||=[];show(h('p',{textConten
       const l=e.target.closest?.('a[href]');if(l){e.preventDefault();const href=l.getAttribute('href')||'';if(href.startsWith('#'))doc.getElementById(href.slice(1))?.scrollIntoView();else if(/^https?:/.test(l.href))window.open(l.href,'_blank','noopener')}});
     setTimeout(()=>{jump(focus?.at??p.last??0);num.textContent=pct()+'%'},80)};
   frame.srcdoc=html.replace(/<head[^>]*>/i,m=>m+'<meta http-equiv="Content-Security-Policy" content="script-src \'none\'">')}
+
+
+// ---- Storage cleanup: files nothing uses on this device, and old copies on Google Drive
+// Drive keeps every uploaded sync file forever, so deleted PDFs/pictures still take space there.
+// A Drive file is only removed when EVERY item in it has a newer version in another file,
+// so the newest copy of everything always stays.
+const mb=n=>(n/1048576).toFixed(1)+' MB',bytesOf=f=>Math.round((f.data?.length||0)*.75);
+function unusedFiles(){const text=live().filter(i=>i.type!=='file').map(i=>JSON.stringify(i)).join('\n');
+  return live('file').filter(f=>f.data&&Date.now()-f.rev>6e5&&!(f.page&&items.get(f.page)&&!items.get(f.page).deleted)&&!text.includes(f.id))}
+function cleanupSettings(){return[h('h2',{textContent:'🧹 Storage cleanup'}),h('small',{textContent:'Google Drive space is limited. First delete files nothing uses, then free the old copies on Drive.'}),
+  bar(B('Find unused files',unusedDialog),B('Free Drive space',driveCleanup,'go'))]}
+function unusedDialog(){const list=unusedFiles().sort((a,b)=>bytesOf(b)-bytesOf(a));
+  if(!list.length)return alert('No unused files found. Every picture, sound and file is used by a paper, card, PDF or page.');
+  const keep=new Set(list.map(f=>f.id)),sum=h('b'),upd=()=>sum.textContent=keep.size+' selected · '+mb(list.filter(f=>keep.has(f.id)).reduce((a,f)=>a+bytesOf(f),0));
+  const el=modal(h('h2',{textContent:'Unused files'}),h('small',{textContent:'Nothing uses these. Untick anything you want to keep.'}),
+    list.map(f=>h('label',{className:'opt'},h('input',{type:'checkbox',checked:true,onchange:e=>{e.target.checked?keep.add(f.id):keep.delete(f.id);upd()}}),h('span',{textContent:f.name+' · '+(f.data.slice(5,f.data.indexOf(';'))||'file')+' · '+mb(bytesOf(f))}))),sum,
+    bar(B('Delete selected',()=>{if(!keep.size||!confirm('Delete '+keep.size+' unused files from this device?'))return;list.filter(f=>keep.has(f.id)).forEach(f=>drop(f));el.remove();
+      alert('Deleted. Now tap "Free Drive space" to remove their old copies from Google Drive.')},'go'),B('Cancel',()=>el.remove())));upd()}
+async function driveCleanup(){if(!localStorage.getItem('cid'))return alert('Set up Google Drive sync first (see above).');if(syncing)return alert('A sync is running. Try again in a moment.');
+  const t=task('Checking Google Drive');
+  try{if(!(token&&Date.now()<tokenEnds))await signIn();
+    const before=localStorage.getItem('syncedAt');t.set(5,'Syncing first…');await sync(true);
+    if(localStorage.getItem('syncedAt')===before)throw Error('Sync did not finish, so nothing was removed. Try again.');
+    syncing=true;let page='',files=[];
+    do{const r=await(await api(DRIVE+'?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,size)&pageToken='+page)).json();files.push(...r.files);page=r.nextPageToken||''}while(page);
+    files=files.filter(f=>f.name.startsWith('leafline-'));
+    const index=await meta('driveIndex')||{},ids=new Set(files.map(f=>f.id));Object.keys(index).forEach(k=>{if(!ids.has(k))delete index[k]});
+    const todo=files.filter(f=>!index[f.id]);
+    for(let i=0;i<todo.length;i++){t.set(10+i/todo.length*80,'Reading Drive file '+(i+1)+' of '+todo.length);
+      try{index[todo[i].id]=(await download(todo[i].id)).items.map(x=>[x.id,x.rev])}catch(e){if(/sign-in expired/.test(e.message))throw e}}
+    await meta('driveIndex',index);
+    const latest={};Object.values(index).forEach(v=>v.forEach(([id,rev])=>latest[id]=Math.max(latest[id]||0,rev)));
+    const old=files.filter(f=>index[f.id]&&index[f.id].every(([id,rev])=>rev<latest[id])),size=l=>l.reduce((a,f)=>a+(+f.size||0),0);
+    t.done('Checked');
+    if(!old.length)return alert('Kintsu uses '+mb(size(files))+' on Google Drive. There is nothing old to remove.');
+    if(!confirm('Remove '+old.length+' outdated files from Google Drive and free about '+mb(size(old))+'?\n\nOnly old copies go: files you deleted and older versions. Everything you have now stays on Drive and on this device.'))return;
+    const d=task('Cleaning Google Drive'),seen=new Set(await meta('seen')||[]);let n=0,freed=0;
+    try{for(const f of old){const r=await fetch(DRIVE+'/'+f.id,{method:'DELETE',headers:{Authorization:'Bearer '+token}});if(!r.ok&&r.status!==404)throw Error(driveError(r.status));
+        delete index[f.id];seen.delete(f.id);n++;freed+=+f.size||0;d.set(n/old.length*100,'Removed '+n+' of '+old.length)}
+      d.done('Freed '+mb(freed))}catch(e){d.fail(friendly(e.message))}
+    await meta('driveIndex',index);await meta('seen',[...seen]);
+  }catch(e){t.fail(friendly(e.message))}finally{syncing=false}}
+
+// ---- Keyboard: keep the place you are typing in view above the on-screen keyboard
+(()=>{const vv=window.visualViewport,root=document.documentElement;let timer;
+  const fit=()=>{if(!vv)return;const kb=vv.scale>1.05?0:Math.round(innerHeight-vv.height-vv.offsetTop),b=document.body;b.classList.toggle('kb',kb>80);
+    if(kb>80){b.style.height=vv.height+'px';b.style.transform='translateY('+vv.offsetTop+'px)';root.style.setProperty('--vh',vv.height+'px');root.style.setProperty('--vt',vv.offsetTop+'px')}
+    else{b.style.height=b.style.transform='';root.style.removeProperty('--vh');root.style.removeProperty('--vt')}};
+  const scroller=el=>{for(let p=el.parentElement;p;p=p.parentElement){if(p.tagName==='DIALOG')return p;if(/auto|scroll/.test(getComputedStyle(p).overflowY)&&p.scrollHeight>p.clientHeight+1)return p}return document.scrollingElement};
+  // where the cursor is on screen: copy the text before it into a hidden mirror box and measure
+  const caret=ta=>{const cs=getComputedStyle(ta),m=document.createElement('div'),s=document.createElement('span'),q=ta.getBoundingClientRect();
+    ['boxSizing','width','fontFamily','fontSize','fontWeight','fontStyle','letterSpacing','lineHeight','wordSpacing','textIndent','tabSize','paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth'].forEach(k=>m.style[k]=cs[k]);
+    Object.assign(m.style,{position:'fixed',left:'-9999px',top:'0',visibility:'hidden',whiteSpace:'pre-wrap',overflowWrap:'break-word',height:'auto'});
+    m.textContent=ta.value.slice(0,ta.selectionEnd);s.textContent='\u200b';m.append(s);document.body.append(m);
+    const r={y:q.top+s.offsetTop-ta.scrollTop,lh:parseFloat(cs.lineHeight)||s.offsetHeight||20};m.remove();return r};
+  const reveal=()=>{const el=document.activeElement;if(!el?.matches?.('textarea,input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):not([type=range])'))return;
+    const low=(vv?vv.offsetTop+vv.height:innerHeight)-40;let y,lh;if(el.tagName==='TEXTAREA')({y,lh}=caret(el));else{const q=el.getBoundingClientRect();y=q.top;lh=q.height}
+    const sc=scroller(el),top=Math.max(sc===document.scrollingElement?0:sc.getBoundingClientRect().top,vv?.offsetTop||0)+8;
+    if(y+lh>low)sc.scrollTop+=y+lh-low;else if(y<top)sc.scrollTop-=top-y};
+  const later=ms=>{clearTimeout(timer);timer=setTimeout(()=>{fit();reveal()},ms)};
+  vv?.addEventListener('resize',()=>{fit();later(120);setTimeout(reveal,400)});vv?.addEventListener('scroll',fit);
+  document.addEventListener('focusin',()=>{later(150);setTimeout(reveal,450)});
+  document.addEventListener('input',()=>requestAnimationFrame(reveal));
+  document.addEventListener('selectionchange',()=>{if(document.activeElement?.tagName==='TEXTAREA')later(60)});fit()})();
