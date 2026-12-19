@@ -1,8 +1,29 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump the cache name in `sw.js`
-(e.g. `kintsu-v26` → `kintsu-v27`) and name the zip with the same number.
+(e.g. `kintsu-v28` → `kintsu-v29`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
+
+## v28 (2026-12-19)
+Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
+
+### Changed
+- **Obsidian-style toolbar**: one floating, sideways-scrolling bar docked just above the keyboard
+  (replaces the toolbars that sat inside the page). It appears when you tap a text box and is
+  shared by papers, cards and pop-ups. Order: [cloze: New, Same, Hint, ✕ Cloze (cloze text boxes only)],
+  undo, redo, bold, italic, underline, highlight, colour, bullets, numbers, indent, outdent, link,
+  attach, then strike, highlight colour, code, code block, sup/sub, maths, line, abbr, align, clear
+  formatting, remove link, record, help.
+- Toolbar buttons now insert text in a way that keeps the browser's undo history, so Undo/Redo also work for them.
+
+## v27 (2026-12-19)
+Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
+
+### Changed
+- **Compact editor toolbar**: the cloze buttons and the formatting toolbar are merged into one scrolling row.
+  Cloze cards show `[…] New`, `[…] Same`, `Hint` first (Remove cloze is under ⋯); then Bold, Italic, Underline,
+  colour, highlight, bullets, numbers, attach. Everything else (strike, sub/superscript, indent, align, code,
+  links, record, maths, help) is under the **⋯** button. Card front box is a little shorter.
 
 ## v26 (2026-12-19)
 Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md` (new), `README.txt`

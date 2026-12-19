@@ -53,6 +53,11 @@ dialog.big{width:min(96vw,1100px);height:calc(var(--vh,100dvh)*.94);max-height:c
 @media(max-width:700px){#tray{bottom:calc(64px + env(safe-area-inset-bottom))}}
 body:not(.focus) #xf{display:none}#xf{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;z-index:50;opacity:.6}
 body.kb{padding-bottom:0}body.kb dialog{margin:var(--vt,0px) auto auto}@media(max-width:700px){body.kb nav{display:none}}
+.one{flex-wrap:nowrap;overflow-x:auto;margin:0 0 6px}.one>*{flex:none}.tb2[hidden]{display:none}.rtb{margin:4px 0}.cz{border-color:var(--acc);color:var(--acc);font-weight:600}
+.dock{position:fixed;left:8px;right:8px;bottom:8px;z-index:200;display:flex;gap:2px;align-items:center;overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:5px 8px;box-shadow:0 4px 18px #000a;scrollbar-width:none;touch-action:pan-x}
+.dock::-webkit-scrollbar{display:none}.dock[hidden]{display:none}.dock>*{flex:none}.czbox{display:contents}dialog .dock{bottom:calc(8px + var(--kbh,0px))}
+.dock .ic{border:0;background:none;font-size:1.15rem;min-width:44px;padding:8px 6px}.dock .cbtn{border:0}.dock .cz{border:1px solid var(--acc);border-radius:14px;font-size:.9rem;padding:6px 10px;margin-right:4px}
+body.typing main{padding-bottom:90px}body.typing dialog{padding-bottom:90px}
 #tray[hidden]{display:none}.thead{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px;box-shadow:0 4px 18px #0008}.thead progress{flex:1;min-width:50px}.thead .ic{padding:2px 8px;min-width:0}
 #tray.min{width:auto;max-width:220px;align-self:flex-end}#tray.min .tlist{display:none}#tray.min .thead{cursor:pointer;padding:4px 8px}#tray.min .thead progress{flex:none;width:56px}#tray.bad .thead{border-color:#d9534f}.tlist{display:flex;flex-direction:column;gap:8px}
 .tb2{gap:4px}.tb2 .ic{min-width:34px;padding:4px 6px;font-size:.9rem}.cbtn{position:relative;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid var(--line);border-radius:9px;background:var(--card)}.cbtn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}

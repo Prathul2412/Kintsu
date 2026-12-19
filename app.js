@@ -82,11 +82,11 @@ function side(src,now,jump,pre,repaint,only,snap){const box=h('aside'),video=src
     if(d.kind==='image'?!(d.img&&d.boxes.length):d.kind==='cloze'?!/\{\{c\d+::/.test(d.front):!d.front.trim())return alert(d.kind==='image'?'Drag at least one box on the image.':d.kind==='cloze'?'Wrap the hidden words in {{ }}.':'Write the front first.');
     const o={front:d.front,back:d.back,boxes:d.boxes};if(d.folder){src.deck=d.folder;save(src,1)}
     if(d.card){Object.assign(d.card,o,{folder:d.folder||deckFor(src)});save(d.card,1)}else create({...o,kind:d.kind,at:pre?pre.p:d.stamp?now():null,src:d.kind==='image'?picture(d.img):undefined});d=null;draw()};
-  const form=()=>{const field=(k,placeholder)=>enhance(h('textarea',{rows:k==='front'?6:3,placeholder,value:d[k],oninput:e=>d[k]=e.target.value}));
+  const form=()=>{const field=(k,placeholder)=>enhance(h('textarea',{rows:k==='front'?4:3,placeholder,value:d[k],oninput:e=>d[k]=e.target.value}));
     const front=field('front',d.kind==='cloze'?'Type the text, select words, then tap New cloze':d.kind==='image'?'Title':'Front');
     return[h('h2',{textContent:(d.card?'Edit · ':'New · ')+kinds[d.kind]}),deckPick(d,nameOf(src)),
       d.kind==='image'&&bar(B('Choose image',()=>pick('image/*',async f=>{d.img=await read(f);d.boxes=[];draw()})),h('small',{textContent:'Drag to hide labels'})),d.kind==='image'&&d.img&&occluder(d.img,()=>d.boxes),
-      d.kind==='cloze'&&clozeBar(front,v=>d.front=v),richBar(),front,d.kind==='choice'?choiceEditor(d.back,v=>d.back=v):field('back',d.kind==='cloze'||d.kind==='image'?'Extra (optional)':'Back'),
+      richBar(d.kind==='cloze'&&clozeBar(front,v=>d.front=v)),front,d.kind==='choice'?choiceEditor(d.back,v=>d.back=v):field('back',d.kind==='cloze'||d.kind==='image'?'Extra (optional)':'Back'),
       !d.card&&!pre&&h('label',{},h('input',{type:'checkbox',checked:d.stamp,onchange:e=>d.stamp=e.target.checked}),video?' Timestamp':src.type==='web'?' Position':' Page number'),
       bar(B('Save',submit,'go'),B('Cancel',()=>{d=pre=null;draw()}))]};
   const preview=c=>{let thumb;const img=items.get(c.src)?.data;if(img){thumb=h('div',{className:'wrap occ'},h('img',{src:img}));boxes(thumb,()=>c.boxes||[],()=>0);thumb.onclick=()=>{const big=thumb.cloneNode(true);const m=modal(zoomBox(big).view,B('Close',()=>m.close()))}}
@@ -128,7 +128,7 @@ const kinds={basic:'Basic',reverse:'Basic and reversed',typed:'Type the answer',
 function editCard(c,folder='',img,more={}){const d=c?structuredClone(c):{type:'card',kind:img?'image':'basic',front:'',back:'',folder,boxes:[],s:{},...more};let pic=img;
   const body=h('div'),sel=h('select',{onchange:e=>{d.kind=e.target.value;draw()}},Object.entries(kinds).map(([value,textContent])=>h('option',{value,textContent})));sel.value=d.kind;
   const field=(k,ph)=>enhance(h('textarea',{rows:3,placeholder:ph,value:d[k],oninput:e=>d[k]=e.target.value}));
-  function draw(){const k=d.kind;if(k!=='image'){const front=field('front',k==='cloze'?'Type the text, select words, then tap New cloze':'Front');return body.replaceChildren(...[k==='cloze'&&clozeBar(front,v=>d.front=v),richBar(),front,k==='choice'?choiceEditor(d.back,v=>d.back=v):field('back','Back')].filter(Boolean))}
+  function draw(){const k=d.kind;if(k!=='image'){const front=field('front',k==='cloze'?'Type the text, select words, then tap New cloze':'Front');return body.replaceChildren(...[richBar(k==='cloze'&&clozeBar(front,v=>d.front=v)),front,k==='choice'?choiceEditor(d.back,v=>d.back=v):field('back','Back')].filter(Boolean))}
     const src=pic||items.get(d.src)?.data;body.replaceChildren(...[bar(B('Choose image',()=>pick('image/*',async f=>{pic=await read(f);d.boxes=[];draw()})),h('small',{textContent:'Drag over each label to hide it'})),field('front','Question or title'),src&&occluder(src,()=>d.boxes)].filter(Boolean))}
   const done=()=>{if(d.kind==='choice'&&!choiceOk(d.back))return;if(d.kind==='image'?!d.boxes.length||!(pic||d.src):!d.front.trim())return alert('Add the front, or an image with at least one box.');
     if(d.kind==='image'&&pic)d.src=add({type:'file',name:'card image',data:pic}).id;d.folder||=deckFor();c?save(d,1):add(d);cardList(d.folder)};
@@ -254,8 +254,8 @@ function clozeBar(area,set){const all=()=>[...area.value.matchAll(/\{\{c(\d+)::(
   const edit=hint=>{const at=area.selectionStart,m=all().find(m=>at>=m.index&&at<=m.index+m[0].length);if(!m)return alert('Put the cursor inside a cloze first.');let out=m[2].split('::')[0];
     if(hint){const t=prompt('Hint',m[2].split('::')[1]||'');if(t===null)return;out='{{c'+m[1]+'::'+out+(t?'::'+t:'')+'}}'}area.setRangeText(out,m.index,m.index+m[0].length,'end');set(area.value)};
   area.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&e.code==='KeyC'){e.preventDefault();wrap(e.altKey)}});
-  const b=(t,f)=>{const x=B(t,f);x.onpointerdown=e=>e.preventDefault();return x};
-  return bar(b('[…] New cloze',()=>wrap()),b('[…] Same card',()=>wrap(true)),b('Hint',()=>edit(true)),b('Remove',()=>edit()))}
+  const b=(t,f)=>{const x=B(t,f,'cz');x.onpointerdown=e=>e.preventDefault();return x};
+  area._cz=[b('[…] New',()=>wrap()),b('[…] Same',()=>wrap(true)),b('💡 Hint',()=>edit(true)),b('✕ Cloze',()=>edit())];return null}
 // Ctrl/trackpad or wheel with a mouse, two fingers on touch screens
 function gestures(el,scale,end,ctrl){let last,timer;
   el.addEventListener('wheel',e=>{if(ctrl&&!e.ctrlKey)return;e.preventDefault();scale(Math.exp(-e.deltaY*.002));clearTimeout(timer);timer=setTimeout(end,250)},{passive:false});
@@ -290,7 +290,7 @@ function editNow(x,done){const {c,key,owner}=x,line=owner.type==='page'&&owner.b
   const submit=()=>{if(!front.value.trim()&&!boxed)return;if(!line&&c.kind==='choice'&&!choiceOk(back.value))return;if(boxed&&!boxed.length)return alert('Keep at least one box.');
     if(line){line.t=front.value;save(owner,1);x.c=lineCards(owner).find(n=>n.s===c.s)}else{const o={front:front.value,back:back.value,...(boxed&&{boxes:boxed})};Object.assign(owner,o);Object.assign(c,o);save(owner,1)}
     el.remove();done(!!x.c&&keysOf(x.c).includes(key))};
-  const el=modal(h('h2',{textContent:'Edit card'}),(line?/\{\{/.test(line.t):c.kind==='cloze')&&clozeBar(front,()=>{}),boxed&&occluder(items.get(c.src)?.data,()=>boxed),richBar(),front,back,bar(B('Save',submit,'go'),B('Cancel',()=>el.remove())))}
+  const el=modal(h('h2',{textContent:'Edit card'}),boxed&&occluder(items.get(c.src)?.data,()=>boxed),richBar((line?/\{\{/.test(line.t):c.kind==='cloze')&&clozeBar(front,()=>{})),front,back,bar(B('Save',submit,'go'),B('Cancel',()=>el.remove())))}
 
 function options(back){const lines=back.split('\n').filter(x=>x.trim()),marked=lines.some(x=>x.startsWith('* '));return lines.map((x,i)=>({t:x.replace(/^\* /,''),ok:marked?x.startsWith('* '):!i}))}
 const choiceOk=back=>{const o=options(back),ok=o.length>1&&back.split('\n').some(x=>x.startsWith('* '));if(!ok)alert('Add at least two options and tick the correct one.');return ok};
@@ -471,23 +471,41 @@ const onLines=fn=>()=>edit((ta,a,b)=>{const v=ta.value,st=v.lastIndexOf('\n',a-1
 const listOf=pre=>onLines(ls=>{const has=ls.every(l=>l.replace(/^ */,'').startsWith(pre==='- '?'- ':'1. ')||/^ *\d+\. /.test(l)&&pre!=='- ');const strip=l=>l.replace(/^( *)(- |\d+\. )/,'$1');return ls.map((l,i)=>has?strip(l):strip(l).replace(/^( *)/,'$1'+(pre==='- '?'- ':(i+1)+'. ')))});
 const alignTo=x=>onLines(ls=>ls.map(l=>l.replace(/^( *)(\[(left|center|right|justify)\] ?)?/,'$1['+x+'] ')));
 const insertAt=(ta,text)=>{ta.setRangeText(text,ta.selectionEnd,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input',{bubbles:true}));ta.focus()};
-function richBar(){let rec;const col=(label,title,make)=>{const i=h('input',{type:'color',value:'#e5484d',onchange:()=>edit((ta,a,b)=>{const sel=ta.value.slice(a,b);ta.setRangeText(make(i.value,sel),a,b,'end')})});return h('label',{className:'ic cbtn',title},label,i)};
-  const el=h('div',{className:'bar tb2'},I('ⓘ','Formatting help',()=>{const m=modal(h('h2',{textContent:'Formatting'}),h('pre',{textContent:'**bold**  *italic*  __underline__  ~~strike~~\n^sup^  ~sub~  `code`  ==highlight==\n{c:#e5484d|colour}  {h:#ffd54a|highlight colour}\n{abbr:text|full title}   [text](https://link)\n$x^2$  maths (needs internet once)\n- list      1. numbered list\n  two spaces indent\n[center] [left] [right] [justify]\n---  line      ```  code block  ```\n![](id)  picture    [audio:id]  sound'}),B('Close',()=>m.remove()))}),
-    I('𝐁','Bold',wrapSel('**')),I('𝘐','Italic',wrapSel('*')),I('U̲','Underline',wrapSel('__')),I('S̶','Strikethrough',wrapSel('~~')),I('x²','Superscript',wrapSel('^')),I('x₂','Subscript',wrapSel('~')),
-    col('A','Text colour',(c,t)=>'{c:'+c+'|'+t+'}'),I('🖍️','Highlight',wrapSel('==')),col('🎨','Highlight colour',(c,t)=>'{h:'+c+'|'+t+'}'),
-    I('⌫','Remove formatting',()=>edit((ta,a,b)=>{const x=a===b?[0,ta.value.length]:[a,b];ta.setRangeText(stripMarks(ta.value.slice(...x)),x[0],x[1],'end')})),
-    I('•','Bulleted list',listOf('- ')),I('1.','Numbered list',listOf('1. ')),I('⇤','Outdent',onLines(ls=>ls.map(l=>l.replace(/^ {1,2}/,'')))),I('⇥','Indent',onLines(ls=>ls.map(l=>'  '+l))),
-    I('⬅','Align left',alignTo('left')),I('↔','Align centre',alignTo('center')),I('➡','Align right',alignTo('right')),I('☰','Justify',alignTo('justify')),
-    I('abbr','Abbreviation',()=>{const t=prompt('Full meaning');if(t)edit((ta,a,b)=>ta.setRangeText('{abbr:'+(ta.value.slice(a,b)||'text')+'|'+t.replace(/[|}]/g,'')+'}',a,b,'end'))}),
-    I('{}','Inline code',wrapSel('`')),I('</>','Code block',()=>edit((ta,a,b)=>ta.setRangeText('\n```\n'+ta.value.slice(a,b)+'\n```\n',a,b,'end'))),I('—','Horizontal line',()=>edit((ta,a,b)=>ta.setRangeText('\n---\n',a,b,'end'))),
+// ---- Obsidian-style toolbar: ONE floating bar docked above the keyboard, shared by every text box.
+// Cloze buttons appear in it only while a cloze text box is focused (clozeBar stores them on the box as _cz).
+const dock=h('div',{className:'dock',hidden:true}),czBox=h('span',{className:'czbox'});let dockBuilt,dockTimer;
+const hideDock=()=>{dock.hidden=true;document.body.classList.remove('typing')};
+const undoRedo=c=>{const ta=activeRich;if(!ta?.isConnected)return;ta.focus();document.execCommand(c)};
+// keep the browser's own undo history working when buttons insert text
+const _srt=HTMLTextAreaElement.prototype.setRangeText;
+HTMLTextAreaElement.prototype.setRangeText=function(t,a=this.selectionStart,b=this.selectionEnd,mode){
+  if(this.classList.contains('rt')&&document.activeElement===this){this.setSelectionRange(a,b);
+    if(document.execCommand('insertText',false,t)){if(mode==='select')this.setSelectionRange(a,a+t.length);else if(mode==='start')this.setSelectionRange(a,a);return}}
+  _srt.call(this,t,a,b,mode)};
+function buildDock(){if(dockBuilt)return;dockBuilt=1;let rec;
+  const col=(label,title,make)=>{const i=h('input',{type:'color',value:'#e5484d',onchange:()=>edit((ta,a,b)=>{const sel=ta.value.slice(a,b);ta.setRangeText(make(i.value,sel),a,b,'end')})});return h('label',{className:'ic cbtn',title},label,i)};
+  dock.append(czBox,I('↶','Undo',()=>undoRedo('undo')),I('↷','Redo',()=>undoRedo('redo')),
+    I('𝐁','Bold',wrapSel('**')),I('𝘐','Italic',wrapSel('*')),I('U̲','Underline',wrapSel('__')),I('🖍️','Highlight',wrapSel('==')),col('A','Text colour',(c,t)=>'{c:'+c+'|'+t+'}'),
+    I('•','Bulleted list',listOf('- ')),I('1.','Numbered list',listOf('1. ')),I('⇥','Indent',onLines(ls=>ls.map(l=>'  '+l))),I('⇤','Outdent',onLines(ls=>ls.map(l=>l.replace(/^ {1,2}/,'')))),
     I('🔗','Link',()=>{const u=prompt('Link address (https://…)');if(u&&/^https?:\/\//.test(u))edit((ta,a,b)=>ta.setRangeText('['+(ta.value.slice(a,b)||u)+']('+u+')',a,b,'end'))}),
-    I('⛓️‍💥','Remove link',()=>edit((ta,a,b)=>{const x=a===b?[0,ta.value.length]:[a,b];ta.setRangeText(ta.value.slice(...x).replace(/\[([^\]]+)\]\(https?:[^)]+\)/g,'$1'),x[0],x[1],'end')})),
     I('📎','Attach picture or sound',()=>{const ta=activeRich;if(!ta)return alert('Tap inside a text box first.');pick('image/*,audio/*',async f=>{const id=add({type:'file',name:f.name,data:await read(f)}).id;insertAt(ta,(f.type.startsWith('audio')?'[audio:'+id+']':'![]('+id+')'))})}),
+    I('S̶','Strikethrough',wrapSel('~~')),col('🎨','Highlight colour',(c,t)=>'{h:'+c+'|'+t+'}'),I('{}','Inline code',wrapSel('`')),
+    I('</>','Code block',()=>edit((ta,a,b)=>ta.setRangeText('\n```\n'+ta.value.slice(a,b)+'\n```\n',a,b,'end'))),I('x²','Superscript',wrapSel('^')),I('x₂','Subscript',wrapSel('~')),I('ƒx','Maths (LaTeX)',wrapSel('$')),
+    I('—','Horizontal line',()=>edit((ta,a,b)=>ta.setRangeText('\n---\n',a,b,'end'))),
+    I('abbr','Abbreviation',()=>{const t=prompt('Full meaning');if(t)edit((ta,a,b)=>ta.setRangeText('{abbr:'+(ta.value.slice(a,b)||'text')+'|'+t.replace(/[|}]/g,'')+'}',a,b,'end'))}),
+    I('⬅','Align left',alignTo('left')),I('↔','Align centre',alignTo('center')),I('➡','Align right',alignTo('right')),I('☰','Justify',alignTo('justify')),
+    I('⌫','Remove formatting',()=>edit((ta,a,b)=>{const x=a===b?[0,ta.value.length]:[a,b];ta.setRangeText(stripMarks(ta.value.slice(...x)),x[0],x[1],'end')})),
+    I('⛓️‍💥','Remove link',()=>edit((ta,a,b)=>{const x=a===b?[0,ta.value.length]:[a,b];ta.setRangeText(ta.value.slice(...x).replace(/\[([^\]]+)\]\(https?:[^)]+\)/g,'$1'),x[0],x[1],'end')})),
     I('🎙️','Record audio',async e=>{const ta=activeRich,btn=e.currentTarget;if(rec){rec.stop();return}if(!ta)return alert('Tap inside a text box first.');
       try{const mic=await navigator.mediaDevices.getUserMedia({audio:true}),chunks=[];rec=new MediaRecorder(mic);btn.textContent='⏹️';btn.classList.add('go');rec.ondataavailable=x=>chunks.push(x.data);
         rec.onstop=async()=>{mic.getTracks().forEach(t=>t.stop());btn.textContent='🎙️';btn.classList.remove('go');rec=null;const f=new File(chunks,'recording.webm',{type:'audio/webm'});insertAt(ta,'[audio:'+add({type:'file',name:f.name,data:await read(f)}).id+']')};rec.start()}catch{rec=null;alert('Microphone is not available or was not allowed.')}}),
-    I('ƒx','Maths (LaTeX)',wrapSel('$')));
-  el.onpointerdown=e=>{if(!e.target.closest('input'))e.preventDefault()};return el}
+    I('ⓘ','Formatting help',()=>{const m=modal(h('h2',{textContent:'Formatting'}),h('pre',{textContent:'**bold**  *italic*  __underline__  ~~strike~~\n^sup^  ~sub~  `code`  ==highlight==\n{c:#e5484d|colour}  {h:#ffd54a|highlight colour}\n{abbr:text|full title}   [text](https://link)\n$x^2$  maths (needs internet once)\n- list      1. numbered list\n  two spaces indent\n[center] [left] [right] [justify]\n---  line      ```  code block  ```\n![](id)  picture    [audio:id]  sound'}),B('Close',()=>m.remove()))}));
+  dock.onpointerdown=e=>{if(!e.target.closest('input'))e.preventDefault()}}
+document.addEventListener('focusin',e=>{const ta=e.target;clearTimeout(dockTimer);
+  if(ta.classList?.contains('rt')){buildDock();czBox.replaceChildren(...(ta._cz||[]));(ta.closest('dialog')||document.body).append(dock);dock.hidden=false;document.body.classList.add('typing')}else if(!dock.contains(ta))hideDock()});
+document.addEventListener('focusout',()=>{clearTimeout(dockTimer);dockTimer=setTimeout(()=>{const a=document.activeElement;if(!a?.classList?.contains('rt')&&!dock.contains(a))hideDock()},200)});
+setInterval(()=>{if(!dock.hidden&&(!dock.isConnected||!(document.activeElement?.classList?.contains('rt')||dock.contains(document.activeElement))))hideDock()},1000);
+const richBar=()=>null; // the toolbar is now the shared floating bar above; kept so older call sites still work
 
 // ---- Resources and web pages
 const posLabel=(src,v)=>src.type==='video'?clock(v):src.type==='web'?v+'%':'p. '+v;
@@ -583,8 +601,8 @@ async function driveCleanup(){if(!localStorage.getItem('cid'))return alert('Set 
 // ---- Keyboard: keep the place you are typing in view above the on-screen keyboard
 (()=>{const vv=window.visualViewport,root=document.documentElement;let timer;
   const fit=()=>{if(!vv)return;const kb=vv.scale>1.05?0:Math.round(innerHeight-vv.height-vv.offsetTop),b=document.body;b.classList.toggle('kb',kb>80);
-    if(kb>80){b.style.height=vv.height+'px';b.style.transform='translateY('+vv.offsetTop+'px)';root.style.setProperty('--vh',vv.height+'px');root.style.setProperty('--vt',vv.offsetTop+'px')}
-    else{b.style.height=b.style.transform='';root.style.removeProperty('--vh');root.style.removeProperty('--vt')}};
+    if(kb>80){b.style.height=vv.height+'px';b.style.transform='translateY('+vv.offsetTop+'px)';root.style.setProperty('--vh',vv.height+'px');root.style.setProperty('--vt',vv.offsetTop+'px');root.style.setProperty('--kbh',kb+'px')}
+    else{b.style.height=b.style.transform='';root.style.removeProperty('--vh');root.style.removeProperty('--vt');root.style.removeProperty('--kbh')}};
   const scroller=el=>{for(let p=el.parentElement;p;p=p.parentElement){if(p.tagName==='DIALOG')return p;if(/auto|scroll/.test(getComputedStyle(p).overflowY)&&p.scrollHeight>p.clientHeight+1)return p}return document.scrollingElement};
   // where the cursor is on screen: copy the text before it into a hidden mirror box and measure
   const caret=ta=>{const cs=getComputedStyle(ta),m=document.createElement('div'),s=document.createElement('span'),q=ta.getBoundingClientRect();
@@ -593,7 +611,7 @@ async function driveCleanup(){if(!localStorage.getItem('cid'))return alert('Set 
     m.textContent=ta.value.slice(0,ta.selectionEnd);s.textContent='\u200b';m.append(s);document.body.append(m);
     const r={y:q.top+s.offsetTop-ta.scrollTop,lh:parseFloat(cs.lineHeight)||s.offsetHeight||20};m.remove();return r};
   const reveal=()=>{const el=document.activeElement;if(!el?.matches?.('textarea,input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):not([type=range])'))return;
-    const low=(vv?vv.offsetTop+vv.height:innerHeight)-40;let y,lh;if(el.tagName==='TEXTAREA')({y,lh}=caret(el));else{const q=el.getBoundingClientRect();y=q.top;lh=q.height}
+    const low=(vv?vv.offsetTop+vv.height:innerHeight)-(document.body.classList.contains('typing')?84:40);let y,lh;if(el.tagName==='TEXTAREA')({y,lh}=caret(el));else{const q=el.getBoundingClientRect();y=q.top;lh=q.height}
     const sc=scroller(el),top=Math.max(sc===document.scrollingElement?0:sc.getBoundingClientRect().top,vv?.offsetTop||0)+8;
     if(y+lh>low)sc.scrollTop+=y+lh-low;else if(y<top)sc.scrollTop-=top-y};
   const later=ms=>{clearTimeout(timer);timer=setTimeout(()=>{fit();reveal()},ms)};
