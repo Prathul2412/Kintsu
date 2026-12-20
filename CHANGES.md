@@ -1,8 +1,31 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump the cache name in `sw.js`
-(e.g. `kintsu-v30` → `kintsu-v31`) and name the zip with the same number.
+(e.g. `kintsu-v31` → `kintsu-v32`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
+
+## v31 (2026-12-20)
+Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
+
+### Added
+- **FSRS optimizer** (Settings > Study > FSRS optimizer): fits the 21 FSRS weights to your own review history, tests them on reviews it did not train on, and shows the error before and after. Apply or discard; Reset to default. Weights are saved on this device. Every rating is now logged on its card (last 120 per card); imported Anki history counts too. Needs repeat reviews (50 minimum, about 1000 for good results).
+- **Anki import** (Settings > Import and export, or Library ⋯ > Import): `.apkg` files. Decks and subdecks (`Parent::Child`), Basic, Basic and reversed, Type-in and Cloze (with hints), pictures and sounds, tags, suspended cards, due dates, intervals, ease (mapped to FSRS difficulty), lapses and full review history. Importing the same file twice does not duplicate cards. Also **text / CSV / TSV import** (Anki "notes in plain text" files work) and **export cards as text** that Anki can import.
+- **Journal**: one paper per day (title like "Dec 20th, 2026") in a Journals folder, one tap from the menu.
+- **Backlinks**: a paper shows "n linked references" with the lines that link to it. Typing `[[` suggests page names (or creates one).
+- **Fold bullets**: papers have round bullets with a fold arrow for lines that have sub-lines. Editable page title like a note app.
+- **Checkbox and quote lines**: `[ ] task` and `> quote` (slash menu `/todo`, `/quote`, and toolbar buttons). In reading mode checkboxes can be ticked.
+- **Favorites** (⋯ > Add to favorites) and **Recent** lists in the menu.
+- **Recycle bin**: restore deleted papers, cards and folders (PDF and picture files are removed from storage when deleted, so those cannot come back).
+
+### Changed (Logseq-style, work focused)
+- **Navigation is a drawer** (☰ top-left; always-visible sidebar on wide screens, ☰ hides it): Library, Decks, Review, Journal, Statistics, Browse cards, Settings, then Favorites and Recent. The bottom bar is gone, which gives the page more room.
+- **Papers feel like a note app**: top bar is ☰, search, reading mode, ⋯. Resources (PDF, web page, video) keep Back, page number, the cards sidebar button and ⋯.
+- **PDF reader feels like a reader**: dark grey surround with page shadows, the top bar slides away as you scroll down and returns when you scroll up, and a small page-number pill stays visible.
+
+### Notes
+- Anki import loads two helper libraries from the internet the first time (JSZip, sql.js). In Anki export with "Support older Anki versions" ticked; decks exported in the newest format are refused with a message that says so.
+- Anki image-occlusion notes are not converted.
+- Not yet: the Android back button does not step back through screens (planned).
 
 ## v30 (2026-12-19)
 Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
