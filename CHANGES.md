@@ -1,8 +1,24 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump the cache name in `sw.js`
-(e.g. `kintsu-v31` → `kintsu-v32`) and name the zip with the same number.
+(e.g. `kintsu-v32` → `kintsu-v33`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
+
+## v32 (2026-12-20)
+Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
+
+### Changed
+- **Android back button works**: Back closes the drawer or the top pop-up first, then steps back through the screens you visited (Library > folder > paper, Decks > review, and so on). Going to a screen you already passed through (for example with a ← arrow or the menu) returns to it instead of piling up history. On the first screen, Back leaves the app as usual.
+- **Settings are one panel** (like Logseq): a ✕ at the top right, a search box, a grid of sections (Appearance, Editor, Study, Sync and storage, Hotkeys and swipes, Import and export, Backup) and that section's settings underneath. Switching sections needs no back arrow.
+- **Review screen redesigned** (inspired by Logseq's flashcards): header with ✕ close, deck name, "n left", edit and a ⋯ menu (undo, suspend, reset, delete); the deck or paper name above the card; **Show answer and the four rating buttons are docked at the bottom** (one big button, then Again / Hard / Good / Easy in equal columns with the next interval underneath). The dashed "swipe here" box is gone; swiping on the card still works.
+- **Preview on tap**: the preview under every text box is gone. Each card text box has a small eye button; tap it to see the rendered card (cloze shown highlighted), tap again to edit. Paper lines have no preview button (use reading mode).
+
+### Fixed
+- **Menu labels**: "Favorites" and "Recent" headings were hidden on phones; they show now.
+- A stray **0** next to the review toolbar icons (the undo button's count) no longer appears.
+
+### Removed
+- **Journal** (menu entry and code). If you created a "Journals" folder, you can delete it.
 
 ## v31 (2026-12-20)
 Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`

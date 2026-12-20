@@ -57,7 +57,7 @@ function note(p){const list=h('div'),info=h('div'),files=h('div');let cur=0;
     if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();p.blocks.splice(i+1,0,{t:b.t.slice(at),d:b.d});b.t=b.t.slice(0,at);save(p);draw(i+1,0)}
     else if(e.key==='Tab'){e.preventDefault();indent(i,e.shiftKey?-1:1)}
     else if(e.key==='Backspace'&&!at&&!area.selectionEnd){if(b.d){e.preventDefault();indent(i,-1)}else if(i){e.preventDefault();const a=p.blocks[i-1],n=a.t.length;a.t+=b.t;p.blocks.splice(i,1);save(p);draw(i-1,n)}}}});
-    area._ind=n=>indent(i,n);const r=h('div',{className:'row'+(b.t[0]==='#'?' head':'')+(hid[i]?' hid':'')},hasKids(i)?h('button',{className:'arw',title:'Fold',onclick:()=>{b.c=!b.c;save(p);draw()}},ico(b.c?'chevron':'down',14)):h('i',{className:'arw'}),h('i',{className:'bul'+(b.c&&hasKids(i)?' col':'')}),h('div',{className:'cellrt'},enhance(area)),b.suspended&&I('⏸️','Suspended: tap to resume',()=>{delete b.suspended;save(p);draw()}),b.img&&h('img',{className:'thumb',src:items.get(b.img)?.data,title:'Tap to remove',onclick:()=>{if(confirm('Remove picture?')){drop(items.get(b.img));delete b.img;save(p);draw()}}}));r.style.marginLeft=b.d*22+'px';return r}));
+    area._ind=n=>indent(i,n);const r=h('div',{className:'row'+(b.t[0]==='#'?' head':'')+(hid[i]?' hid':'')},hasKids(i)?h('button',{className:'arw',title:'Fold',onclick:()=>{b.c=!b.c;save(p);draw()}},ico(b.c?'chevron':'down',14)):h('i',{className:'arw'}),h('i',{className:'bul'+(b.c&&hasKids(i)?' col':'')}),h('div',{className:'cellrt'},enhance(area,false)),b.suspended&&I('⏸️','Suspended: tap to resume',()=>{delete b.suspended;save(p);draw()}),b.img&&h('img',{className:'thumb',src:items.get(b.img)?.data,title:'Tap to remove',onclick:()=>{if(confirm('Remove picture?')){drop(items.get(b.img));delete b.img;save(p);draw()}}}));r.style.marginLeft=b.d*22+'px';return r}));
     count();if(focus!=null){const a=list.querySelectorAll('textarea')[focus];a.focus();if(pos!=null)a.setSelectionRange(pos,pos)}};
   const att=()=>files.replaceChildren(...live('file').filter(f=>f.page===p.id).map(f=>bar(B('📎 '+f.name,()=>{if(!/\.pdf$/i.test(f.name))return h('a',{href:f.data,download:f.name}).click();
     reader(live('pdf').find(x=>x.src===f.id)||add({type:'pdf',name:f.name,src:f.id,folder:p.folder,marks:[],hl:[]}))}),B('Remove',()=>{if(confirm('Remove '+f.name+'?')){detach(f);att()}}))));
@@ -190,13 +190,13 @@ function study(folder='',all,paper,gate){const out=(...k)=>gate?gate.el.replaceC
   let shown,shownAt=Date.now();const past=[];
   const undo=()=>{const u=past.pop();if(!u)return;if(shown)q.unshift(shown);if(u.again){const i=q.lastIndexOf(u.x);if(i>=0)q.splice(i,1)}
     if(!all?.preview){const {c,key,owner}=u.x;u.prev?c.s[key]=u.prev:delete c.s[key];save(owner,1)}q.unshift(u.x);next()};
-  const next=()=>{const x=q.shift();shown=x;shownAt=Date.now();if(!x&&gate)return gate.el.remove();if(!x)return out(h('div',{className:'sheet'},h('h2',{textContent:'Congratulations!'}),h('p',{textContent:'You have finished these cards for now.'}),B('Custom study',()=>customStudy(folder,paper)),past.length&&B('↩️ Undo last rating',undo)));
-    const {c,key,owner}=x,k=c.kind,edit=I('✏️','Edit this card',()=>editNow(x,keep=>{if(keep)q.unshift(x);next()})),face=h('div',{className:'face'}),extra=h('div'),act=bar();let ans=c.back,typed;
+  const next=()=>{const x=q.shift();shown=x;shownAt=Date.now();if(!x&&gate)return gate.el.remove();if(!x)return out(h('div',{className:'sheet'},h('h2',{textContent:'Congratulations!'}),h('p',{textContent:'You have finished these cards for now.'}),B('Custom study',()=>customStudy(folder,paper)),past.length>0&&B('↩️ Undo last rating',undo)));
+    const {c,key,owner}=x,k=c.kind,edit=I('pencil','Edit this card',()=>editNow(x,keep=>{if(keep)q.unshift(x);next()})),face=h('div',{className:'face'}),extra=h('div'),act=h('div',{className:'bar dockbar'});let ans=c.back,typed;
     if(k==='cloze'){face.replaceChildren(...clozeNodes(c.front,key,false));ans=c.back||''}
     else if(k==='reverse'&&key==='r'){face.replaceChildren(...richNodes(c.back));ans=c.front}else face.replaceChildren(...richNodes(c.front));
     if(k==='image'){const wrap=h('div',{className:'wrap occ'},h('img',{src:items.get(c.src)?.data}));extra.append(zoomBox(wrap).view);boxes(wrap,()=>c.boxes,()=>0);wrap.querySelectorAll('.box')[+key]?.classList.add('q');ans=''}
-    const reveal=msg=>{rv.done=true;act.className='bar';if(k==='cloze')face.replaceChildren(...clozeNodes(c.front,key,true));if(k==='image')extra.querySelectorAll('.box')[+key]?.remove();
-      const rate=(label,g)=>{const r=sched(x,g);return B(label+' · '+delayText(r),()=>{const old=c.s[key];
+    const reveal=msg=>{rv.done=true;act.className='bar rate dockbar';if(k==='cloze')face.replaceChildren(...clozeNodes(c.front,key,true));if(k==='image')extra.querySelectorAll('.box')[+key]?.remove();
+      const rate=(label,g)=>{const r=sched(x,g);return B(label+'\n'+delayText(r),()=>{const old=c.s[key];
         if(all?.preview){past.push({x,prev:old,again:g===1});if(g===1)q.push(x);return next()}
         const ns={...sched(x,g),forgot:g===1?Date.now():old?.forgot,h:[...(old?.h||[]),[Math.floor(Date.now()/6e4),g]].slice(-120)},req=ns.ivl===0&&ns.due<=Date.now()+LEARN_AHEAD;past.push({x,prev:old,again:req});c.s[key]=ns;save(owner,1);logReview(g,Date.now()-shownAt);
         const gone=ns.lapses>(old?.lapses||0)&&leechCheck(x,ns,q,past);if(req&&!gone)q.push(x);next()})};
@@ -210,7 +210,11 @@ function study(folder='',all,paper,gate){const out=(...k)=>gate?gate.el.replaceC
       act.append(...[...o].sort(()=>Math.random()-.5).map((x,i)=>B((i+1)+'. '+x.t,e=>{if(!multi)return reveal(verdict(x.ok));e.currentTarget.classList.toggle('go')?chosen.add(x):chosen.delete(x)})));
       if(multi)act.append(B('Check',()=>reveal(verdict(chosen.size===right.length&&right.every(x=>chosen.has(x)))),'go check'))}
     else act.append(B('Show answer',()=>reveal(typed&&(typed.value.trim().toLowerCase()===c.back.trim().toLowerCase()?'✅ Correct\n':'❌ You typed: '+typed.value+'\n')),'go'));
-    rv={act,done:false,undo};const pad=h('div',{className:'swipe',textContent:'Swipe here: tap to show, then swipe to rate'});out(gate&&B('Skip this time',()=>gate.el.remove()),bar(edit,I('⏸️','Suspend: skip this card until you resume it',()=>suspendNow(x,q,past,next)),I('🗑️','Delete this card',()=>deleteNow(x,q,past,next)),past.length&&I('↩️','Undo last rating (Z)',undo),I('🔄','Reset this card’s progress',()=>{if(!resetCards([x],'this card'))return;for(let i=past.length;i--;)if(past[i].x.c.s===c.s)past.splice(i,1);q.unshift(x);next()})),h('div',{className:'sheet review'},h('small',{textContent:q.length+1+' left'+(c.ctx?' · '+c.ctx:'')+(rootOfCard(x)?' · 📅 exam in '+daysLeft(rootOfCard(x))+'d':'')}),face,c.img&&zoomBox(h('div',{className:'wrap'},h('img',{src:items.get(c.img)?.data}))).view,extra,act,matchMedia('(pointer:coarse)').matches&&pad));swipes(act.parentElement)};next()}
+    rv={act,done:false,undo};const rs=rootOfCard(x),title=gate?'Quick review':folder?items.get(folder)?.name||'Cards':paper?paper.title:'All cards';
+    const head=h('div',{className:'bar top rvh'},gate?B('Skip',()=>gate.el.remove()):I('x','Close',()=>goBack(()=>decks())),h('b',{className:'rvt',textContent:title}),h('span',{className:'sp'}),h('small',{textContent:q.length+1+' left'}),edit,
+      moreBtn(()=>[past.length>0&&{icon:'undo',label:'Undo last rating',fn:undo},{icon:'pause',label:'Suspend this card',fn:()=>suspendNow(x,q,past,next)},
+        {icon:'refresh',label:'Reset this card’s progress',fn:()=>{if(!resetCards([x],'this card'))return;for(let i=past.length;i--;)if(past[i].x.c.s===c.s)past.splice(i,1);q.unshift(x);next()}},{icon:'trash',label:'Delete this card',fn:()=>deleteNow(x,q,past,next)}]));
+    out(head,h('div',{className:'sheet review'},h('small',{className:'crumb',textContent:[c.ctx||cardDeck(x),rs?'exam in '+daysLeft(rs)+'d':''].filter(Boolean).join(' · ')}),face,c.img&&zoomBox(h('div',{className:'wrap'},h('img',{src:items.get(c.img)?.data}))).view,extra,act));swipes(act.parentElement)};next()}
 async function reader(p,focus){p.ann||=[];show(h('p',{textContent:'Opening…'}));let doc;
   try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     doc=await pdfjsLib.getDocument({data:await(await fetch(items.get(p.src)?.data||Promise.reject(Error('The file has not reached this device yet. Open Settings and tap Sync now on both devices.')))).arrayBuffer(),isEvalSupported:false}).promise}catch(e){return show(tools(p),h('p',{textContent:'Could not open this PDF. '+e.message}))}
@@ -496,8 +500,11 @@ document.addEventListener('focusin',e=>{if(e.target.classList?.contains('rt'))ac
 const MARKS=/\*\*|__|~~|==|`|\^|\*[^*\n]+\*|~[^~\n]+~|\{c:|\{h:|\{abbr:|!\[|\[audio:|\$[^$\n]+\$|\[[^\]]+\]\(http|^\s*(- |\d+\. |---|\[(left|center|right|justify)\])/m;
 function stripMarks(t){return(t||'').replace(/!\[[^\]]*\]\([\w-]+\)|\[audio:[\w-]+\]/g,'').replace(/\{[ch]:#[0-9a-fA-F]{3,8}\|([^}]+)\}/g,'$1').replace(/\{abbr:([^|}]+)\|[^}]+\}/g,'$1').replace(/\{cl\|([^}]*)\}/g,'$1')
   .replace(/\[([^\]]+)\]\(https?:[^)]+\)/g,'$1').replace(/\*\*|__|~~|==|`|\^/g,'').replace(/^\s*(\[(left|center|right|justify)\] ?|- |\d+\. )/gm,'')}
-function enhance(ta){ta.classList.add('rt');const pv=h('div',{className:'pv'}),upd=()=>{pv.replaceChildren(...richNodes(ta.value));pv.hidden=!MARKS.test(ta.value)};
-  ta.addEventListener('input',()=>{if(!pv.isConnected)ta.after(pv);upd()});requestAnimationFrame(()=>{if(ta.isConnected&&MARKS.test(ta.value)){ta.after(pv);upd()}});return ta}
+function enhance(ta,withPreview=true){ta.classList.add('rt');if(!withPreview)return ta;
+  const pv=h('div',{className:'pv full',hidden:true}),btn=h('button',{className:'pvbtn',type:'button',title:'Preview',ariaLabel:'Preview'},ico('eye',16));
+  const toggle=()=>{const on=pv.hidden;pv.hidden=!on;ta.hidden=on;btn.classList.toggle('go',on);btn.title=on?'Edit':'Preview';btn.replaceChildren(ico(on?'pencil':'eye',16));
+    if(on){document.activeElement?.blur?.();const v=ta.value;pv.replaceChildren(...(/\{\{.+?\}\}/.test(v)?clozeNodes(v.replace(/\{\{(?!c\d+::)(.+?)\}\}/g,'{{c1::$1}}'),'1',true):richNodes(v.trim()?v:'Nothing to preview yet')))}};
+  btn.onclick=toggle;pv.onclick=toggle;requestAnimationFrame(()=>{if(ta.isConnected)ta.after(btn,pv)});return ta}
 const loadKatex=()=>katexP||=new Promise((ok,no)=>{document.head.append(h('link',{rel:'stylesheet',href:'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css'}),h('script',{src:'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js',onload:ok,onerror:no}))});
 function math(src){const el=h('span',{className:'math',textContent:'$'+src+'$'});loadKatex().then(()=>{el.innerHTML=katex.renderToString(src,{throwOnError:false,trust:false})}).catch(()=>{});return el}
 const span=(tag,css)=>m=>{const e=h(tag,{},inline(m[1]));if(css)Object.assign(e.style,css);return e};
@@ -863,9 +870,11 @@ const SETTINGS=[{k:'appearance',label:'Appearance',icon:'palette',words:'theme d
   {k:'sync',label:'Sync and storage',icon:'cloud',words:'google drive sync usage space cleanup unused files',page:()=>[syncSettings(),driveMeter(),cleanupSettings()]},
   {k:'keys',label:'Hotkeys and swipes',icon:'keyboard',words:'shortcuts keys swipe gestures',page:()=>[shortcutSettings()]},
   {k:'backup',label:'Backup',icon:'download',words:'backup restore folder export',page:backupSettings}];
-function settingsPage(x){show(h('div',{className:'sheet'},h('div',{className:'bar top'},I('arrow-left','Settings',settingsHome),h('h2',{textContent:x.label})),x.page()))}
-function settingsHome(){const rows=h('div',{className:'group'}),fill=()=>{const s=q.value.trim().toLowerCase();rows.replaceChildren(...SETTINGS.filter(x=>!s||(x.label+' '+x.words).toLowerCase().includes(s)).map(x=>h('button',{className:'srow',onclick:()=>settingsPage(x)},ico(x.icon,22),h('span',{textContent:x.label}),ico('chevron',18))))};
-  const q=h('input',{className:'pill',placeholder:'Search settings…',oninput:fill});show(h('div',{className:'sheet'},h('h1',{className:'ctr',textContent:'Settings'}),q,h('div',{className:'sec2',textContent:'Options'}),rows));fill()}
+function settingsPage(x){settingsHome(x.k)}
+function settingsHome(k){const sec=SETTINGS.find(x=>x.k===(k||PG('settingsTab','appearance')))||SETTINGS[0];PS('settingsTab',sec.k);
+  const tabs=h('div',{className:'stabs'}),fill=()=>{const t=q.value.trim().toLowerCase();tabs.replaceChildren(...SETTINGS.filter(x=>!t||x===sec||(x.label+' '+x.words).toLowerCase().includes(t)).map(x=>h('button',{className:'stab'+(x.k===sec.k?' on':''),onclick:()=>settingsHome(x.k)},ico(x.icon,18),h('span',{textContent:x.label}))))};
+  const q=h('input',{className:'pill',placeholder:'Search settings…',oninput:fill}),content=h('div',{className:'scontent'});
+  show(h('div',{className:'sheet'},h('div',{className:'sbar'},h('h1',{textContent:'Settings'}),I('x','Close',()=>goBack(()=>decks()))),q,tabs,h('h2',{className:'stitle',textContent:sec.label}),content));fill();content.append(...[sec.page()].flat(Infinity).filter(x=>x||x===0))}
 applyTheme();
 
 // ================= v31 =================
@@ -873,7 +882,7 @@ Object.assign(ICONS,{menu:'M4 6h16M4 12h16M4 18h16',star:'M12 3l2.7 5.6 6.1.9-4.
 // ---- Logseq-style navigation: a drawer (phones) or sidebar (wide screens) with pages, favourites and recent items
 const menuBtn=()=>I('menu','Menu',toggleDrawer),isPhone=()=>matchMedia('(max-width:700px)').matches,closeDrawer=()=>document.body.classList.remove('drawer');
 const toggleDrawer=()=>{if(isPhone()){document.body.classList.toggle('drawer');drawNav()}else document.body.classList.toggle('nav-off')};
-const NAVS=[['Library','folder',()=>library()],['Decks','cards',()=>decks()],['Review','refresh',()=>study('',true)],['Journal','calendar',()=>journal()],['Statistics','chart',()=>stats()],['Browse cards','list',()=>browser()],['Settings','sliders',()=>settingsHome()]];
+const NAVS=[['Library','folder',()=>library()],['Decks','cards',()=>decks()],['Review','refresh',()=>study('',true)],['Statistics','chart',()=>stats()],['Browse cards','list',()=>browser()],['Settings','sliders',()=>settingsHome()]];
 function drawNav(){const nav=$('nav');if(!nav)return;const go=fn=>()=>{closeDrawer();fn()},row=(t,ic,fn,cls='')=>h('button',{className:'navb '+cls,onclick:go(fn)},ico(ic,cls?16:19),h('span',{textContent:t}));
   const sec=(title,key,list)=>{const open=PG('nav_'+key,true);return h('div',{className:'navsec'},h('button',{className:'navh',onclick:()=>{PS('nav_'+key,!open);drawNav()}},h('span',{textContent:title}),ico(open?'down':'chevron',16)),
     open&&(list.length?list.map(i=>row(nameOf(i).slice(0,40)||'Untitled',kindIcon[i.type],()=>open_(i),'sub')):h('small',{className:'navl',textContent:'Nothing yet'})))};
@@ -881,9 +890,6 @@ function drawNav(){const nav=$('nav');if(!nav)return;const go=fn=>()=>{closeDraw
   nav.replaceChildren(h('div',{className:'brand'},h('b',{textContent:'Kintsu'})),h('small',{className:'navl',textContent:'Navigations'}),...NAVS.map(([t,ic,fn])=>row(t,ic,fn)),
     sec('Favorites','fav',live().filter(i=>i.fav&&look[i.type])),sec('Recent','recent',PG('recent',[]).map(id=>items.get(id)).filter(i=>i&&!i.deleted&&look[i.type]).slice(0,8)),
     h('div',{className:'sp'}),row('Recycle bin','trash',recycle),row('Full screen','maximize',fullscreen))}
-// ---- journal: one paper per day
-const jTitle=d=>{const n=d.getDate(),s=n%10===1&&n!==11?'st':n%10===2&&n!==12?'nd':n%10===3&&n!==13?'rd':'th';return d.toLocaleString('en-US',{month:'short'})+' '+n+s+', '+d.getFullYear()};
-function journal(){const key=new Date().toLocaleDateString('en-CA');let p=live('page').find(x=>x.journal===key);if(!p){let f=live('folder').find(x=>x.name==='Journals'&&!x.folder&&!x.of);if(!f)f=add({type:'folder',name:'Journals',folder:''});p=add({type:'page',title:jTitle(new Date()),folder:f.id,journal:key,blocks:[{t:'',d:0}]})}note(p)}
 // ---- recycle bin
 function recycle(){const gone=[...items.values()].filter(i=>i.deleted&&['page','card','folder','pdf','video','web'].includes(i.type)).sort((a,b)=>b.rev-a.rev).slice(0,150),can=i=>!i.src||items.get(i.src)?.data;
   const back=i=>{i.deleted=false;save(i,1);if(i.type==='folder')[...items.values()].filter(x=>x.deleted&&x.folder===i.id&&x.type!=='file'&&can(x)).forEach(back)};
@@ -984,3 +990,17 @@ const importPage=()=>[h('h2',{textContent:'Import'}),h('small',{textContent:'Ank
 document.body.append(h('div',{id:'scrim',onclick:closeDrawer}));
 SETTINGS.splice(5,0,{k:'import',label:'Import and export',icon:'upload',words:'anki apkg csv text export recycle bin deleted restore',page:importPage});
 drawNav();
+
+// ---- Android back button and the in-app back arrows share one screen stack
+Object.assign(ICONS,{pause:'M8 5v14M16 5v14',undo:'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3'});
+const navStack=[];let restoring=false;
+const sameArgs=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+for(const n of ['library','decks','note','reader','webreader','video','stats','browser','simulator','recycle','optimizer','editCard','cardList','settingsHome','study']){const f=globalThis[n];if(typeof f!=='function')continue;
+  globalThis[n]=function(...a){if(!restoring&&!(n==='study'&&a[3])){const top=navStack[navStack.length-1],i=navStack.findLastIndex(e=>e[0]===n&&sameArgs(e[1],a));
+    if(n==='settingsHome'&&top?.[0]===n)top[1]=a;else if(i>=0)navStack.length=i+1;else{navStack.push([n,a]);if(navStack.length>40)navStack.shift()}}return f.apply(this,a)}}
+function closeTop(){if(document.body.classList.contains('drawer')){closeDrawer();return true}
+  const dl=[...document.querySelectorAll('dialog[open]')].pop();if(!dl)return false;const ev=new Event('cancel',{cancelable:true});dl.dispatchEvent(ev);if(!ev.defaultPrevented){try{dl.close()}catch{}dl.remove()}return true}
+function restoreScreen(){let e;while((e=navStack[navStack.length-1])&&(e[0]==='study'||e[1][0]?.deleted))navStack.pop();if(!e)return decks();restoring=true;try{globalThis[e[0]](...e[1])}finally{restoring=false}}
+function goBack(fallback){if(closeTop())return;if(navStack.length>1){navStack.pop();restoreScreen()}else fallback?.()}
+history.replaceState({root:1},'');history.pushState({app:1},'');
+addEventListener('popstate',()=>{history.pushState({app:1},'');if(closeTop())return;if(navStack.length>1){navStack.pop();restoreScreen();return}history.go(-2)});
