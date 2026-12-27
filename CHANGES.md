@@ -1,8 +1,16 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump the cache name in `sw.js`
-(e.g. `kintsu-v32` → `kintsu-v33`) and name the zip with the same number.
+(e.g. `kintsu-v33` → `kintsu-v34`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
+
+## v33 (2026-12-20)
+Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
+
+### Changed
+- **One combined sync percentage.** Syncing is now a single "Syncing" task that adds up everything being received and sent (weighted by size), instead of a separate bar per file. It shows a message such as "Receiving 2 of 5 · 41%" or "Uploading book.pdf · 78%", never goes backwards, and ends at 100%. The progress tray title shows "Syncing · 41%" (or "⬆ 41%" when minimised).
+- **Settings > Sync and storage** shows the same percentage next to the Sync now button while a sync runs.
+- Small background syncs (the every-minute auto sync with only a few notes) stay invisible, as before; the tray only appears for manual syncs or when more than about 300 KB moves.
 
 ## v32 (2026-12-20)
 Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`

@@ -387,30 +387,34 @@ async function signIn(silent){const id=localStorage.getItem('cid');if(!id)throw 
   await new Promise((ok,no)=>google.accounts.oauth2.initTokenClient({client_id:id,scope:SCOPE,error_callback:e=>no(Error(e.message||e.type)),
     callback:r=>{if(r.error)return no(Error(r.error));token=r.access_token;localStorage.setItem('signed',1);tokenEnds=Date.now()+(r.expires_in-60)*1000;ok()}}).requestAccessToken(silent?{prompt:'none'}:{}))}
 async function api(url,opt={}){const r=await fetch(url,{...opt,headers:{...opt.headers,Authorization:'Bearer '+token}});if(!r.ok)throw Error(driveError(r.status));return r}
-var asked=false;
+var asked=false;let onSyncP=null;
 const askSignIn=()=>{if(asked)return;asked=true;task('Google Drive sync').fail('Sign in again to sync your changes.',()=>{asked=false;sync(false)})};
 async function sync(quiet){if(syncing)return;let ready=token&&Date.now()<tokenEnds;
   if(!ready&&quiet){if(!localStorage.getItem('signed')||!localStorage.getItem('cid'))return;syncing=true;
     try{await signIn(true);ready=true}catch{askSignIn()}finally{syncing=false}if(!ready)return}
-  syncing=true;let seen,synced,index,got=0,sent=0;
+  syncing=true;let seen,synced,index,ov=null,got=0,sent=0;
   try{if(!ready)await signIn();
     seen=new Set(await meta('seen')||[]);synced=await meta('synced')||{};index=await meta('driveIndex')||{};let page='';const files=[];
     do{const r=await(await api(DRIVE+'?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,size)&pageToken='+page)).json();files.push(...r.files);page=r.nextPageToken||''}while(page);
-    for(const f of files.filter(f=>f.name.startsWith('leafline-')&&!seen.has(f.id))){const t=+f.size>3e5?task('Downloading from Drive'):null;
-      try{const data=await download(f.id,t);
+    // one combined progress for everything this sync receives and sends, weighted by size
+    const todo=files.filter(f=>f.name.startsWith('leafline-')&&!seen.has(f.id)),pre=[...items.values()].filter(i=>(synced[i.id]||0)<i.rev);
+    let total=todo.reduce((a,f)=>a+(+f.size||0),0)+pre.reduce((a,i)=>a+(i.data?.length||0)+300,0),doneB=0,shown=0,fileN=0;
+    const report=(cur,msg)=>{const p=Math.max(shown,Math.min(99,Math.round((doneB+cur)/Math.max(1,total)*100)));shown=p;if(!ov&&(!quiet||total>3e5))ov=task('Syncing');ov?.set(p,msg+' · '+p+'%');onSyncP?.(p)},part=(size,msg)=>({set:p=>report(p/100*size,msg)});
+    for(const f of todo){fileN++;const msg='Receiving '+fileN+' of '+todo.length;report(0,msg);
+      {const data=await download(f.id,part(+f.size||0,msg));
         for(const it of data.items){synced[it.id]=Math.max(synced[it.id]||0,it.rev);let old=items.get(it.id);if(old&&old.rev>=it.rev)continue;
           clearTimeout(timers[it.id]);if(old){Object.keys(old).forEach(k=>delete old[k]);Object.assign(old,it)}else items.set(it.id,old=it);
           last=Math.max(last,it.rev);await req(store('items','readwrite').put(old));got++}
-        index[f.id]=data.items.map(x=>[x.id,x.rev]);seen.add(f.id);t?.done('Downloaded')}catch(e){t?.fail(friendly(e.message),retrySync);e.shown=!!t;throw e}}
+        index[f.id]=data.items.map(x=>[x.id,x.rev]);seen.add(f.id);doneB+=+f.size||0}}
     // small items go in one file; each large file (PDF, picture) is uploaded on its own with a progress bar
-    const changed=[...items.values()].filter(i=>(synced[i.id]||0)<i.rev),big=changed.filter(i=>(i.data?.length||0)>3e5),small=changed.filter(i=>!big.includes(i));
-    const send=async(list,label)=>{if(!list.length)return;const revs=list.map(i=>[i.id,i.rev]),body=JSON.stringify({app:'leafline',since:0,upto:Math.max(...list.map(i=>i.rev)),items:list}),t=body.length>3e5?task(label):null;
+    const changed=[...items.values()].filter(i=>(synced[i.id]||0)<i.rev),big=changed.filter(i=>(i.data?.length||0)>3e5),small=changed.filter(i=>!big.includes(i));total=doneB+changed.reduce((a,i)=>a+(i.data?.length||0)+300,0);
+    const send=async(list,label)=>{if(!list.length)return;const revs=list.map(i=>[i.id,i.rev]),body=JSON.stringify({app:'leafline',since:0,upto:Math.max(...list.map(i=>i.rev)),items:list}),size=body.length;report(0,label);
       try{const start=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'leafline-sync-'+Date.now()+'-'+Math.random().toString(36).slice(2,6)+'.json',parents:['appDataFolder']})});
-        const made=await put(start.headers.get('Location'),body,t,label);seen.add(made.id);index[made.id]=revs;revs.forEach(([id,r])=>synced[id]=r);sent+=list.length;t?.done('Uploaded')}catch(e){t?.fail(friendly(e.message),retrySync);e.shown=!!t;throw e}};
-    await send(small,'Syncing notes and cards');for(const i of big)await send([i],'Uploading '+(i.name||'file'));
+        const made=await put(start.headers.get('Location'),body,part(size,label),label);seen.add(made.id);index[made.id]=revs;revs.forEach(([id,r])=>synced[id]=r);sent+=list.length;doneB+=size}catch(e){throw e}};
+    await send(small,'Sending notes and cards');for(const i of big)await send([i],'Uploading '+(i.name||'file'));
     localStorage.setItem('syncedAt',Date.now());
-    if(!quiet)task('Sync').done('Sent '+sent+', received '+got);if(got)decks();
-  }catch(e){if(!e.shown)task('Sync').fail(friendly(e.message),retrySync)}
+    if(ov)ov.done('Sent '+sent+', received '+got);else if(!quiet)task('Sync').done('Sent '+sent+', received '+got);onSyncP?.(100);if(got)decks();
+  }catch(e){(ov||task('Sync')).fail(friendly(e.message),retrySync)}
   finally{syncing=false;if(seen){await meta('seen',[...seen]);await meta('synced',synced);await meta('driveIndex',index)}}}
 const put=(url,body,t,label)=>new Promise((ok,no)=>{const x=new XMLHttpRequest;x.open('PUT',url);x.setRequestHeader('Authorization','Bearer '+token);
   x.upload.onprogress=e=>e.lengthComputable&&t?.set(e.loaded/e.total*100,label+' '+Math.round(e.loaded/e.total*100)+'%');
@@ -424,8 +428,8 @@ const tm=I('▾','Minimise',e=>{e.stopPropagation();tmin=!tmin;localStorage.setI
 th.onclick=()=>{if(tmin){tmin=false;localStorage.setItem('trayMin',0);trayDraw()}};
 function trayDraw(){const t=$('#tray'),all=[...tasks],live=all.filter(x=>!x.bad&&!x.fin),pct=live.length?Math.round(live.reduce((a,x)=>a+x.p,0)/live.length):100;
   t.hidden=!all.length;t.classList.toggle('min',tmin);t.classList.toggle('bad',all.some(x=>x.bad));tm.textContent=tmin?'▴':'▾';tp.value=pct;
-  tt.textContent=all.some(x=>x.bad)?'⚠ Problem':live.length?(tmin?'⬆ '+pct+'%':live.length+' in progress · '+pct+'%'):'✓ Done'}
-function task(name){const st={p:0},small=h('small'),prog=h('progress',{max:100,value:0}),row=h('div',{className:'task'},h('b',{textContent:name}),prog,small),gone=()=>{row.remove();tasks.delete(st);trayDraw()};
+  tt.textContent=all.some(x=>x.bad)?'⚠ Problem':live.length?(tmin?'⬆ '+pct+'%':live.length===1?live[0].name+' · '+pct+'%':live.length+' in progress · '+pct+'%'):'✓ Done'}
+function task(name){const st={p:0,name},small=h('small'),prog=h('progress',{max:100,value:0}),row=h('div',{className:'task'},h('b',{textContent:name}),prog,small),gone=()=>{row.remove();tasks.delete(st);trayDraw()};
   tasks.add(st);tl.append(row);if(!$('#tray').contains(th))$('#tray').append(th,tl);trayDraw();
   return{set(p,msg){st.p=p;prog.value=p;small.textContent=msg||Math.round(p)+'%';trayDraw()},done(msg='Done'){st.p=100;st.fin=true;prog.value=100;small.textContent='✓ '+msg;trayDraw();setTimeout(gone,2500)},
     fail(msg,retry){st.bad=true;prog.hidden=true;small.textContent='⚠ '+msg;row.append(bar(...[retry&&B('↻ Retry',()=>{gone();retry()},'go'),B('Dismiss',gone)]));trayDraw()}}}
@@ -436,7 +440,7 @@ $('#nf').onclick=fullscreen;$('#xf').onclick=()=>document.body.classList.remove(
 function syncSettings(){if(localStorage.getItem('cid'))loadGoogle().catch(()=>{});const at=+localStorage.getItem('syncedAt');
   return[h('h2',{textContent:'☁️ Google Drive sync'}),h('small',{textContent:at?'Last synced '+new Date(at).toLocaleString():'Not synced yet'}),
     bar(h('input',{placeholder:'Google OAuth Client ID',value:localStorage.getItem('cid')||'',onchange:e=>{localStorage.setItem('cid',e.target.value.trim());token=null;loadGoogle().catch(()=>{})}})),
-    bar(B('🔄 Sync now',()=>sync(),'go'),h('label',{},h('input',{type:'checkbox',checked:!!opt('autosync',0),onchange:e=>localStorage.setItem('autosync',+e.target.checked)}),' Sync on open, on leaving and every minute'),
+    bar(B('🔄 Sync now',()=>sync(),'go'),syncMeter(),h('label',{},h('input',{type:'checkbox',checked:!!opt('autosync',0),onchange:e=>localStorage.setItem('autosync',+e.target.checked)}),' Sync on open, on leaving and every minute'),
       B('Disconnect',async()=>{if(token)window.google?.accounts.oauth2.revoke(token);token=null;localStorage.removeItem('signed');await meta('seen',[]);await meta('synced',{});await meta('driveIndex',{});localStorage.removeItem('syncedAt');alert('Disconnected. Data on this device is unchanged.')}))]}
 setInterval(()=>{if(db&&opt('autosync',0)&&!main.querySelector('textarea,.face,.pages')&&!$('dialog'))sync(true)},6e4);
 
@@ -1004,3 +1008,8 @@ function restoreScreen(){let e;while((e=navStack[navStack.length-1])&&(e[0]==='s
 function goBack(fallback){if(closeTop())return;if(navStack.length>1){navStack.pop();restoreScreen()}else fallback?.()}
 history.replaceState({root:1},'');history.pushState({app:1},'');
 addEventListener('popstate',()=>{history.pushState({app:1},'');if(closeTop())return;if(navStack.length>1){navStack.pop();restoreScreen();return}history.go(-2)});
+
+// percentage of the running sync, shown in Settings > Sync and storage
+function syncMeter(){const p=h('progress',{max:100,value:0,hidden:true}),t=h('small');
+  onSyncP=v=>{if(!p.isConnected){onSyncP=null;return}p.hidden=v>=100;p.value=v;t.textContent=v>=100?'Synced just now':'Syncing '+v+'%'};
+  return h('span',{className:'smeter'},p,t)}
