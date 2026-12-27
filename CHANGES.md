@@ -1,8 +1,26 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump the cache name in `sw.js`
-(e.g. `kintsu-v33` → `kintsu-v34`) and name the zip with the same number.
+(e.g. `kintsu-v34` → `kintsu-v35`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
+
+## v34 (2026-12-20)
+Files changed: `app.js`, `sw.js`, `CHANGES.md`
+
+### Added
+- **Word (.docx) and PowerPoint (.pptx) files** can be added like PDFs: Library + > Word or PowerPoint, Settings > Import and export, or drag and drop onto the Library on a computer. They are converted to a readable page and open in the same reader as saved web pages, so highlights, annotations, bookmarks, contents, find, themes, zoom, read aloud and **Link to card** all work, and cards show in the sidebar.
+  - **Word**: headings, bullets and numbering, bold/italic, tables and pictures are kept. The Title style becomes a heading so it shows in Contents.
+  - **PowerPoint**: every slide becomes a section with its title as a heading (so Contents lists the slides), bullet text with indent levels, tables, pictures and **speaker notes**.
+  - Items show a document or slides icon.
+- Old **.doc / .ppt** files are not supported; the app says to use Save As .docx / .pptx first.
+
+### Changed
+- Helper libraries (JSZip, Mammoth, sql.js) now try a second source if the first fails, which also makes Anki import more reliable.
+
+### Notes
+- Slides are shown as text and pictures in reading order, not as exact slide layouts. Charts, SmartArt, shapes, animations, equations as pictures (EMF/WMF) are not shown.
+- The converted copy is stored; the original file is not kept, so keep your original.
+- The first conversion needs internet to load the converter (about 1 MB); after that it is cached by the browser.
 
 ## v33 (2026-12-20)
 Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
