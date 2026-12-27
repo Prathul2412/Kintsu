@@ -1,8 +1,28 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump the cache name in `sw.js`
-(e.g. `kintsu-v34` → `kintsu-v35`) and name the zip with the same number.
+(e.g. `kintsu-v35` → `kintsu-v36`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
+Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v35 (2026-12-27)
+Files changed: `app.js`, `index.html`, `sw.js`, `sql-wasm.js` (new), `sql-wasm.wasm` (new), `CHANGES.md`
+
+### Fixed
+- **Service worker restored.** `sw.js` shipped EMPTY in v31, v32, v33 and v34 (a packaging slip: the file was blanked before being updated). With an empty service worker the app had no offline cache and ran online-only. v35 restores it (cache `kintsu-v35`), adds `skipWaiting`/`clients.claim` so updates apply sooner, and caches the new local files. **After uploading v35, open the app once online and close and reopen it so the new service worker takes over.**
+- **Cloze cards showing `{{c1::...}}` instead of `[...]`.** A card whose text has `{{c1::...}}` but was saved as a Basic card showed the raw braces. Now any card with cloze braces is treated as a cloze card: it is repaired when saved and **all existing cards are repaired once at startup** (their schedule moves to the cloze key).
+- The dashed box around the review header (and other top bars) came from an old style meant for "Drop here for top level"; removed.
+
+### Added
+- **Back button** on the review screen (← replaces ✕) and on the "Congratulations" screen, which also has a **Back to decks** button; "Undo last rating" there is now a plain button.
+- **Whiteboard** (pen button in the review header): draw on the card with a finger or stylus, in five colours, with an eraser, undo stroke and clear. It stays on for the next cards and is cleared for each new card. It does not interfere with swipe-to-rate, and Show answer and the rating buttons still work.
+
+### Changed
+- **Word, PowerPoint and Anki files no longer need any download or converter.** The app now reads `.docx`, `.pptx` and `.apkg` itself with the browser's built-in decompressor, so importing works fully offline. Word support (headings, Title/Subtitle, bold/italic/underline/strike/superscript/subscript/highlight, bullet and numbered lists with levels, tables with merged cells, links, pictures) was rewritten for this; PowerPoint is unchanged.
+- **Anki import is offline too:** the SQLite reader (`sql-wasm.js` + `sql-wasm.wasm`, about 750 KB) is bundled in the app folder. **Upload both new files to GitHub with the others.**
+
+### Notes
+- Zip64 archives (over 4 GB) are not supported. Old `.doc` / `.ppt` still need Save As `.docx` / `.pptx`.
 
 ## v34 (2026-12-20)
 Files changed: `app.js`, `sw.js`, `CHANGES.md`

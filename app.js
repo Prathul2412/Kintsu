@@ -5,7 +5,7 @@ let db,items=new Map,timers={},last=0,cleanup;
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const store=(n,m='readonly')=>db.transaction(n,m).objectStore(n);
 const meta=(k,v)=>v===undefined?req(store('meta').get(k)):req(store('meta','readwrite').put(v,k));
-function save(it,now){it.rev=last=Math.max(Date.now(),last+1);items.set(it.id,it);clearTimeout(timers[it.id]);
+function save(it,now){if(it.type==='card')fixCardKind(it);it.rev=last=Math.max(Date.now(),last+1);items.set(it.id,it);clearTimeout(timers[it.id]);
   const w=()=>req(store('items','readwrite').put(it)).catch(e=>alert('Save failed: '+e.message));now?w():timers[it.id]=setTimeout(w,300)}
 const add=o=>{o.id=crypto.randomUUID();save(o,1);return o};
 const live=t=>[...items.values()].filter(i=>!i.deleted&&(!t||i.type===t));
@@ -187,10 +187,10 @@ function decks(){const now=Date.now(),rows=[h('div',{className:'deck'},h('b',{te
 function study(folder='',all,paper,gate){const out=(...k)=>gate?gate.el.replaceChildren(...k.filter(Boolean)):show(...k);const now=Date.now(),custom=typeof all==='function',q=cardsIn(folder,paper).filter(({c,key})=>{const v=c.s[key];return custom?all(v):!(v?.due>now)||(v.ivl===0&&v.due<=now+LEARN_AHEAD)});
   if(!custom)newLimit(q);
   if(gate)q.splice(gate.n);
-  let shown,shownAt=Date.now();const past=[];
+  let shown,shownAt=Date.now();const past=[],stitle=folder?items.get(folder)?.name||'Cards':paper?paper.title:'All cards';
   const undo=()=>{const u=past.pop();if(!u)return;if(shown)q.unshift(shown);if(u.again){const i=q.lastIndexOf(u.x);if(i>=0)q.splice(i,1)}
     if(!all?.preview){const {c,key,owner}=u.x;u.prev?c.s[key]=u.prev:delete c.s[key];save(owner,1)}q.unshift(u.x);next()};
-  const next=()=>{const x=q.shift();shown=x;shownAt=Date.now();if(!x&&gate)return gate.el.remove();if(!x)return out(h('div',{className:'sheet'},h('h2',{textContent:'Congratulations!'}),h('p',{textContent:'You have finished these cards for now.'}),B('Custom study',()=>customStudy(folder,paper)),past.length>0&&B('↩️ Undo last rating',undo)));
+  const next=()=>{const x=q.shift();shown=x;shownAt=Date.now();if(!x&&gate)return gate.el.remove();if(!x)return out(h('div',{className:'bar top rvh'},I('arrow-left','Back',()=>goBack(()=>decks())),h('b',{className:'rvt',textContent:stitle})),h('div',{className:'sheet'},h('h2',{textContent:'Congratulations!'}),h('p',{textContent:'You have finished these cards for now.'}),bar(B('Back to decks',()=>goBack(()=>decks()),'go'),B('Custom study',()=>customStudy(folder,paper)),past.length>0&&B('Undo last rating',undo))));
     const {c,key,owner}=x,k=c.kind,edit=I('pencil','Edit this card',()=>editNow(x,keep=>{if(keep)q.unshift(x);next()})),face=h('div',{className:'face'}),extra=h('div'),act=h('div',{className:'bar dockbar'});let ans=c.back,typed;
     if(k==='cloze'){face.replaceChildren(...clozeNodes(c.front,key,false));ans=c.back||''}
     else if(k==='reverse'&&key==='r'){face.replaceChildren(...richNodes(c.back));ans=c.front}else face.replaceChildren(...richNodes(c.front));
@@ -211,10 +211,11 @@ function study(folder='',all,paper,gate){const out=(...k)=>gate?gate.el.replaceC
       if(multi)act.append(B('Check',()=>reveal(verdict(chosen.size===right.length&&right.every(x=>chosen.has(x)))),'go check'))}
     else act.append(B('Show answer',()=>reveal(typed&&(typed.value.trim().toLowerCase()===c.back.trim().toLowerCase()?'✅ Correct\n':'❌ You typed: '+typed.value+'\n')),'go'));
     rv={act,done:false,undo};const rs=rootOfCard(x),title=gate?'Quick review':folder?items.get(folder)?.name||'Cards':paper?paper.title:'All cards';
-    const head=h('div',{className:'bar top rvh'},gate?B('Skip',()=>gate.el.remove()):I('x','Close',()=>goBack(()=>decks())),h('b',{className:'rvt',textContent:title}),h('span',{className:'sp'}),h('small',{textContent:q.length+1+' left'}),edit,
+    const wbBtn=I('pen','Whiteboard: draw on the card',()=>{wbOn=!wbOn;PS('wbOn',wbOn);wbBtn.classList.toggle('go',wbOn);if(wbOn)sheet.append(whiteboard());else sheet.querySelector('.wbwrap')?.remove()});wbBtn.classList.toggle('go',wbOn);
+    const head=h('div',{className:'bar top rvh'},gate?B('Skip',()=>gate.el.remove()):I('arrow-left','Back',()=>goBack(()=>decks())),h('b',{className:'rvt',textContent:title}),h('span',{className:'sp'}),h('small',{textContent:q.length+1+' left'}),wbBtn,edit,
       moreBtn(()=>[past.length>0&&{icon:'undo',label:'Undo last rating',fn:undo},{icon:'pause',label:'Suspend this card',fn:()=>suspendNow(x,q,past,next)},
         {icon:'refresh',label:'Reset this card’s progress',fn:()=>{if(!resetCards([x],'this card'))return;for(let i=past.length;i--;)if(past[i].x.c.s===c.s)past.splice(i,1);q.unshift(x);next()}},{icon:'trash',label:'Delete this card',fn:()=>deleteNow(x,q,past,next)}]));
-    out(head,h('div',{className:'sheet review'},h('small',{className:'crumb',textContent:[c.ctx||cardDeck(x),rs?'exam in '+daysLeft(rs)+'d':''].filter(Boolean).join(' · ')}),face,c.img&&zoomBox(h('div',{className:'wrap'},h('img',{src:items.get(c.img)?.data}))).view,extra,act));swipes(act.parentElement)};next()}
+    const sheet=h('div',{className:'sheet review'},h('small',{className:'crumb',textContent:[c.ctx||cardDeck(x),rs?'exam in '+daysLeft(rs)+'d':''].filter(Boolean).join(' · ')}),face,c.img&&zoomBox(h('div',{className:'wrap'},h('img',{src:items.get(c.img)?.data}))).view,extra,act,wbOn&&whiteboard());out(head,sheet);swipes(act.parentElement)};next()}
 async function reader(p,focus){p.ann||=[];show(h('p',{textContent:'Opening…'}));let doc;
   try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     doc=await pdfjsLib.getDocument({data:await(await fetch(items.get(p.src)?.data||Promise.reject(Error('The file has not reached this device yet. Open Settings and tap Sync now on both devices.')))).arrayBuffer(),isEvalSupported:false}).promise}catch(e){return show(tools(p),h('p',{textContent:'Could not open this PDF. '+e.message}))}
@@ -269,7 +270,7 @@ async function restore(files){try{const sets=await Promise.all(files.map(async f
 $('#nl').onclick=()=>library();$('#nd').onclick=decks;$('#na').onclick=()=>study('',true);
 $('#nb').onclick=settingsHome;
 (async()=>{const o=indexedDB.open('leafline',1);o.onupgradeneeded=()=>{o.result.createObjectStore('items',{keyPath:'id'});o.result.createObjectStore('meta')};
-  db=await req(o);(await req(store('items').getAll())).forEach(i=>{items.set(i.id,i);last=Math.max(last,i.rev||0)});if(!await meta('decked')){live('card').forEach(c=>{const r=items.get(c.ref);if(r&&!r.deleted&&(c.folder||'')===(r.folder||''))c.folder=deckFor(r);else if(!c.folder)c.folder=deckFor();else return;save(c,1)});await meta('decked',1)}decks();
+  db=await req(o);(await req(store('items').getAll())).forEach(i=>{items.set(i.id,i);last=Math.max(last,i.rev||0)});migrateClozeKinds();if(!await meta('decked')){live('card').forEach(c=>{const r=items.get(c.ref);if(r&&!r.deleted&&(c.folder||'')===(r.folder||''))c.folder=deckFor(r);else if(!c.folder)c.folder=deckFor();else return;save(c,1)});await meta('decked',1)}decks();
   navigator.storage?.persist?.();navigator.serviceWorker?.register('sw.js');
   setInterval(async()=>{const d=await meta('dir');if(d&&await d.queryPermission({mode:'readwrite'})==='granted')backup(false,true)},3e5)})();
 
@@ -452,10 +453,6 @@ function deleteNow(x,q,past,next){const {c,owner}=x;
   else{if(!confirm('Delete this card?'))return;drop(owner)}
   leaveNote(x,q,past);next()}
 
-// Anki style: the same sentence, with the hidden part shown as [...] or [hint], then filled in place
-function clozeNodes(text,key,show){const out=[];let at=0;for(const m of text.matchAll(/\{\{c(\d+)::(.*?)\}\}/g)){out.push(text.slice(at,m.index));at=m.index+m[0].length;
-  const [word,...hint]=m[2].split('::');out.push(m[1]===key?h('span',{className:'cloze',textContent:show?word:'['+(hint.join('::')||'...')+']'}):word)}
-  out.push(text.slice(at));return out}
 
 // Exam scheduler: a deck, subdeck, paper, PDF or video can aim at an exam date instead of plain FSRS
 const day0=()=>new Date().setHours(0,0,0,0);
@@ -957,7 +954,7 @@ function ankiState(c,revs,crt){if(c.type===0)return null;const hist=revs.map(r=>
   return{S:Math.max(.3,c.ivl>0?c.ivl:.5),D,ivl:0,step:0,re:c.type===3,last:now,due:now,lapses:c.lapses||0,h:hist}}
 const idle=()=>new Promise(r=>setTimeout(r));
 async function importApkg(file){const t=task('Importing '+file.name);
-  try{await needLibs();t.set(3,'Opening the file…');const zip=await JSZip.loadAsync(file),name=['collection.anki21','collection.anki2'].find(n=>zip.file(n));
+  try{await needLibs();t.set(3,'Opening the file…');const zip=await nativeZip(file),name=['collection.anki21','collection.anki2'].find(n=>zip.file(n));
     if(!name)throw Error(zip.file('collection.anki21b')?'This deck uses the newest Anki format. In Anki choose Export, tick “Support older Anki versions”, and export again.':'This does not look like an Anki .apkg file.');
     const SQL=await initSqlJs({locateFile:f=>SQLBASE+f}),db=new SQL.Database(new Uint8Array(await zip.file(name).async('uint8array')));
     const q=sql=>{const r=db.exec(sql)[0];return r?r.values.map(v=>Object.fromEntries(r.columns.map((c,i)=>[c,v[i]]))):[]};
@@ -1019,10 +1016,8 @@ function syncMeter(){const p=h('progress',{max:100,value:0,hidden:true}),t=h('sm
 Object.assign(ICONS,{slides:'M3 4h18M5 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4M12 15v5M8 20h8'});
 const iconOf=i=>i.fmt==='pptx'?'slides':i.fmt==='docx'?'file':kindIcon[i.type];
 async function loadAny(urls){let err;for(const u of urls){try{await loadScript(u);return u}catch(e){err=e}}throw err}
-const needJsZip=async()=>{if(!window.JSZip)await loadAny(['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'])};
-const needMammoth=async()=>{if(!window.mammoth)await loadAny(['https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js','https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js'])};
-let SQLBASE=SQLJS;
-async function needLibs(){await needJsZip();if(!window.initSqlJs){const u=await loadAny([SQLJS+'sql-wasm.js','https://cdn.jsdelivr.net/npm/sql.js@1.8.0/dist/sql-wasm.js']);SQLBASE=u.replace(/sql-wasm\.js$/,'')}}
+let SQLBASE='';
+async function needLibs(){if(!window.initSqlJs){const u=await loadAny(['sql-wasm.js','https://cdn.jsdelivr.net/npm/sql.js@1.8.0/dist/sql-wasm.js']);SQLBASE=u.replace(/sql-wasm\.js$/,'')}}
 const OFFICE_ACCEPT='.docx,.pptx,.doc,.ppt,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation';
 const addOffice=f=>pick(OFFICE_ACCEPT,x=>importOffice(f,x));
 const escH=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -1032,9 +1027,9 @@ async function importOffice(f,file){const ext=(file.name.match(/\.(\w+)$/)||[])[
   if(ext==='doc'||ext==='ppt')return alert('Old .'+ext+' files cannot be opened here. In '+(ext==='doc'?'Word':'PowerPoint')+' choose Save As, pick .'+ext+'x, then add that file.');
   if(ext!=='docx'&&ext!=='pptx')return alert('Please choose a .docx or .pptx file.');
   const t=task('Converting '+file.name);
-  try{t.set(10,'Loading the converter…');let body;
-    if(ext==='docx'){await needMammoth();t.set(35,'Reading the document…');body=(await mammoth.convertToHtml({arrayBuffer:await file.arrayBuffer()},{styleMap:["p[style-name='Title'] => h1.title:fresh","p[style-name='Subtitle'] => p.subtitle:fresh"]})).value;if(!body.replace(/<[^>]+>/g,'').trim()&&!/<img/.test(body))throw Error('This document has no readable content.')}
-    else{await needJsZip();t.set(30,'Reading the slides…');body=await pptxToHtml(await JSZip.loadAsync(file),p=>t.set(30+p*60))}
+  try{t.set(10,'Opening the file…');let body;
+    if(ext==='docx'){t.set(30,'Reading the document…');body=await docxToHtml(await nativeZip(file))}
+    else{t.set(30,'Reading the slides…');body=await pptxToHtml(await nativeZip(file),p=>t.set(30+p*60))}
     t.set(93,'Saving…');await savePage(f,pageHtml(name,body),name,{fmt:ext});t.done('Added '+name)}
   catch(e){t.fail(e.message||String(e))}}
 async function pptxToHtml(zip,prog){
@@ -1060,3 +1055,62 @@ async function pptxToHtml(zip,prog){
     const nrel=Object.values(sr).find(r=>/notesSlide$/.test(r.type));if(nrel){const nd=await xml(resolve(sp,nrel.target));if(nd)notes=all(nd.documentElement,'sp').filter(s=>all(s,'ph')[0]?.getAttribute('type')==='body').map(s=>kids(s,'txBody')[0]).filter(Boolean).flatMap(b=>paras(b,false).map(p=>p.t)).join('\n')}
     if(title||html||notes)seen++;out.push('<section class="slide"><p class="sn">Slide '+n+'</p>'+(title?'<h2>'+escH(title)+'</h2>':'')+html+(notes?'<div class="notes"><b>Notes</b><br>'+escH(notes).replace(/\n/g,'<br>')+'</div>':'')+'</section>')}
   if(!seen)throw Error('No readable text or pictures were found in this presentation.');return out.join('')}
+
+// ================= v35: no downloads needed for Word, PowerPoint and Anki files =================
+// .docx / .pptx / .apkg are zip files: this reads them with the browser's own decompressor.
+async function nativeZip(src){const buf=src instanceof Uint8Array?src:new Uint8Array(src.arrayBuffer?await src.arrayBuffer():src),dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength),td=new TextDecoder();
+  let e=buf.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw Error('This is not a valid Office or zip file.');
+  const n=dv.getUint16(e+10,true),entries=new Map;let p=dv.getUint32(e+16,true);
+  for(let i=0;i<n;i++){if(dv.getUint32(p,true)!==0x02014b50)break;const nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true);
+    entries.set(td.decode(buf.subarray(p+46,p+46+nl)),{method:dv.getUint16(p+10,true),csize:dv.getUint32(p+20,true),off:dv.getUint32(p+42,true)});p+=46+nl+xl+cl}
+  const bytes=async en=>{const o=en.off,start=o+30+dv.getUint16(o+26,true)+dv.getUint16(o+28,true),raw=buf.subarray(start,start+en.csize);if(en.method===0)return raw;if(en.method!==8)throw Error('This file uses a zip compression that is not supported.');
+    return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())};
+  const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+  return{file:name=>{const en=entries.get(name);return en?{async:async t=>{const u=await bytes(en);return t==='string'?td.decode(u):t==='base64'?b64(u):u}}:null}}}
+// Word document: headings, bold/italic/underline, lists, tables, links and pictures
+async function docxToHtml(zip){
+  const xml=async p=>{const x=zip.file(p);return x?new DOMParser().parseFromString(await x.async('string'),'application/xml'):null},
+    kids=(n,name)=>[...n.children].filter(c=>c.localName===name),all=(n,name)=>[...n.getElementsByTagName('*')].filter(c=>c.localName===name),attr=(n,a)=>n?.getAttribute('w:'+a);
+  const doc=await xml('word/document.xml'),body=doc&&kids(doc.documentElement,'body')[0];if(!body)throw Error('This does not look like a Word (.docx) file.');
+  const rels={},rd=await xml('word/_rels/document.xml.rels');if(rd)all(rd.documentElement,'Relationship').forEach(r=>rels[r.getAttribute('Id')]={target:r.getAttribute('Target')});
+  const styles={},sd=await xml('word/styles.xml');if(sd)all(sd.documentElement,'style').forEach(s=>{const np=all(s,'numPr')[0];styles[attr(s,'styleId')]={name:(attr(kids(s,'name')[0],'val')||'').toLowerCase(),num:np?{id:attr(kids(np,'numId')[0],'val'),lvl:+(attr(kids(np,'ilvl')[0],'val')||0)}:null}});
+  const nums={},nd=await xml('word/numbering.xml');if(nd){const abs={};all(nd.documentElement,'abstractNum').forEach(a=>{const lv={};kids(a,'lvl').forEach(l=>lv[attr(l,'ilvl')]=attr(kids(l,'numFmt')[0],'val'));abs[attr(a,'abstractNumId')]=lv});
+    all(nd.documentElement,'num').forEach(n=>nums[attr(n,'numId')]=abs[attr(kids(n,'abstractNumId')[0],'val')]||{})}
+  const listTag=(id,lvl)=>{const f=nums[id]?.[lvl];return!f||f==='bullet'||f==='none'?'ul':'ol'};
+  const pic=async node=>{const id=all(node,'blip')[0]?.getAttribute('r:embed')||all(node,'imagedata')[0]?.getAttribute('r:id'),rel=rels[id];if(!rel)return'';
+    const path=rel.target.startsWith('/')?rel.target.slice(1):'word/'+rel.target,ext=path.split('.').pop().toLowerCase(),f=zip.file(path);
+    return f&&MIME[ext]?.startsWith('image')?'<img src="data:'+MIME[ext]+';base64,'+await f.async('base64')+'">':'<i>(picture not shown)</i>'};
+  const run=async r=>{let o='';for(const c of r.children){const ln=c.localName;if(ln==='t')o+=escH(c.textContent);else if(ln==='tab')o+='&emsp;';else if(ln==='br'||ln==='cr')o+='<br>';else if(ln==='drawing'||ln==='pict')o+=await pic(c)}
+    const rp=kids(r,'rPr')[0];if(!o||!rp)return o;const on=n=>{const e=kids(rp,n)[0];return e&&!['0','false','none'].includes(attr(e,'val'))};
+    if(on('b'))o='<b>'+o+'</b>';if(on('i'))o='<i>'+o+'</i>';if(on('u'))o='<u>'+o+'</u>';if(on('strike'))o='<s>'+o+'</s>';const va=attr(kids(rp,'vertAlign')[0],'val');if(va==='superscript')o='<sup>'+o+'</sup>';if(va==='subscript')o='<sub>'+o+'</sub>';if(on('highlight'))o='<mark>'+o+'</mark>';return o};
+  const inline=async p=>{let o='';for(const c of p.children){const ln=c.localName;if(ln==='r')o+=await run(c);else if(ln==='hyperlink'){let t='';for(const r of kids(c,'r'))t+=await run(r);const rel=rels[c.getAttribute('r:id')];o+=rel&&/^https?:/i.test(rel.target)?'<a href="'+escH(rel.target)+'">'+t+'</a>':t}
+    else if(ln==='sdt'||ln==='smartTag'||ln==='ins')o+=await inline(kids(c,'sdtContent')[0]||c)}return o};
+  const out=[];let list=null;const close=()=>{if(list){out.push('</'+list+'>');list=null}};
+  const para=async p=>{const pp=kids(p,'pPr')[0],st=styles[attr(pp&&kids(pp,'pStyle')[0],'val')]||{name:''},np=pp&&kids(pp,'numPr')[0],num=np?{id:attr(kids(np,'numId')[0],'val'),lvl:+(attr(kids(np,'ilvl')[0],'val')||0)}:st.num,html=await inline(p);
+    if(!html.replace(/<[^>]+>/g,'').trim()&&!/<img/.test(html))return;const hm=/^heading (\d)/.exec(st.name);
+    if(num&&num.id&&num.id!=='0'&&!hm){const tag=listTag(num.id,num.lvl);if(list!==tag){close();out.push('<'+tag+'>');list=tag}out.push('<li style="margin-left:'+num.lvl*1.4+'em">'+html+'</li>');return}
+    close();if(hm){const l=Math.min(6,+hm[1]);out.push('<h'+l+'>'+html+'</h'+l+'>')}else if(st.name==='title')out.push('<h1 class="title">'+html+'</h1>');else if(st.name==='subtitle')out.push('<p class="subtitle">'+html+'</p>');else out.push('<p>'+html+'</p>')};
+  const table=async t=>{close();let o='<table>';for(const tr of kids(t,'tr')){o+='<tr>';for(const tc of kids(tr,'tc')){const pr=kids(tc,'tcPr')[0],span=+(attr(pr&&kids(pr,'gridSpan')[0],'val')||1),vm=pr&&kids(pr,'vMerge')[0];if(vm&&attr(vm,'val')!=='restart')continue;
+    const cell=[];for(const p of kids(tc,'p'))cell.push(await inline(p));o+='<td'+(span>1?' colspan="'+span+'"':'')+'>'+cell.filter(Boolean).join('<br>')+'</td>'}o+='</tr>'}out.push(o+'</table>')};
+  const walk=async node=>{for(const c of node.children){const ln=c.localName;if(ln==='p')await para(c);else if(ln==='tbl')await table(c);else if(ln==='sdt'){const sc=kids(c,'sdtContent')[0];if(sc)await walk(sc)}}};
+  await walk(body);close();const html=out.join('');if(!html.replace(/<[^>]+>/g,'').trim()&&!/<img/.test(html))throw Error('This document has no readable content.');return html}
+
+// ================= v35: cloze repair + whiteboard =================
+// Any card whose front has {{c1::...}} is a cloze card, whichever type was picked when it was made.
+const isClozeText=t=>/\{\{c\d+::[\s\S]*?\}\}/.test(t||'');
+function fixCardKind(c){if((c.kind==='basic'||!c.kind)&&isClozeText(c.front)){c.kind='cloze';if(c.s?.f){const k=[...c.front.matchAll(/\{\{c(\d+)::/g)].map(m=>m[1])[0];if(k&&!c.s[k])c.s[k]=c.s.f;delete c.s.f}return true}return false}
+function migrateClozeKinds(){live('card').forEach(c=>{if(fixCardKind(c))save(c,1)})}
+// ---- whiteboard: draw on top of the card while reviewing (cleared for every new card)
+Object.assign(ICONS,{pen:'M4 20l4-1L19 8a2.1 2.1 0 0 0-3-3L5 16zM14 7l3 3',eraser:'M20 20H9L4 15a2 2 0 0 1 0-2.8l8-8a2 2 0 0 1 2.8 0l5 5a2 2 0 0 1 0 2.8L13 20'});
+let wbOn=PG('wbOn',false);
+function whiteboard(){const cv=h('canvas',{className:'wb'}),ctx=cv.getContext('2d'),strokes=[],colors={ink:getComputedStyle(document.body).color||'#ddd',red:'#ff5a5f',blue:'#4da3ff',green:'#4cc38a',yellow:'#ffd54a'};let cur=null,color='ink',erase=false;
+  const dpr=()=>devicePixelRatio||1,line=s=>{if(!ctx)return;const d=dpr();ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.globalCompositeOperation=s.erase?'destination-out':'source-over';ctx.strokeStyle=s.color;ctx.lineWidth=s.w*d;ctx.beginPath();
+    s.pts.forEach(([x,y],i)=>i?ctx.lineTo(x*d,y*d):ctx.moveTo(x*d,y*d));if(s.pts.length===1)ctx.lineTo(s.pts[0][0]*d+.1,s.pts[0][1]*d);ctx.stroke();ctx.restore()};
+  const redraw=()=>{if(!ctx)return;ctx.clearRect(0,0,cv.width,cv.height);strokes.forEach(line);cv.dataset.strokes=strokes.length},
+    fit=()=>{const r=cv.getBoundingClientRect(),d=dpr();if(r.width&&(cv.width!==Math.round(r.width*d)||cv.height!==Math.round(r.height*d))){cv.width=r.width*d;cv.height=r.height*d;redraw()}},at=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  cv.onpointerdown=e=>{cv.setPointerCapture?.(e.pointerId);cur={pts:[at(e)],color:colors[color],erase,w:erase?22:e.pointerType==='pen'?3.5:3};strokes.push(cur);line(cur);cv.dataset.strokes=strokes.length;e.preventDefault()};
+  cv.onpointermove=e=>{if(!cur)return;cur.pts.push(at(e));line({...cur,pts:cur.pts.slice(-2)});e.preventDefault()};cv.onpointerup=cv.onpointercancel=()=>{cur=null};
+  const dot=c=>{const b=h('button',{className:'wbc'+(c===color?' on':''),title:c,onclick:()=>{color=c;erase=false;tools.querySelectorAll('.wbc').forEach(x=>x.classList.toggle('on',x===b&&!erase));er.classList.remove('go')}});b.style.background=colors[c];return b};
+  const er=I('eraser','Eraser',()=>{erase=!erase;er.classList.toggle('go',erase);tools.querySelectorAll('.wbc').forEach(x=>x.classList.toggle('on',!erase&&x.title===color))});
+  const tools=h('div',{className:'wbtools'},['ink','red','blue','green','yellow'].map(dot),er,I('undo','Undo stroke',()=>{strokes.pop();redraw()}),I('trash','Clear',()=>{strokes.length=0;redraw()}));
+  const wrap=h('div',{className:'wbwrap'},cv,tools);if(window.ResizeObserver)new ResizeObserver(fit).observe(cv);requestAnimationFrame(fit);return wrap}
