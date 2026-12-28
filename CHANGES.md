@@ -1,9 +1,28 @@
 # Kintsu changes
 
-Newest first. **Rule for every update:** add a new entry here, bump the cache name in `sw.js`
-(e.g. `kintsu-v35` → `kintsu-v36`) and name the zip with the same number.
+Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
+(e.g. `kintsu-v36` → `kintsu-v37`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v36 (2026-12-28)
+Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
+
+### Fixed
+- **Cloze cards with a line break inside the braces** (what you found: PDF text selection adds line breaks, and the cloze matcher stopped at them) now show `[...]` and the answer correctly. Line breaks inside a cloze are shown as a space, and text taken from a PDF selection for a new card now has its line breaks turned into spaces.
+
+### Added
+- **Settings > About**: version number (also shown under "Kintsu" in the menu), cards/papers/resources count, storage used on this device, whether offline mode is ready, **Check for updates**, **Update now**, **What's new** (the change log), automatic update check (on by default), and **Reinstall app files**. An "Update available" bar also appears at the bottom when a newer version is on the server.
+  - **Updating replaces the app files only.** Your cards, papers, PDFs and settings are not touched, so you no longer need to clear the browser cache (never use "clear site data": it deletes your library on this device and forces everything to download again from Drive).
+- **Keep the screen on while reviewing** (Settings > Study).
+
+### Changed
+- **Settings look like AnkiDroid's list**: a back arrow, a title, a Search box, then one row per section with an icon, a bold name and a one-line summary: Study, Sync, Appearance, Editor, Controls, Import and export, Backups, About. Each opens its own page (Android Back returns to the list). The settings themselves are the same as before, just regrouped (Study now holds scheduling, learning steps, leeches, gatekeeper, keep screen on and the statistics/browser/simulator/optimizer buttons; Controls holds gestures and keys; Backups holds backup and restore).
+- **Smarter offline cache**: the big libraries (PDF reader, SQLite reader, about 2.3 MB) live in their own cache that survives updates, so a new version downloads only the small app files. App files are fetched fresh (bypassing the browser's HTTP cache) when a version installs, and a failed download keeps the old working version.
+
+### Notes
+- **To update from an older version, upload the files once.** Then open the app online and it will offer future updates itself under Settings > About.
+- Keep `APP_VERSION` at the top of `app.js` and `kintsu-vNN` in `sw.js` the same number on every release.
 
 ## v35 (2026-12-27)
 Files changed: `app.js`, `index.html`, `sw.js`, `sql-wasm.js` (new), `sql-wasm.wasm` (new), `CHANGES.md`
