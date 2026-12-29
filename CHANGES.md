@@ -1,9 +1,30 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v47` → `kintsu-v48`) and name the zip with the same number.
+(e.g. `kintsu-v49` → `kintsu-v50`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v49 (2026-12-29)
+Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
+
+### Added
+- **Home screen** (opens on start; also the first sidebar item and the Kintsu name): a *Continue* card for the last file you were reading (with page for PDFs), a *Review* card (how many cards are due or new, Start), a *Today* card (tasks due today or overdue, tap to open Tasks), and a short *Recent* list. Recent is no longer in the sidebar.
+- **Sidebar search box** at the top (opens the Quick switcher; works on phone, where Ctrl+K does not).
+- **Sync dot** next to the app name (shown once Google Drive is set up): green synced, blue syncing, orange "sign in again", red failed. Tap it to sign in or retry. The "Problem: sign in again" pop-up for sign-in is gone.
+- **Video: speed and loop.** In the ⋮ menu: Playback speed (0.75 / 1 / 1.25 / 1.5 / 2×) and *Loop 10 s* (replays the last 10 seconds until switched off).
+
+### Changed
+- **Video screen has one side panel with two tabs, NOTES and CARDS** (the notes box no longer sits under the video, so the video is bigger). The panel button hides or shows it.
+- **Card at this moment:** the + button in the video top bar pauses the video and opens a new card stamped with the current time. It replaces the clock button (Enter in the notes still adds a timestamped line).
+- **Same top bar on every reader:** back, position or tools, one panel button (same icon in PDF, web, video and paper), then ⋮.
+
+## v48 (2026-12-29)
+Files changed: `app.js`, `sw.js`, `CHANGES.md`
+
+### Changed
+- **PDF selection bar is now Copy · Highlight · Card.** Quote and Note were the same thing (an annotation, with or without a comment), so they are one *Highlight* button that saves in a single tap. *Translate* is removed (use your phone's or browser's own translate on the selected text).
+- **Tap a highlight** in the PDF to get a small menu: *Add note* (or *Edit note*), *Make a card*, *Delete highlight*. The Annotations tab still lists every highlight, with the same note and card options.
 
 ## v47 (2026-12-29)
 Files changed: `app.js`, `sw.js`, `CHANGES.md`

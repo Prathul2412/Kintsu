@@ -1,4 +1,4 @@
-const APP_VERSION=47;
+const APP_VERSION=49;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>h('button',{textContent:t,onclick:fn,className:cls}),bar=(...k)=>h('div',{className:'bar'},k);
@@ -160,7 +160,7 @@ function side(src,now,jump,pre,repaint,only,snap){const box=h('aside'),video=src
       h('div',{className:'meta'},B(posLabel(src,a.p),()=>jump(a.p)),B(n?n+(n>1?' cards':' card'):'no cards',show,n?'cnt':'cnt none'),dots(B('Make card',()=>{pre=a;d=null;draw()}),n>0&&B('Show cards',show),B('Delete',()=>{src.ann.splice(src.ann.indexOf(a),1);save(src,1);repaint();draw()}))),
       h('blockquote',{textContent:a.text}),h('small',{textContent:a.note||''}))})]:[])].filter(Boolean));
     if(d){const el=h('dialog',{className:'big',oncancel:e=>{e.preventDefault();d=pre=null;draw()}},form().filter(Boolean));box.append(el);queueMicrotask(()=>el.isConnected&&el.showModal())}};
-  draw();return box}
+  draw();box.newCard=start;return box}
 function video(v,start){let time=start||0;const web=location.protocol.startsWith('http'),f=h('iframe',{referrerPolicy:'strict-origin-when-cross-origin',allow:'autoplay; encrypted-media; fullscreen; picture-in-picture',allowFullscreen:true});
   if(web)f.src='https://www.youtube.com/embed/'+v.yt+'?enablejsapi=1&playsinline=1&start='+Math.floor(start||0)+'&origin='+encodeURIComponent(location.origin);
   const warn=h('p',{textContent:web?'':'Videos cannot play when index.html is opened as a file. Start a local server (see README) or use HTTPS.'});
@@ -173,10 +173,17 @@ function video(v,start){let time=start||0;const web=location.protocol.startsWith
   const notes=h('textarea',{rows:8,placeholder:'Notes. Enter starts a timestamped line',value:v.notes,oninput:()=>{v.notes=notes.value;save(v);list()},onkeydown:e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();stamp()}}});
   const stamp=()=>{notes.setRangeText((notes.value?'\n':'')+'['+clock(time)+'] ',notes.selectionStart,notes.selectionEnd,'end');notes.oninput();notes.focus()};
   const cards=side(v,()=>Math.floor(time),seek);list();
-  const cb=I('panel','Cards sidebar',()=>{cards.hidden=!cards.hidden;cb.classList.toggle('go',!cards.hidden)});cb.classList.add('go');
-  const head=tools(v,[I('clock','Stamp time',()=>stamp()),cb],()=>[{icon:'external',label:'Open on YouTube',fn:()=>window.open('https://www.youtube.com/watch?v='+v.yt,'_blank','noopener')}]);
-  show(head,h('div',{className:'split'},h('div',{},h('h2',{textContent:v.title}),f,warn,notes,h('small',{textContent:'Tap a time to jump there'}),stamps),cards));
-  addEventListener('message',on);cleanup=()=>removeEventListener('message',on)}
+  const pane=h('div',{className:'vpane'}),tabs=h('div',{className:'rptabs vt'}),body=h('div',{className:'vbody'}),notesBox=h('div',{className:'vnotes'},notes,h('small',{textContent:'Enter adds a timestamped line. Tap a time to jump there.'}),stamps);
+  const showTab=t=>{PS('vtab',t);tabs.replaceChildren(...[['notes','NOTES'],['cards','CARDS']].map(([k,l])=>h('button',{className:t===k?'on':'',textContent:l,onclick:()=>showTab(k)})));body.replaceChildren(t==='notes'?notesBox:cards);cards.hidden=false};
+  pane.append(tabs,body);showTab(PG('vtab','notes'));
+  const cb=I('panel','Notes and cards',()=>{pane.hidden=!pane.hidden;cb.classList.toggle('go',!pane.hidden)});cb.classList.add('go');
+  const rates=[.75,1,1.25,1.5,2];let rate=1,loop=null,lt=null;
+  const head=tools(v,[I('plus','Card at this moment',()=>{cmd('pauseVideo');pane.hidden=false;cb.classList.add('go');showTab('cards');cards.newCard('basic')}),cb],()=>[
+    {short:'Speed '+rate+'×',icon:'play',label:'Playback speed: '+rate+'×',fn:()=>{rate=rates[(rates.indexOf(rate)+1)%rates.length];cmd('setPlaybackRate',[rate])}},
+    {short:'Loop 10 s',on:!!loop,icon:'refresh',label:'Loop the last 10 seconds: '+(loop?'on':'off'),fn:()=>{if(loop){clearInterval(lt);loop=null;return}const b=time;loop={a:Math.max(0,b-10),b};seek(loop.a);lt=setInterval(()=>{if(time>=loop.b)seek(loop.a)},400)}},
+    {short:'YouTube',icon:'external',label:'Open on YouTube',fn:()=>window.open('https://www.youtube.com/watch?v='+v.yt,'_blank','noopener')}]);
+  show(head,h('div',{className:'split vsplit'},h('div',{className:'vmain'},h('h2',{textContent:v.title}),f,warn),pane));
+  addEventListener('message',on);cleanup=()=>{removeEventListener('message',on);clearInterval(lt)}}
 // drag to draw boxes (stored as fractions); tap a box to remove it
 function boxes(wrap,list,on,changed){const paint=()=>{wrap.querySelectorAll('.box').forEach(x=>x.remove());list().forEach(r=>{const d=h('div',{className:'box',onpointerdown:e=>{if(!on())return;e.stopPropagation();if(confirm('Remove this box?')){changed(r,true);paint()}}});
   Object.assign(d.style,{left:r.x*100+'%',top:r.y*100+'%',width:r.w*100+'%',height:r.h*100+'%'});wrap.append(d)})};
@@ -261,7 +268,7 @@ async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'O
     pages.classList.toggle('horiz',p.flip==='h');pages.classList.toggle('z',zoom>1);pages.replaceChildren(...wraps);wraps.forEach(w=>{boxes(w,()=>p.hl.filter(r=>r.p===w.n),()=>marking,(r,rm)=>{rm?p.hl.splice(p.hl.indexOf(r),1):p.hl.push({...r,p:w.n});save(p,1)});w.style.touchAction=marking?'none':'pan-x pan-y';paint(w);w.classList.toggle('marking',marking);w.onclick=e=>{if(marking||getSelection().toString())return;const q=w.getBoundingClientRect(),x=(e.clientX-q.left)/q.width,y=(e.clientY-q.top)/q.height,hit=r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
       let m=p.ann.find(a=>a.p===w.n&&a.rects.some(hit));const b=!m&&p.hl.find(r=>r.p===w.n&&hit(r));
       if(b){b.id||=crypto.randomUUID();const text=[...w.querySelectorAll('.textLayer span')].filter(n=>{const r=n.getBoundingClientRect();return (r.left+r.width/2-q.left)/q.width>=b.x&&(r.left+r.width/2-q.left)/q.width<=b.x+b.w&&(r.top+r.height/2-q.top)/q.height>=b.y&&(r.top+r.height/2-q.top)/q.height<=b.y+b.h}).map(n=>n.textContent).join(' ');m={id:b.id,p:w.n,text,rects:[{x:b.x,y:b.y,w:b.w,h:b.h}],box:true}}
-      if(m){m.id||=crypto.randomUUID();save(p,1);openSide(m,m.id)}};obs.observe(w)});jump(cur)};
+      if(m){m.id||=crypto.randomUUID();save(p,1);m.box?openSide(m,m.id):annMenu(m)}};obs.observe(w)});jump(cur)};
   pages.onscroll=()=>{cur=p.flip==='h'?wraps.reduce((b,w)=>{const d=x=>Math.abs(x.offsetLeft+x.offsetWidth/2-pages.scrollLeft-pages.clientWidth/2);return d(w)<d(b)?w:b},wraps[0]).n:wraps.findLast(w=>w.offsetTop<=pages.scrollTop+pages.clientHeight/3)?.n||1;num.textContent=cur+' / '+doc.numPages;if(p.last!==cur){p.last=cur;save(p)}};
   const text=async n=>(await(await doc.getPage(n)).getTextContent()).items.map(i=>i.str).join(' ');
   if(p.pages!==doc.numPages){p.pages=doc.numPages;save(p)}
@@ -278,13 +285,14 @@ async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'O
         I('dots','More',()=>menuDialog('',[{icon:'pencil',label:'Rename',fn:()=>markDlg(m)},{icon:'trash',label:'Remove',fn:()=>{p.marks.splice(p.marks.indexOf(m),1);save(p,1);readPanel('marks')}}])))):[h('p',{className:'rpempty',textContent:'No bookmarks yet. Name each one so you remember why you saved it.'})]));
       const rows=await outline();if(rows.length&&panel.querySelector('.rpbody')===body){body.append(h('h4',{className:'rph',textContent:'Contents'}),...rows.map(r=>{const b=h('button',{className:'rprow',onclick:()=>go(r.n)},h('span',{textContent:r.t}),h('small',{textContent:r.n}));b.style.paddingLeft=14+r.dep*16+'px';return b}))}}
     else{const qs=[...p.ann].sort((a,b)=>a.p-b.p),nc=a=>live('card').filter(c=>c.ref===p.id&&c.mark===a.id).length;body.replaceChildren(...(qs.length?qs.map(a=>h('div',{className:'rpquote'},h('button',{className:'rpmain',onclick:()=>go(a.p)},h('span',{textContent:a.text}),a.note&&h('em',{textContent:'My note'}),a.note&&h('span',{className:'rpnote',textContent:a.note}),h('small',{textContent:'Page '+a.p+(nc(a)?' · '+nc(a)+' card'+(nc(a)>1?'s':''):'')})),
-        I('dots','More',()=>menuDialog('',[{icon:'pencil',label:'Edit note',fn:()=>askText('Note',a.note||'',v=>{a.note=v;save(p,1);repaint();readPanel('notes')})},{icon:'cards',label:'Make a card',fn:()=>readPanel('cards',{pre:a,only:a.id})},{icon:'trash',label:'Delete annotation',fn:()=>{p.ann.splice(p.ann.indexOf(a),1);save(p,1);repaint();readPanel('notes')}}])))):[h('p',{className:'rpempty',textContent:'Select text in the page and tap Quote or Note. Your annotations collect here.'})]))}};
+        I('dots','More',()=>menuDialog('',[{icon:'pencil',label:a.note?'Edit note':'Add note',fn:()=>askText('Note',a.note||'',v=>{a.note=v;save(p,1);repaint();readPanel('notes')})},{icon:'cards',label:'Make a card',fn:()=>readPanel('cards',{pre:a,only:a.id})},{icon:'trash',label:'Delete annotation',fn:()=>{p.ann.splice(p.ann.indexOf(a),1);save(p,1);repaint();readPanel('notes')}}])))):[h('p',{className:'rpempty',textContent:'Select text in the page and tap Highlight. Tap a highlight to add a note or make a card.'})]))}};
   const contents=async()=>{const out=[];const walk=async a=>{for(const o of a||[]){const d=typeof o.dest==='string'?await doc.getDestination(o.dest):o.dest;if(d){const n=await doc.getPageIndex(d[0])+1;out.push(B(o.title,()=>jump(n)))}await walk(o.items)}};await walk(await doc.getOutline());list(out)};
   const find=async()=>{const s=prompt('Find in document')?.toLowerCase();if(!s)return;const out=[];for(let n=1;n<=doc.numPages;n++)if((await text(n)).toLowerCase().includes(s))out.push(B('Page '+n,()=>jump(n)));list(out)};
   const marks=()=>list(p.marks.map(m=>h('span',{},B(m.note+' (p.'+m.p+')',()=>jump(m.p)),B('✕',()=>{p.marks.splice(p.marks.indexOf(m),1);save(p,1);marks()}))));
   const split=h('div',{className:'split fill'},pages);const themes=['','sepia','night'];const box=h('div',{className:'reader '+(p.theme||'')});
   const snap=async(n=cur)=>{const pg=await doc.getPage(n),v=pg.getViewport({scale:1800/pg.getViewport({scale:1}).width}),c=h('canvas',{width:v.width,height:v.height});await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;return c.toDataURL('image/jpeg',.85)};
   let sel;const openSide=(pre,only)=>readPanel('cards',{pre,only});
+  const annMenu=a=>menuDialog('',[{icon:'pencil',label:a.note?'Edit note':'Add note',fn:()=>askText('Note',a.note||'',v=>{a.note=v;save(p,1);repaint()})},{icon:'cards',label:'Make a card',fn:()=>openSide(a,a.id)},{danger:1,icon:'trash',label:'Delete highlight',fn:()=>{p.ann.splice(p.ann.indexOf(a),1);save(p,1);repaint()}}]);
   const settings=()=>{const close=()=>panel.replaceChildren(),zl=h('b'),upd=()=>zl.textContent=Math.round(zoom*100)+'%';upd();
     const row=(l,c)=>h('div',{className:'rsrow'},h('span',{textContent:l}),c),opt=(v,l)=>h('option',{value:v,textContent:l});
     const sel=(v,list,fn)=>{const e=h('select',{onchange:()=>fn(e.value)},...list.map(([a,b])=>opt(a,b)));e.value=v;return e};
@@ -296,7 +304,7 @@ async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'O
       row('Brightness',h('input',{type:'range',min:40,max:100,value:p.bright||100,oninput:e=>{p.bright=+e.target.value;pages.style.filter='brightness('+p.bright/100+')'},onchange:()=>save(p)})),
       row('Page margins',h('input',{type:'checkbox',className:'sw',checked:!p.tight,onchange:e=>{p.tight=!e.target.checked;save(p);sizeAll()}})),
       h('button',{className:'rsdone',textContent:'Close',onclick:close})))};
-  const head=tools(p,[num,I('list','Annotations, cards and bookmarks',()=>readPanel('notes')),I('bookmark','Add bookmark',()=>markDlg()),I('sliders','PDF settings',settings)],()=>[{short:'Find',icon:'search',label:'Find in document',fn:find},
+  const head=tools(p,[num,I('panel','Annotations, cards and bookmarks',()=>readPanel('notes')),I('bookmark','Add bookmark',()=>markDlg()),I('sliders','PDF settings',settings)],()=>[{short:'Find',icon:'search',label:'Find in document',fn:find},
     {short:'Highlight',on:marking,icon:'highlighter',label:'Highlight tool: '+(marking?'on':'off'),fn:()=>{marking=!marking;wraps.forEach(w=>{w.style.touchAction=marking?'none':'pan-x pan-y';w.classList.toggle('marking',marking)})}},
     {short:'Read aloud',icon:'volume',label:'Read aloud',fn:async()=>{if(speechSynthesis.speaking)return speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(await text(cur)))}},
     {short:'Full screen',icon:'maximize',label:'Full screen',fn:()=>document.fullscreenElement?document.exitFullscreen():box.requestFullscreen?.()}]);
@@ -304,8 +312,7 @@ async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'O
   const act=fn=>()=>{const x=sel;getSelection().removeAllRanges();selbar.hidden=true;fn(x)};
   const sbi=(icon,label,fn)=>h('button',{className:'sbi',onclick:fn},ico(icon,20),h('span',{textContent:label}));
   const selbar=h('div',{className:'bar selbar readera',hidden:true,onpointerdown:e=>e.preventDefault()},sbi('copy','Copy',act(x=>navigator.clipboard.writeText(x.text).catch(()=>alert('Copy was blocked by the browser.')))),
-    sbi('highlighter','Quote',act(x=>{p.ann.push({...x,note:''});save(p,1);repaint()})),sbi('pencil','Note',act(x=>askText('Note',' ',n=>{p.ann.push({...x,note:n.trim()});save(p,1);repaint()}))),sbi('cards','Card',act(openSide)),
-    sbi('translate','Translate',act(x=>window.open('https://translate.google.com/?sl=auto&op=translate&text='+encodeURIComponent(x.text),'_blank','noopener'))));
+    sbi('highlighter','Highlight',act(x=>{p.ann.push({...x,note:''});save(p,1);repaint()})),sbi('cards','Card',act(openSide)));
   const picked=()=>{const g=getSelection(),text=g.toString().trim(),w=g.anchorNode?.parentElement?.closest('.pages .wrap');selbar.hidden=!(text&&w);if(selbar.hidden)return;
     const q=w.getBoundingClientRect(),rects=[...g.getRangeAt(0).getClientRects()].filter(r=>r.width&&r.top>=q.top&&r.bottom<=q.bottom+2).map(r=>({x:(r.left-q.left)/q.width,y:(r.top-q.top)/q.height,w:r.width/q.width,h:r.height/q.height}));sel={p:w.n,text,rects}};
   box.append(selbar);gestures(pages,f=>{zoom=Math.min(4,Math.max(.5,zoom*f));wraps.forEach(size)},()=>layout(),true);document.addEventListener('selectionchange',picked);
@@ -322,7 +329,7 @@ async function restore(files){try{const sets=await Promise.all(files.map(async f
 $('#nl').onclick=()=>library();$('#nd').onclick=decks;$('#na').onclick=()=>study('',true);
 $('#nb').onclick=settingsHome;
 (async()=>{const o=indexedDB.open('leafline',1);o.onupgradeneeded=()=>{o.result.createObjectStore('items',{keyPath:'id'});o.result.createObjectStore('meta')};
-  db=await req(o);(await req(store('items').getAll())).forEach(i=>{items.set(i.id,i);last=Math.max(last,i.rev||0)});migrateClozeKinds();if(applyPrefs(true))return location.reload();if(!await meta('decked')){live('card').forEach(c=>{const r=items.get(c.ref);if(r&&!r.deleted&&(c.folder||'')===(r.folder||''))c.folder=deckFor(r);else if(!c.folder)c.folder=deckFor();else return;save(c,1)});await meta('decked',1)}decks();
+  db=await req(o);(await req(store('items').getAll())).forEach(i=>{items.set(i.id,i);last=Math.max(last,i.rev||0)});migrateClozeKinds();if(applyPrefs(true))return location.reload();if(!await meta('decked')){live('card').forEach(c=>{const r=items.get(c.ref);if(r&&!r.deleted&&(c.folder||'')===(r.folder||''))c.folder=deckFor(r);else if(!c.folder)c.folder=deckFor();else return;save(c,1)});await meta('decked',1)}home();
   navigator.storage?.persist?.();navigator.serviceWorker?.register('sw.js');
   setInterval(async()=>{const d=await meta('dir');if(d&&await d.queryPermission({mode:'readwrite'})==='granted')backup(false,true)},3e5)})();
 
@@ -441,7 +448,8 @@ async function signIn(silent){const id=localStorage.getItem('cid');if(!id)throw 
     callback:r=>{if(r.error)return no(Error(r.error));token=r.access_token;localStorage.setItem('signed',1);tokenEnds=Date.now()+(r.expires_in-60)*1000;ok()}}).requestAccessToken(silent?{prompt:'none'}:{}))}
 async function api(url,opt={}){const r=await fetch(url,{...opt,headers:{...opt.headers,Authorization:'Bearer '+token}});if(!r.ok)throw Error(driveError(r.status));return r}
 var asked=false;let onSyncP=null;
-const askSignIn=()=>{if(asked)return;asked=true;task('Google Drive sync').fail('Sign in again to sync your changes.',()=>{asked=false;sync(false)})};
+var syncSt={s:'ok',msg:'Google Drive sync'};const setDot=(st,msg)=>{syncSt={s:st,msg};document.querySelectorAll('.sdot').forEach(d=>{d.className='sdot '+st;d.title=msg})};
+const askSignIn=()=>{if(asked)return;asked=true;setDot('warn','Sign in again to sync. Tap to sign in.')};
 async function sync(quiet){if(syncing)return;let ready=token&&Date.now()<tokenEnds;
   if(!ready&&quiet){if(!localStorage.getItem('signed')||!localStorage.getItem('cid'))return;syncing=true;
     try{await signIn(true);ready=true}catch{askSignIn()}finally{syncing=false}if(!ready)return}
@@ -937,15 +945,17 @@ Object.assign(ICONS,{menu:'M4 6h16M4 12h16M4 18h16',star:'M12 3l2.7 5.6 6.1.9-4.
 // ---- Logseq-style navigation: a drawer (phones) or sidebar (wide screens) with pages, favourites and recent items
 const menuBtn=()=>I('menu','Menu',toggleDrawer),isPhone=()=>matchMedia('(max-width:700px)').matches,closeDrawer=()=>document.body.classList.remove('drawer');
 const toggleDrawer=()=>{if(isPhone()){document.body.classList.toggle('drawer');drawNav()}else document.body.classList.toggle('nav-off')};
-const NAVS=[['Library','folder',()=>library()],['Decks','cards',()=>decks()],['Review','refresh',()=>study('',true)]];
+const NAVS=[['Home','home',()=>home()],['Library','folder',()=>library()],['Decks','cards',()=>decks()],['Review','refresh',()=>study('',true)]];
 function drawNav(){const nav=$('nav');if(!nav)return;const go=fn=>()=>{closeDrawer();fn()},row=(t,ic,fn,cls='')=>h('button',{className:'navb '+cls,onclick:go(fn)},ico(ic,cls?16:19),h('span',{textContent:t}));
   const sec=(title,key,list)=>{const open=PG('nav_'+key,true);return h('div',{className:'navsec'},h('button',{className:'navh',onclick:()=>{PS('nav_'+key,!open);drawNav()}},h('span',{textContent:title}),ico(open?'down':'chevron',16)),
     open&&(list.length?list.map(i=>row(nameOf(i).slice(0,40)||'Untitled',iconOf(i),()=>open_(i),'sub')):h('small',{className:'navl',textContent:'Nothing yet'})))};
   const open_=i=>open(i);
   const foot=(t,ic,fn)=>h('button',{className:'navf',title:t,ariaLabel:t,onclick:go(fn)},ico(ic,20));
-  nav.replaceChildren(h('div',{className:'brand'},h('b',{textContent:'Kintsu'}),h('small',{className:'ver',textContent:' v'+APP_VERSION})),
+  const dot=localStorage.getItem('cid')&&h('button',{className:'sdot '+syncSt.s,title:syncSt.msg,ariaLabel:'Sync status',onclick:()=>{asked=false;sync(false)}});
+  nav.replaceChildren(h('div',{className:'brand'},h('button',{className:'bname',onclick:go(home)},h('b',{textContent:'Kintsu'}),h('small',{className:'ver',textContent:' v'+APP_VERSION})),dot),
+    h('button',{className:'navsearch',onclick:go(quickSwitch)},ico('search',16),h('span',{textContent:'Search'}),h('kbd',{textContent:'Ctrl K'})),
     h('div',{className:'navmid'},...NAVS.map(([t,ic,fn])=>row(t,ic,fn)),
-      sec('Favorites','fav',live().filter(i=>i.fav&&look[i.type])),sec('Recent','recent',PG('recent',[]).map(id=>items.get(id)).filter(i=>i&&!i.deleted&&i.type!=='folder'&&look[i.type]).slice(0,5))),
+      sec('Favorites','fav',live().filter(i=>i.fav&&look[i.type]))),
     h('div',{className:'navfoot'},foot('Settings','sliders',settingsHome),foot('Recycle bin','trash',recycle),foot('Full screen','maximize',fullscreen)))}
 // ---- recycle bin
 function recycle(){const gone=[...items.values()].filter(i=>i.deleted&&['page','card','folder','pdf','video','web','draw'].includes(i.type)).sort((a,b)=>b.rev-a.rev).slice(0,150),can=i=>!i.src||items.get(i.src)?.data;
@@ -1504,3 +1514,23 @@ function bookRow(i,refresh){const bytes=(items.get(i.src)?.data||'').length*.75,
 {const segs=on=>h('div',{className:'segs'},...[['decks','Decks',()=>decks()],['browse','Browse cards',()=>browser()],['stats','Statistics',()=>stats()]].map(([k,l,f])=>h('button',{className:on===k?'on':'',textContent:l,onclick:f})));
   const wrap=(fn,k)=>function(...a){const r=fn.apply(this,a),tab=()=>{const m=document.querySelector('main');if(m&&!m.querySelector(':scope>.segs'))m.prepend(segs(k))};tab();Promise.resolve(r).then(tab);return r};
   decks=wrap(decks,'decks');browser=wrap(browser,'browse');stats=wrap(stats,'stats')}
+
+// ---- v49: Home, sync dot
+function home(){const now=Date.now(),td=ymd(new Date),due=cardsIn('').filter(({c,key})=>{const v=c.s[key];return !(v?.due>now)||(v.ivl===0&&v.due<=now+LEARN_AHEAD)}).length,
+    todo=live('todo').filter(t=>!t.done&&t.due&&t.due<=td),recent=PG('recent',[]).map(id=>items.get(id)).filter(i=>i&&!i.deleted&&i.type!=='folder'&&look[i.type]),last=recent[0];
+  const card=(cls,ic,big,sub,btn,fn)=>h('div',{className:'hcard '+cls},h('div',{className:'hic'},ico(ic,22)),h('b',{className:'hbig',textContent:big}),h('small',{textContent:sub}),btn&&B(btn,fn,'go'));
+  const where=i=>i.type==='pdf'&&i.pages?'Page '+(i.last||1)+' of '+i.pages:look[i.type][2];
+  show(h('div',{className:'sheet home'},h('div',{className:'meta head1'},h('div',{className:'hl'},menuBtn(),h('h1',{textContent:'Home'})),h('div',{className:'acts'},I('search','Search',quickSwitch))),
+    h('div',{className:'hgrid'},
+      last&&card('cont',iconOf(last),nameOf(last).slice(0,60)||'Untitled',where(last),'Continue',()=>open(last)),
+      card('rev','refresh',due?due+' to review':'All caught up',due?'Cards due or new':'Nothing due right now',due?'Start':null,()=>study('',true)),
+      card('tsk','check',todo.length?todo.length+(todo.length>1?' tasks':' task')+' today':'No tasks today',todo.slice(0,3).map(t=>t.text).join(' · ')||'Nothing planned',null)),
+    recent.length>1&&h('div',{className:'hrecent'},h('b',{className:'rph',textContent:'Recent'}),...recent.slice(1,6).map(i=>h('button',{className:'rprow',onclick:()=>open(i)},ico(iconOf(i),18),h('span',{textContent:nameOf(i).slice(0,60)||'Untitled'}),h('small',{textContent:look[i.type][2]})))))); 
+  const t=document.querySelector('.hcard.tsk');if(t){t.classList.add('tap');t.onclick=()=>todoPage()}}
+{const _sync=sync;sync=async function(q){if(syncing)return;const t0=localStorage.getItem('syncedAt');if(localStorage.getItem('cid')&&!(q&&syncSt.s==='warn'))setDot('busy','Syncing…');
+  try{await _sync.call(this,q)}finally{const bad=[...tasks].find(x=>x.bad);
+    if(asked&&syncSt.s==='warn')return;
+    if(bad)setDot('bad','Sync failed. Tap to retry.');
+    else if(localStorage.getItem('syncedAt')!==t0)setDot('ok','Synced '+new Date(+localStorage.getItem('syncedAt')).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));
+    else setDot(localStorage.getItem('syncedAt')?'ok':'ok',syncSt.msg==='Syncing…'?'Google Drive sync':syncSt.msg)}}}
+Object.assign(ICONS,{home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10'});
