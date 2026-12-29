@@ -1,9 +1,15 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v40` → `kintsu-v41`) and name the zip with the same number.
+(e.g. `kintsu-v41` → `kintsu-v42`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v41 (2026-12-29)
+Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
+
+### Changed
+- **Reverted the Instagram-style Library (v40)** back to the normal list Library with folders, resources and cards sections, the + button and the sidebar/drawer. The bottom tab bar is removed. Drawings still appear under Resources. Everything else from v38 to v39 stays.
 
 ## v40 (2026-12-29)
 Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`

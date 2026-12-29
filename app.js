@@ -1,4 +1,4 @@
-const APP_VERSION=40;
+const APP_VERSION=41;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>h('button',{textContent:t,onclick:fn,className:cls}),bar=(...k)=>h('div',{className:'bar'},k);
@@ -35,36 +35,17 @@ function tools(it,mid=[],extra=()=>[],lead){return h('div',{className:'bar tb to
 function addMenu(f){menuDialog('Add',[{icon:'file',label:'Paper',fn:()=>note(addTo(f,{type:'page',title:'Untitled',blocks:[{t:'',d:0}]}))},
   {icon:'folder-plus',label:'Folder',fn:()=>{const n=prompt('Folder name');if(n){add({type:'folder',name:n,folder:f});library(f)}}},{icon:'book',label:'PDF',fn:()=>addPdf(f)},
   {icon:'play',label:'YouTube video',fn:()=>addVideo(f)},{icon:'globe',label:'Web page (.html)',fn:()=>addWeb(f)},{icon:'slides',label:'Word or PowerPoint',fn:()=>addOffice(f)},{icon:'pen',label:'Drawing',fn:()=>drawing(addTo(f,{type:'draw',name:'Untitled drawing',objs:[],view:{x:0,y:0,z:1}}))},{icon:'cards',label:'Flashcard',fn:()=>editCard(null,f)}])}
-const thumbCache=new Map;
-function tileOf(i,refresh){const t=h('button',{className:'itile t-'+i.type,title:nameOf(i),onclick:()=>open(i)});t.style.setProperty('--c',look[i.type]?.[1]||'#667');let body;
-  if(i.type==='page'){const md=(i.md??(i.blocks||[]).map(b=>b.t).join('\n')).trim(),ls=md.split('\n').filter(x=>x.trim()),hd=ls.find(x=>/^#/.test(x));
-    body=h('div',{className:'tx'},h('b',{textContent:(hd||ls[0]||'Empty paper').replace(/^#+\s*/,'').slice(0,70)}),h('span',{textContent:ls.filter(x=>x!==hd).slice(hd?0:1,7).join(' ').replace(/[#*>\[\]`]|^- /g,'').slice(0,170)}))}
-  else if(i.type==='draw'){let c=thumbCache.get(i.id);if(!c||c.rev!==i.rev){const cv=drawPng(i,420,'#fff');c={rev:i.rev,url:cv?cv.toDataURL('image/jpeg',.82):''};thumbCache.set(i.id,c)}
-    body=c.url?h('img',{src:c.url,alt:''}):h('div',{className:'ph'},ico('pen',36))}
-  else if(i.type==='video'&&i.yt)body=h('div',{className:'ph'},ico('play',40),h('img',{src:'https://i.ytimg.com/vi/'+i.yt+'/mqdefault.jpg',alt:'',loading:'lazy',onerror:e=>e.target.remove()}));
-  else if(i.type==='card')body=h('div',{className:'tx'},h('b',{textContent:stripMarks(i.front||'').slice(0,110)||'Image card'}),h('span',{textContent:stripMarks(i.back||'').slice(0,80)}));
-  else body=h('div',{className:'ph'},ico(iconOf(i),40));
-  t.append(body,h('span',{className:'badge'},ico(iconOf(i),17)),h('span',{className:'cap',textContent:nameOf(i).slice(0,60)}));
-  return h('div',{className:'itw'},t,handle(i,refresh))}
-function library(f=''){const dir=items.get(f),grid=h('div',{className:'grid2'}),stories=h('div',{className:'stories'}),tabsEl=h('div',{className:'ptabs'}),stats=h('div',{className:'stats'});let tab=PG('libtab','all');
-  const TABS=[['all','grid','Everything'],['page','file','Papers'],['pdf','book','PDFs'],['web','globe','Web pages'],['video','play','Videos'],['draw','pen','Drawings'],['card','cards','Cards']];
-  const fill=q=>{const base=q?live().filter(i=>look[i.type]&&(q[0]==='#'?tagsOf(i).has(q.slice(1)):(nameOf(i)+JSON.stringify(i.blocks||'')).toLowerCase().includes(q))):kids(f).filter(i=>!i.of),
-      folders=q?[]:base.filter(i=>i.type==='folder').sort((a,b)=>nameOf(a).localeCompare(nameOf(b))),rest=base.filter(i=>q?true:i.type!=='folder').sort((a,b)=>(b.rev||0)-(a.rev||0)),shown=q||tab==='all'?rest:rest.filter(i=>i.type===tab);
-    const cardsN=cardsUnder(f).length;stats.replaceChildren(...[[rest.filter(i=>i.type!=='card').length,'items'],[folders.length,'folders'],[cardsN,'cards']].map(([n,l])=>h('div',{},h('b',{textContent:n}),h('small',{textContent:l}))));
-    tabsEl.replaceChildren(...TABS.map(([k,ic,lb])=>{const b=h('button',{className:!q&&tab===k?'on':'',title:lb,ariaLabel:lb,onclick:()=>{tab=k;PS('libtab',k);fill(q||'')}},ico(ic,22));return b}));
-    stories.replaceChildren(...[...folders.map(d=>{const s=h('button',{className:'story',onclick:()=>library(d.id),title:d.name},h('span',{className:'ring'},h('span',{className:'in'},ico('folder',26))),h('small',{textContent:d.name.slice(0,14)}));s.dataset.drop=d.id;return s}),
-      !q&&h('button',{className:'story',title:'New folder',onclick:()=>{const n=prompt('Folder name');if(n){add({type:'folder',name:n,folder:f});library(f)}}},h('span',{className:'ring add'},h('span',{className:'in'},ico('plus',26))),h('small',{textContent:'New'}))].filter(Boolean));
-    grid.replaceChildren(...shown.map(i=>tileOf(i,()=>library(f))));
-    if(!shown.length)grid.replaceChildren(h('div',{className:'igempty'},ico('grid',44),h('p',{textContent:q?'Nothing found.':tab==='all'?'Nothing here yet. Tap + to add a paper, PDF, drawing or web page.':'Nothing of this kind here.'})))};
+function library(f=''){const dir=items.get(f),grid=h('div',{className:'grid'});
+  const fill=q=>{const found=(q?live().filter(i=>look[i.type]&&(q[0]==='#'?tagsOf(i).has(q.slice(1)):(nameOf(i)+JSON.stringify(i.blocks||'')).toLowerCase().includes(q))):kids(f).filter(i=>i.type!=='card'&&!i.of)).sort((a,b)=>nameOf(a).localeCompare(nameOf(b)));
+    grid.replaceChildren(...[['folder','Folders'],['res','Resources'],['card','Cards']].flatMap(([type,title])=>{const group=found.filter(i=>type==='res'?['page','pdf','video','web','draw'].includes(i.type):i.type===type);if(!group.length)return[];
+      return[h('h2',{className:'sec',textContent:title}),...group.map(i=>{const t=h('div',{className:'tile'},h('button',{className:'name',onclick:()=>open(i)},ico(iconOf(i),17),h('span',{textContent:nameOf(i).slice(0,60)})),i.type==='folder'&&h('small',{textContent:kids(i.id).length}),handle(i,()=>library(f)));if(i.type==='folder')t.dataset.drop=i.id;return t})]}))};
   const crumbs=[];for(let d=dir;d;d=items.get(d.folder))crumbs.unshift(d);
   grid.ondragover=e=>e.preventDefault();grid.ondrop=async e=>{e.preventDefault();for(const x of e.dataTransfer.files)if(/\.html?$/i.test(x.name))await savePage(f,await x.text(),x.name.replace(/\.html?$/i,''));else if(/\.(docx|pptx|doc|ppt)$/i.test(x.name))await importOffice(f,x);else if(x.type==='application/pdf'){const src=add({type:'file',name:x.name,data:await read(x)});add({type:'pdf',name:x.name,src:src.id,folder:f,marks:[],hl:[]})}library(f)};
   const q=h('input',{placeholder:'Search everything',hidden:true,oninput:e=>fill(e.target.value.toLowerCase())});
   const find=I('search','Quick switcher (Ctrl+K)',quickSwitch);
-  show(h('div',{className:'igwrap'},dir&&h('div',{className:'bar crumbs'},[{id:'',name:'Library'},...crumbs].map(d=>{const b=B(d.name,()=>library(d.id));b.dataset.drop=d.id;return b})),
-    h('div',{className:'igtop'},dir?I('arrow-left','Back',()=>library(dir.folder||'')):menuBtn(),h('h1',{textContent:dir?dir.name:'Library'}),find,moreBtn(()=>[{icon:'cards',label:'Cards ('+cardsUnder(f).length+')',fn:()=>cardList(f)},{icon:'upload',label:'Import or export',fn:()=>settingsPage(SETTINGS.find(s=>s.k==='import'))},{icon:'trash',label:'Recycle bin',fn:recycle},...(dir?itemActions(dir):[])])),
-    h('div',{className:'igprof'},h('div',{className:'avatar'},ico(dir?'folder':'book',36)),stats),
-    h('div',{className:'igacts'},B('Study',()=>study(f),'go'),B('Add',()=>addMenu(f)),B('Tasks',()=>todoPage())),
-    q,allTags().length>0&&h('div',{className:'bar tb chips'},allTags().slice(0,14).map(([t])=>B('#'+t,()=>{q.hidden=false;q.value='#'+t;fill('#'+t)}))),stories,tabsEl,grid,h('button',{className:'fab',title:'Add',ariaLabel:'Add',onclick:()=>addMenu(f)},ico('plus',24))));fill('')}
+  show(dir&&h('div',{className:'bar crumbs'},[{id:'',name:'Library'},...crumbs].map(d=>{const b=B(d.name,()=>library(d.id));b.dataset.drop=d.id;return b})),
+    h('div',{className:'meta head1'},h('div',{className:'hl'},menuBtn(),h('h1',{textContent:dir?dir.name:'Library'})),h('div',{className:'acts'},find,B('Study',()=>study(f),'go'),moreBtn(()=>[{icon:'cards',label:'Cards ('+cardsUnder(f).length+')',fn:()=>cardList(f)},{icon:'upload',label:'Import or export',fn:()=>settingsPage(SETTINGS.find(s=>s.k==='import'))},{icon:'trash',label:'Recycle bin',fn:recycle},...(dir?itemActions(dir):[])]))),
+    q,allTags().length>0&&h('div',{className:'bar tb chips'},allTags().slice(0,14).map(([t])=>B('#'+t,()=>{q.hidden=false;q.value='#'+t;fill('#'+t)}))),grid,h('button',{className:'fab',title:'Add',ariaLabel:'Add',onclick:()=>addMenu(f)},ico('plus',24)));fill('')}
 function lineCards(){return[]} // papers are plain Markdown; they no longer make cards
 function note(p){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks=p.md.split('\n').map(t=>({t,d:0}));save(p,1)}
   const info=h('div'),files=h('div');let cur=0;
@@ -1427,10 +1408,3 @@ function cleanupCards(){const gone=c=>c.ref&&(!items.get(c.ref)||items.get(c.ref
   const m=modal(h('h2',{textContent:'Remove unlinked cards'}),h('small',{textContent:'Tick the cards to remove. Removed cards go to the Recycle bin first, so you can restore them.'}),body,bar(go,B('Select none',()=>{picked.clear();draw()}),B('Close',()=>m.close())));draw();return m}
 
 Object.assign(ICONS,{grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'});
-// ---- phone: bottom tab bar (Instagram style). PC keeps the sidebar.
-const topScreen=()=>navStack[navStack.length-1]?.[0];
-const tabbar=h('div',{id:'tabbar'},...[['Library','grid',()=>library()],['Tasks','tasks',()=>todoPage()],['Add','plus',()=>{const t=navStack[navStack.length-1];addMenu(t&&t[0]==='library'?t[1][0]||'':'')}],['Review','refresh',()=>study('',true)],['Menu','menu',()=>toggleDrawer()]].map(([l,ic,fn])=>{const b=h('button',{title:l,ariaLabel:l,className:l==='Add'?'tadd2':'',onclick:fn},ico(ic,l==='Add'?26:24),l!=='Add'&&h('small',{textContent:l}));b.dataset.tab=l;return b}));
-document.body.append(tabbar);
-const syncTabs=()=>{const m=$('main'),hide=!!m?.querySelector('.reader,.review,.paper,.drawsheet'),top=topScreen();document.body.classList.toggle('notab',hide);
-  tabbar.querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.tab==='Library'&&top==='library')||(b.dataset.tab==='Tasks'&&top==='todoPage')||(b.dataset.tab==='Review'&&top==='study')))};
-new MutationObserver(syncTabs).observe($('main'),{childList:true});syncTabs();
