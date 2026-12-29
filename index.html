@@ -188,6 +188,25 @@ mark.pann{background:#4cc38a55;color:inherit;border-radius:3px;cursor:pointer}.p
 .rsdone{margin-top:12px;width:100%}
 .pages.horiz{display:flex;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory}.pages.horiz.z{overflow-y:auto}
 .pages.horiz .wrap{margin-top:0}
+/* v46 */
+nav{overflow:hidden}
+nav .navmid{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:2px}
+nav .navfoot{display:flex;justify-content:space-around;gap:4px;border-top:1px solid var(--line);padding-top:8px;margin-top:6px}
+nav .navf{display:flex!important;align-items:center;justify-content:center;flex:1;padding:10px 0;border-radius:10px;background:none;color:var(--mute)}
+nav .navf:hover{background:var(--card);color:var(--ink)}
+nav .navf span{display:none!important}
+.segs{display:flex;gap:6px;margin:4px 0 12px;flex-wrap:wrap}
+.segs button{background:none;border:1px solid var(--line);border-radius:999px;padding:6px 14px;color:var(--mute);font-size:.9rem}
+.segs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.mtiles{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px 0 6px}
+.mi.mtile{flex-direction:column;justify-content:center;gap:6px;padding:12px 2px;text-align:center;border-radius:12px;font-size:12px;line-height:1.2}
+.mi.mtile span{flex:none}.mi.mtile.on{color:var(--acc)}
+.mi.mtile:hover,.mi:hover{background:var(--card)}
+dialog.menu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+.mi.danger{color:#e5484d}
+aside .item>.meta{justify-content:flex-start;gap:8px;flex-wrap:wrap}
+aside .item>.meta>.dots{margin-left:auto}
+aside .item>.meta>small{color:var(--mute)}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>

@@ -1,9 +1,24 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v45` → `kintsu-v46`) and name the zip with the same number.
+(e.g. `kintsu-v47` → `kintsu-v48`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v47 (2026-12-29)
+Files changed: `app.js`, `sw.js`, `CHANGES.md`
+
+### Changed
+- **PDF reader panel tab order** is now BOOKMARKS · ANNOTATIONS · CARDS, following the way you work: mark a place, annotate the passage, then make a card from it.
+
+## v46 (2026-12-29)
+Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
+
+### Changed
+- **Slimmer left sidebar.** Main items are now just Library, Decks, Review and Tasks. Settings, Recycle bin and Full screen are three icons pinned at the bottom (they no longer scroll away). The "Navigations" label is gone. Favorites and Recent still collapse; Recent shows the last 5 files and no longer lists folders. The list scrolls on its own, the footer never does.
+- **Decks, Browse cards and Statistics are one tab row** at the top of each of those three screens (they were separate sidebar items).
+- **The ⋮ More menu is regrouped** instead of one long list: quick-action tiles on top (Favorite, Share, Download, Tags; in a reader also Find, Highlight, Read aloud, Full screen), then Move to folder / Exam date or FSRS / Rename, then Delete in red at the bottom.
+- **Card rows in the reader's Cards tab** line up left to right (page, highlight, card type) with the ⋮ always on the right, instead of being spread unevenly.
 
 ## v45 (2026-12-29)
 Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
