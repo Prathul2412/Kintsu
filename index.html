@@ -274,6 +274,27 @@ nav .bname b{color:var(--ink);font-size:1.05rem}
 .hgrid{margin:0}.hcard{border-radius:10px}
 .tile.book .cover{border-radius:4px;box-shadow:0 1px 4px #0005}
 .rcard{display:flex;flex-direction:column;align-items:stretch}.rcard .thumb{width:100%}.rcb{min-width:0}
+/* v55 */
+.thumb,.rcard .thumb{max-width:none}.rcard .thumb{width:100%}
+.hrow{scroll-behavior:smooth;scrollbar-width:none;-webkit-overflow-scrolling:touch}.hrow::-webkit-scrollbar{display:none}
+.rcard{transition:transform .18s ease,background .12s}.rcard:hover{transform:translateY(-2px)}
+.hnav{margin-left:auto;display:flex;gap:2px}.hnav button{padding:2px 6px}.hnav svg{width:16px;height:16px}
+@media(hover:none){.hnav{display:none}}
+.topdrop{display:none;min-height:14px}body.dragging .topdrop{display:block}
+.scard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 12px;display:flex;flex-direction:column;gap:10px}
+.scard .stitle{font-size:1rem}.scard h2{margin:0;font-size:1.4rem}.scard>small,.scard small{color:var(--mute)}
+.arow{display:flex;align-items:center;justify-content:space-between;gap:10px}.arow>div{display:flex;flex-direction:column;gap:2px}
+.scard.hero{flex-direction:row;align-items:center;gap:16px}.aicon{width:64px;height:64px;border-radius:14px}
+.vpill{display:inline-block;font-size:.75rem;padding:2px 10px;border-radius:99px;background:color-mix(in srgb,var(--ink) 9%,transparent);margin:6px 6px 0 0}.vpill.ok{background:color-mix(in srgb,#4cc38a 22%,transparent);color:#4cc38a}
+.astats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.astat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center;display:flex;flex-direction:column}.astat b{font-size:1.5rem}
+.scard progress{width:100%;height:8px}.scard .bar{padding:0;border:0;background:none}
+.scard details,details.scard summary{cursor:pointer;font-weight:600}details.scard[open] summary{margin-bottom:8px}
+.upok{display:flex;gap:8px;align-items:center;color:#4cc38a}.upnew{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.drv{display:flex;gap:16px;align-items:center}.drv>div:last-child{display:flex;flex-direction:column;gap:2px}
+.ring{--p:0;width:76px;height:76px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:conic-gradient(var(--acc) calc(var(--p)*1%),color-mix(in srgb,var(--ink) 12%,transparent) 0)}
+.ring::before{content:'';position:absolute;width:60px;height:60px;border-radius:50%;background:var(--card)}.ring{position:relative}.ring b{position:relative;font-size:1rem}
+.smeter{display:inline-flex;align-items:center;gap:8px}.smeter small{color:var(--mute)}
+.scard b,.scard small,.scard h2,.scard .opt{margin:0}.scard .astore{display:flex;flex-direction:column;gap:8px}.scard .bar{margin:0}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>

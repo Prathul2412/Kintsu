@@ -1,9 +1,17 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v54` → `kintsu-v55`) and name the zip with the same number.
+(e.g. `kintsu-v55` → `kintsu-v56`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v55 — Home slider, video in cards, tidier About and Sync
+- Home "Recently visited" slides smoothly with arrow buttons (desktop), swipe (touch) and a hover lift; the scrollbar is hidden and the thumbnails fill the card width.
+- A card made from a video moment now plays the video at that moment inside the review card (any card type), not only the old moment cards.
+- Removed the "Drop here for top level" text in Decks. The drop area only appears while you drag a deck.
+- Sign-in: when Drive access expires Kintsu first tries to renew it silently. The Google account chooser only appears when Google needs you to confirm.
+- About page redesigned: app card with version and offline badge, three stat tiles, storage percentage bar, update card, and troubleshooting folded away.
+- Sync page redesigned: status card with sync percentage, a ring showing your Google Drive usage in percent (and Kintsu's share), a cleanup card, and the Client ID / Disconnect tucked into a "Connection" section.
 
 ## v54 — Notion-style look, file icons and thumbnails
 - New Notion-inspired palette (dark, light and AMOLED) with a tinted sidebar, softer borders, Notion font stack and Notion blue as the default accent (your saved accent is kept). Accent swatches use the Notion colours.

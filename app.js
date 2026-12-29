@@ -1,4 +1,4 @@
-const APP_VERSION=54;
+const APP_VERSION=55;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>h('button',{textContent:t,onclick:fn,className:cls}),bar=(...k)=>h('div',{className:'bar'},k);
@@ -219,7 +219,7 @@ function decks(){const now=Date.now(),rows=[h('div',{className:'deck'},h('b',{te
     (dir?cardsIn(f.id):cardsIn('',f)).forEach(({c,key})=>{const s=c.s[key];if(!s?.due)n[0]++;else if(!s.ivl){if(s.due<=now+LEARN_AHEAD)n[1]++}else if(s.due<=now)n[2]++});
     const name=h('span',{className:'node'},handle(f,decks),dir?B(f.closed?'▸':'▾',()=>{f.closed=!f.closed;save(f,1);decks()}):h('i'),h('button',{className:'nm',onclick:()=>open(f)},tico(f,15),h('span',{textContent:nameOf(f)})),(r=>r&&h('small',{className:'badge',title:'Exam: '+r.exam,textContent:'📅 '+daysLeft(r)+'d'}))(examRoot(deckOfItem(f)||f)));name.style.paddingLeft=depth*18+'px';
     const row=h('div',{className:'deck'},name,n.map((x,i)=>h('span',{textContent:x,className:'n'+i})),h('span',{className:'acts'},I('calendar','Exam date or FSRS',()=>examDialog(f)),I('play','Study',()=>dir?study(f.id):study('',false,f))));if(dir)row.dataset.drop=f.id;rows.push(row);if(dir&&!f.closed)walk(f.id,depth+1)});
-  walk('',0);const top=h('span',{textContent:'Drop here for top level',className:'top'});top.dataset.drop='';
+  walk('',0);const top=h('span',{className:'top topdrop'});top.dataset.drop='';
   show(h('div',{className:'meta head1'},h('div',{className:'hl'},menuBtn(),h('h1',{textContent:'Decks'})),h('div',{className:'acts'},I('search','Quick switcher (Ctrl+K)',quickSwitch),B('Review all',()=>study(),'go'),moreBtn(()=>[{icon:'chart',label:'Statistics',fn:stats},{icon:'list',label:'Browse cards',fn:()=>browser()},{icon:'calendar',label:'Exams',fn:examList},{icon:'target',label:'Custom study',fn:()=>customStudy('')},
     {icon:'folder-plus',label:'New deck',fn:()=>{const n=prompt('Deck name (Parent::Child makes a subdeck)');if(!n)return;let at='';n.split('::').forEach(name=>at=(live('folder').find(f=>f.name===name&&(f.folder||'')===at)||add({type:'folder',name,folder:at})).id);decks()}}]))),top,rows)}
 function study(folder='',all,paper,gate){const out=(...k)=>gate?gate.el.replaceChildren(...k.filter(Boolean)):show(...k);const now=Date.now(),custom=typeof all==='function',q=cardsIn(folder,paper).filter(({c,key})=>{const v=c.s[key];return custom?all(v):!(v?.due>now)||(v.ivl===0&&v.due<=now+LEARN_AHEAD)});
@@ -242,7 +242,7 @@ function study(folder='',all,paper,gate){const out=(...k)=>gate?gate.el.replaceC
       const r=items.get(c.ref);if(r&&!r.deleted&&!gate){if(c.quote)extra.append(h('details',{},h('summary',{textContent:'Show selected portion'}),h('blockquote',{textContent:c.quote})));
         extra.append(B('↩ Open source',()=>{if(r.type==='video')return video(r,c.at);if(r.type==='web'){r.last=c.at??r.last;return webreader(r,c)}r.last=c.at||r.last;reader(r,c)}))}
       act.replaceChildren(...(all?.preview?[B('Again',()=>{past.push({x,again:true});q.push(x);next()}),B('Next',()=>{past.push({x});next()},'go')]:[rate('Again',1),rate('Hard',2),rate('Good',3),rate('Easy',4)]))};
-    if(k==='page'&&!c.src){const r=items.get(c.ref);if(r?.type==='video')extra.append(h('iframe',{className:'momentv',referrerPolicy:'strict-origin-when-cross-origin',allow:'autoplay; encrypted-media; fullscreen; picture-in-picture',allowFullscreen:true,src:'https://www.youtube.com/embed/'+r.yt+'?start='+Math.floor(c.at||0)+'&autoplay=1&playsinline=1&rel=0'}))}
+    if(!c.src||k==='page'){const r=items.get(c.ref);if(r?.type==='video'&&(c.at!=null||k==='page'))extra.append(h('iframe',{className:'momentv',referrerPolicy:'strict-origin-when-cross-origin',allow:'autoplay; encrypted-media; fullscreen; picture-in-picture',allowFullscreen:true,src:'https://www.youtube.com/embed/'+r.yt+'?start='+Math.floor(c.at||0)+'&autoplay=1&playsinline=1&rel=0'}))}
     if(k==='page'&&c.src)extra.append(zoomBox(h('div',{className:'wrap'},h('img',{src:items.get(c.src)?.data}))).view);
     if(k==='typed'){typed=h('input',{placeholder:'Type the answer'});extra.append(typed)}
     if(k==='choice'){const o=options(c.back),right=o.filter(x=>x.ok),multi=right.length>1,chosen=new Set,verdict=ok=>ok?'✅ Correct\n':'❌ Not quite\n';ans=right.map(x=>x.t).join('\n');act.className='bar choices';
@@ -391,10 +391,10 @@ function cardList(f){const cs=cardsUnder(f),groups=[...new Set(cs.map(c=>c.folde
 function handle(it,refresh){const g=h('span',{className:'grip',textContent:'⠿',title:'Drag onto a folder'});let over;
   const inside=f=>f&&(f.id===it.id||inside(items.get(f.folder)));
   const mark=t=>{over?.classList.remove('over');over=t;t?.classList.add('over')};
-  g.onpointerdown=e=>{e.preventDefault();g.setPointerCapture(e.pointerId)};
+  g.onpointerdown=e=>{e.preventDefault();g.setPointerCapture(e.pointerId);document.body.classList.add('dragging')};
   g.onpointermove=e=>{if(g.hasPointerCapture(e.pointerId))mark(document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drop]'))};
-  g.onpointercancel=()=>mark();
-  g.onpointerup=()=>{const to=over?.dataset.drop;mark();if(to===undefined||to===(it.folder||'')||inside(items.get(to)))return;
+  g.onpointercancel=()=>{mark();document.body.classList.remove('dragging')};
+  g.onpointerup=()=>{const to=over?.dataset.drop;mark();document.body.classList.remove('dragging');if(to===undefined||to===(it.folder||'')||inside(items.get(to)))return;
     it.folder=to;save(it,1);live('folder').filter(f=>f.of===it.id).forEach(f=>{f.folder=to;save(f,1)});refresh()};
   return g}
 function modal(...k){const el=h('dialog',{className:'big'},k.filter(Boolean));document.body.append(el);el.onclose=()=>el.remove();el.showModal();return el}
@@ -448,6 +448,7 @@ var token,tokenEnds=0,syncing=false;
 const DRIVE='https://www.googleapis.com/drive/v3/files',SCOPE='https://www.googleapis.com/auth/drive.appdata';
 const loadGoogle=()=>window.google?.accounts?Promise.resolve():new Promise((ok,no)=>document.head.append(h('script',{src:'https://accounts.google.com/gsi/client',onload:()=>ok(),onerror:()=>no(Error('Could not reach Google. Check your connection.'))})));
 async function signIn(silent){const id=localStorage.getItem('cid');if(!id)throw Error('Paste your Google Client ID first (see README).');await loadGoogle();
+  if(!silent&&localStorage.getItem('signed')){try{return await signIn(true)}catch{}}
   await new Promise((ok,no)=>google.accounts.oauth2.initTokenClient({client_id:id,scope:SCOPE,error_callback:e=>no(Error(e.message||e.type)),
     callback:r=>{if(r.error)return no(Error(r.error));token=r.access_token;localStorage.setItem('signed',1);tokenEnds=Date.now()+(r.expires_in-60)*1000;ok()}}).requestAccessToken(silent?{prompt:'none'}:{}))}
 async function api(url,opt={}){const r=await fetch(url,{...opt,headers:{...opt.headers,Authorization:'Bearer '+token}});if(!r.ok)throw Error(driveError(r.status));return r}
@@ -504,11 +505,14 @@ function task(name){const st={p:0,name},small=h('small'),prog=h('progress',{max:
 function fullscreen(){const d=document,el=d.documentElement;if(d.fullscreenElement){d.exitFullscreen();return}
   if(el.requestFullscreen)el.requestFullscreen().catch(()=>d.body.classList.toggle('focus'));else d.body.classList.toggle('focus')}
 $('#nf').onclick=fullscreen;$('#xf').onclick=()=>document.body.classList.remove('focus');
-function syncSettings(){if(localStorage.getItem('cid'))loadGoogle().catch(()=>{});const at=+localStorage.getItem('syncedAt');
-  return[h('h2',{textContent:'☁️ Google Drive sync'}),h('small',{textContent:at?'Last synced '+new Date(at).toLocaleString():'Not synced yet'}),
-    bar(h('input',{placeholder:'Google OAuth Client ID',value:localStorage.getItem('cid')||'',onchange:e=>{localStorage.setItem('cid',e.target.value.trim());token=null;loadGoogle().catch(()=>{})}})),
-    bar(B('🔄 Sync now',()=>sync(),'go'),syncMeter(),h('label',{},h('input',{type:'checkbox',checked:!!opt('autosync',0),onchange:e=>localStorage.setItem('autosync',+e.target.checked)}),' Sync on open, on leaving and every minute'),
-      B('Disconnect',async()=>{if(token)window.google?.accounts.oauth2.revoke(token);token=null;localStorage.removeItem('signed');await meta('seen',[]);await meta('synced',{});await meta('driveIndex',{});localStorage.removeItem('syncedAt');alert('Disconnected. Data on this device is unchanged.')}))]}
+function syncSettings(){if(localStorage.getItem('cid'))loadGoogle().catch(()=>{});const at=+localStorage.getItem('syncedAt'),has=!!localStorage.getItem('cid');
+  return h('section',{className:'scard'},h('div',{className:'arow'},h('div',{},h('b',{className:'stitle',textContent:has?'Google Drive':'Connect Google Drive'}),h('small',{textContent:has?(at?'Last synced '+new Date(at).toLocaleString():'Not synced yet'):'Add your Client ID below to start.'})),h('span',{className:'sdot '+syncSt.s,title:syncSt.msg})),
+    bar(B('Sync now',()=>sync(),'go'),syncMeter()),
+    h('label',{className:'opt'},h('input',{type:'checkbox',className:'sw',checked:!!opt('autosync',0),onchange:e=>localStorage.setItem('autosync',+e.target.checked)}),h('span',{textContent:'Sync on open, on leaving and every minute'})))}
+function syncAdvanced(){const has=!!localStorage.getItem('cid');
+  return h('details',{className:'scard adv',open:!has},h('summary',{textContent:'Connection'}),
+    h('input',{placeholder:'Google OAuth Client ID',value:localStorage.getItem('cid')||'',onchange:e=>{localStorage.setItem('cid',e.target.value.trim());token=null;loadGoogle().catch(()=>{})}}),
+    bar(B('Disconnect',async()=>{if(token)window.google?.accounts.oauth2.revoke(token);token=null;localStorage.removeItem('signed');await meta('seen',[]);await meta('synced',{});await meta('driveIndex',{});localStorage.removeItem('syncedAt');alert('Disconnected. Data on this device is unchanged.')})))}
 setInterval(()=>{if(db&&opt('autosync',0)&&!main.querySelector('textarea,.face,.pages')&&!$('dialog'))sync(true)},6e4);
 
 function leaveNote(x,q,past){const s=x.c.s;for(let i=q.length;i--;)if(q[i].c.s===s)q.splice(i,1);for(let i=past.length;i--;)if(past[i].x.c.s===s)past.splice(i,1)}
@@ -717,8 +721,8 @@ async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p'
 const mb=n=>(n/1048576).toFixed(1)+' MB',bytesOf=f=>Math.round((f.data?.length||0)*.75);
 function unusedFiles(){const text=live().filter(i=>i.type!=='file').map(i=>JSON.stringify(i)).join('\n');
   return live('file').filter(f=>f.data&&Date.now()-f.rev>6e5&&!(f.page&&items.get(f.page)&&!items.get(f.page).deleted)&&!text.includes(f.id))}
-function cleanupSettings(){return[h('h2',{textContent:'🧹 Storage cleanup'}),h('small',{textContent:'Google Drive space is limited. First delete files nothing uses, then free the old copies on Drive.'}),
-  bar(B('Find unused files',unusedDialog),B('Free Drive space',driveCleanup,'go'))]}
+function cleanupSettings(){return h('section',{className:'scard'},h('b',{className:'stitle',textContent:'Storage cleanup'}),h('small',{textContent:'First delete files nothing uses, then free the old copies on Drive.'}),
+  bar(B('Find unused files',unusedDialog),B('Free Drive space',driveCleanup,'go')))}
 function unusedDialog(){const list=unusedFiles().sort((a,b)=>bytesOf(b)-bytesOf(a));
   if(!list.length)return alert('No unused files found. Every picture, sound and file is used by a paper, card, PDF or page.');
   const keep=new Set(list.map(f=>f.id)),sum=h('b'),upd=()=>sum.textContent=keep.size+' selected · '+mb(list.filter(f=>keep.has(f.id)).reduce((a,f)=>a+bytesOf(f),0));
@@ -927,11 +931,11 @@ async function listDrive(){let page='',files=[];do{const r=await(await api(DRIVE
 function driveMeter(){const out=h('div'),ready=()=>token&&Date.now()<tokenEnds;
   const refresh=async()=>{try{if(!localStorage.getItem('cid'))return out.replaceChildren(h('small',{textContent:'Set up Google Drive sync to see usage.'}));if(!ready())await signIn();out.replaceChildren(h('small',{textContent:'Checking…'}));
     const files=await listDrive(),mine=files.reduce((a,f)=>a+(+f.size||0),0);let q={};try{q=(await(await api('https://www.googleapis.com/drive/v3/about?fields=storageQuota')).json()).storageQuota||{}}catch{}
-    const used=+q.usage||0,limit=+q.limit||0;out.replaceChildren(h('div',{},h('b',{textContent:'Kintsu uses '+mb(mine)}),h('small',{textContent:' in '+files.length+' files'})),
-      limit?h('div',{},h('progress',{max:limit,value:used}),h('small',{textContent:'Google account: '+gb(used)+' of '+gb(limit)+' used'})):used?h('small',{textContent:'Google account: '+gb(used)+' used'}):null,
+    const used=+q.usage||0,limit=+q.limit||0,pc=limit?Math.min(100,used/limit*100):0,ring=h('div',{className:'ring'},h('b',{textContent:limit?(pc<1?'<1':Math.round(pc))+'%':'–'}));ring.style.setProperty('--p',Math.max(pc,pc?1:0));
+    out.replaceChildren(h('div',{className:'drv'},ring,h('div',{},h('b',{textContent:'Kintsu uses '+mb(mine)}),h('small',{textContent:files.length+' files'+(limit&&mine?' · '+(mine/limit*100<.1?'<0.1':(mine/limit*100).toFixed(1))+'% of your Drive':'')}),h('small',{textContent:limit?'Google account: '+gb(used)+' of '+gb(limit)+' used':used?'Google account: '+gb(used)+' used':''}))),
       h('small',{textContent:'Old copies of deleted files still take space. Use “Free Drive space” below to remove them.'}))}catch(e){out.replaceChildren(h('small',{textContent:friendly(e.message)}))}};
   out.replaceChildren(h('small',{textContent:ready()?'Checking…':'Tap Refresh to check your Google Drive space.'}));if(ready())refresh();
-  return h('div',{},h('h2',{textContent:'Drive usage'}),out,bar(B('Refresh',refresh)))}
+  return h('section',{className:'scard'},h('div',{className:'arow'},h('b',{className:'stitle',textContent:'Drive usage'}),I('refresh','Refresh',refresh)),out)}
 
 // ---- Settings, Obsidian style: a list of sections, each opening its own page
 const backupSettings=()=>[bar(B('Back up changes',()=>backup(),'go'),B('Full backup',()=>backup(true)),
@@ -949,7 +953,7 @@ function editorSettings(){const box=h('div'),draw=()=>{buildDock();const cfg=PG(
 const SETTINGS=[{k:'appearance',label:'Appearance',icon:'palette',words:'theme dark light amoled accent colour font size roundness',page:themeSettings},
   {k:'editor',label:'Editor',icon:'pencil',words:'toolbar buttons icons keyboard slash menu reading mode',page:editorSettings},
   {k:'study',label:'Study',icon:'cards',words:'fsrs retention learning relearning steps leech gatekeeper simulator statistics browser',page:()=>[settings(),h('h2',{textContent:'Tools'}),bar(B('FSRS simulator',simulator),B('FSRS optimizer',optimizer))]},
-  {k:'sync',label:'Sync and storage',icon:'cloud',words:'google drive sync usage space cleanup unused files',page:()=>[syncSettings(),driveMeter(),cleanupSettings()]},
+  {k:'sync',label:'Sync and storage',icon:'cloud',words:'google drive sync usage space cleanup unused files',page:()=>[syncSettings(),driveMeter(),cleanupSettings(),syncAdvanced()]},
   {k:'keys',label:'Hotkeys and swipes',icon:'keyboard',words:'shortcuts keys swipe gestures',page:()=>[shortcutSettings()]},
   {k:'backup',label:'Backup',icon:'download',words:'backup restore folder export',page:backupSettings}];
 function settingsPage(x){settingsHome(x.k)}
@@ -1230,19 +1234,23 @@ navigator.serviceWorker?.addEventListener('controllerchange',()=>{if(hadCtl&&!up
 if(PG('autoUpdate',true))setTimeout(()=>{if(navigator.onLine!==false)remoteVersion().then(v=>{if(v>APP_VERSION)updateBanner('Update v'+v+' is available','Update',updateApp)}).catch(()=>{})},4000);
 async function whatsNew(){let txt;try{const r=await fetch('CHANGES.md?x='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;txt=await r.text()}catch{txt='The change log is not available right now. It is in CHANGES.md next to the app files.'}
   const parts=txt.split(/\n(?=## v)/),body=parts.length>1?parts.slice(1,4).join('\n'):txt,m=modal(h('h2',{textContent:'What’s new'}),h('pre',{className:'changes',textContent:body}),B('Close',()=>m.remove()))}
-function aboutSettings(){const status=h('div'),store=h('small',{textContent:'…'}),count=()=>live('card').length+' cards · '+live('page').length+' papers · '+live().filter(i=>['pdf','web','video'].includes(i.type)).length+' resources';
-  navigator.storage?.estimate?.().then(e=>store.textContent='Storage on this device: '+mb(e.usage||0)+(e.quota?' of '+mb(e.quota):'')).catch(()=>store.textContent='');
-  const check=async()=>{status.replaceChildren(h('small',{textContent:'Checking…'}));try{const v=await remoteVersion();status.replaceChildren(v>APP_VERSION?h('div',{},h('b',{textContent:'Update available: v'+v}),bar(B('Update now',updateApp,'go'))):h('b',{textContent:'You have the newest version.'}))}catch(e){status.replaceChildren(h('small',{textContent:(navigator.onLine===false?'You are offline. ':'')+(e.message||'')}))}};
-  return[h('h2',{textContent:'Kintsu'}),h('div',{},h('b',{textContent:'Version '+APP_VERSION})),h('small',{textContent:count()}),store,
-    h('small',{textContent:navigator.serviceWorker?.controller?'Offline ready: the app opens without internet.':'Offline mode starts after the app has loaded once online.'}),
-    h('h2',{textContent:'Updates'}),h('small',{textContent:'Updating replaces the app files only. Your cards, papers, PDFs and settings stay on this device, and big libraries are not downloaded again.'}),
-    bar(B('Check for updates',check,'go'),B('What’s new',whatsNew)),status,toggle('Check for updates automatically','autoUpdate',true),
-    h('h2',{textContent:'Trouble?'}),h('small',{textContent:'If something looks out of date, reinstall the app files. This does not delete your data. Do not use “clear site data” in the browser: that erases your library on this device.'}),bar(B('Reinstall app files',()=>confirm('Reinstall the app files? Your data is kept.')&&reinstallApp()))]}
+function aboutSettings(){const status=h('div',{className:'ustat'}),stat=(n,l)=>h('div',{className:'astat'},h('b',{textContent:n}),h('small',{textContent:l})),
+  store=h('div',{className:'astore'},h('small',{textContent:'Storage on this device'})),
+  cnt=[live('card').length,live('page').length,live().filter(i=>['pdf','web','video'].includes(i.type)).length];
+  navigator.storage?.estimate?.().then(e=>{const q=e.quota||0,u=e.usage||0;store.replaceChildren(h('div',{className:'arow'},h('small',{textContent:'Storage on this device'}),h('small',{textContent:mb(u)+(q?' · '+Math.max(0.1,u/q*100).toFixed(1)+'%':'')})),q?h('progress',{max:q,value:u}):null)}).catch(()=>store.replaceChildren());
+  const check=async()=>{status.replaceChildren(h('small',{textContent:'Checking…'}));try{const v=await remoteVersion();status.replaceChildren(v>APP_VERSION?h('div',{className:'upnew'},h('b',{textContent:'Update available: v'+v}),B('Update now',updateApp,'go')):h('div',{className:'upok'},ico('check',16),h('span',{textContent:'You have the newest version'})))}catch(e){status.replaceChildren(h('small',{textContent:(navigator.onLine===false?'You are offline. ':'')+(e.message||'')}))}};
+  const offline=!!navigator.serviceWorker?.controller;
+  return[h('section',{className:'scard hero'},h('img',{src:'icon-192.png',alt:'',className:'aicon'}),h('div',{},h('h2',{textContent:'Kintsu'}),h('span',{className:'vpill',textContent:'Version '+APP_VERSION}),h('span',{className:'vpill '+(offline?'ok':''),textContent:offline?'Works offline':'Offline after first load'}))),
+    h('div',{className:'astats'},stat(cnt[0],'Cards'),stat(cnt[1],'Papers'),stat(cnt[2],'Resources')),
+    h('section',{className:'scard'},store),
+    h('section',{className:'scard'},h('b',{className:'stitle',textContent:'Updates'}),h('small',{textContent:'Updating replaces only the app files. Your cards, papers and PDFs stay on this device.'}),status,
+      bar(B('Check for updates',check,'go'),B('What’s new',whatsNew)),toggle('Check for updates automatically','autoUpdate',true)),
+    h('details',{className:'scard adv'},h('summary',{textContent:'Troubleshooting'}),h('small',{textContent:'If something looks out of date, reinstall the app files. Your data is kept. Do not use “clear site data” in the browser, because that erases your library on this device.'}),bar(B('Reinstall app files',()=>confirm('Reinstall the app files? Your data is kept.')&&reinstallApp())))]}
 // ---- settings: a list with an icon, a title and a one-line summary for each section
 SETTINGS.length=0;SETTINGS.push(
   {k:'study',label:'Study',icon:'cards',sub:'Scheduling · Learning steps',words:'fsrs retention learning relearning steps leech gatekeeper keep screen on awake simulator optimizer',
     page:()=>[settings(),h('h2',{textContent:'Tools'}),bar(B('FSRS simulator',simulator),B('FSRS optimizer',optimizer))]},
-  {k:'sync',label:'Sync',icon:'cloud',sub:'Google Drive · Usage · Cleanup',words:'google drive sync usage space cleanup unused files client id',page:()=>[syncSettings(),driveMeter(),cleanupSettings()]},
+  {k:'sync',label:'Sync',icon:'cloud',sub:'Google Drive · Usage · Cleanup',words:'google drive sync usage space cleanup unused files client id',page:()=>[syncSettings(),driveMeter(),cleanupSettings(),syncAdvanced()]},
   {k:'appearance',label:'Appearance',icon:'palette',sub:'Theme · Colour · Font · Text size',words:'theme dark light amoled accent colour font text size card zoom roundness',page:themeSettings},
   {k:'editor',label:'Editor',icon:'pencil',sub:'Slash menu · Toolbar buttons',words:'toolbar buttons icons keyboard slash menu reading mode',page:editorSettings},
   {k:'keys',label:'Controls',icon:'keyboard',sub:'Gestures · Keyboard',words:'shortcuts keys swipe gestures',page:()=>[shortcutSettings()]},
@@ -1566,7 +1574,7 @@ function bookRow(i,refresh){const isV=i.type==='video',bytes=(items.get(i.src)?.
   decks=wrap(decks,'decks');browser=wrap(browser,'browse');stats=wrap(stats,'stats')}
 
 // ---- v49: Home, sync dot
-function home(){const now=Date.now(),td=ymd(new Date),hr=new Date().getHours(),greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening',
+function home(){let rowEl;const slide=d=>rowEl?.scrollBy({left:d*rowEl.clientWidth*.8,behavior:'smooth'}),now=Date.now(),td=ymd(new Date),hr=new Date().getHours(),greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening',
     due=cardsIn('').filter(({c,key})=>{const v=c.s[key];return !(v?.due>now)||(v.ivl===0&&v.due<=now+LEARN_AHEAD)}).length,
     todo=live('todo').filter(t=>!t.done&&t.due&&t.due<=td),recent=PG('recent',[]).map(id=>items.get(id)).filter(i=>i&&!i.deleted&&i.type!=='folder'&&look[i.type]);
   const where=i=>i.type==='pdf'&&i.pages?'Page '+(i.last||1)+' of '+i.pages:progOf(i)>0?Math.round(progOf(i)*100)+'% done':look[i.type][2];
@@ -1574,7 +1582,7 @@ function home(){const now=Date.now(),td=ymd(new Date),hr=new Date().getHours(),g
   const card=(cls,ic,big,sub,btn,fn)=>h('div',{className:'hcard '+cls},h('div',{className:'hic'},ico(ic,22)),h('b',{className:'hbig',textContent:big}),h('small',{textContent:sub}),btn&&B(btn,fn,'go'));
   show(h('div',{className:'sheet home'},h('div',{className:'meta head1'},h('div',{className:'hl'},menuBtn()),h('div',{className:'acts'},I('search','Search',quickSwitch))),
     h('h1',{className:'hgreet',textContent:greet}),
-    h('section',{className:'hsecw'},h('b',{className:'hsec'},ico('clock',14),h('span',{textContent:'Recently visited'})),recent.length?h('div',{className:'hrow'},...recent.slice(0,8).map(rc)):h('div',{className:'hcard'},h('small',{textContent:'Open a PDF, page or video from your Library and it will show up here.'}),B('Open Library',()=>library(),'go'))),
+    h('section',{className:'hsecw'},h('b',{className:'hsec'},ico('clock',14),h('span',{textContent:'Recently visited'}),h('span',{className:'hnav'},I('arrow-left','Slide left',()=>slide(-1)),I('arrow-right','Slide right',()=>slide(1)))),recent.length?(rowEl=h('div',{className:'hrow'},...recent.slice(0,8).map(rc))):h('div',{className:'hcard'},h('small',{textContent:'Open a PDF, page or video from your Library and it will show up here.'}),B('Open Library',()=>library(),'go'))),
     h('section',{className:'hsecw'},h('b',{className:'hsec'},ico('check',14),h('span',{textContent:'Today'})),h('div',{className:'hgrid'},
       card('rev','refresh',due?due+' to review':'All caught up',due?'Cards due or new':'Nothing due right now',due?'Start':null,()=>study('',true)),
       card('tsk','check',todo.length?todo.length+(todo.length>1?' tasks':' task')+' today':'No tasks today',todo.slice(0,3).map(t=>t.text).join(' · ')||'Nothing planned',null)))));
