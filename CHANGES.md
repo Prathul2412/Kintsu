@@ -1,9 +1,14 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v66` → `kintsu-v67`) and name the zip with the same number.
+(e.g. `kintsu-v67` → `kintsu-v68`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v67 — Sync runs by itself
+- Automatic sync is on by default: on open, 10 seconds after you change anything, when you leave, and every minute.
+- Sync page top card is now one status line ("Synced 2 min ago", "Syncing 40%", "Sign in needed") with a round sync button. The automatic-sync switch moved under Connection.
+- Removed the unused text Sync now button.
 
 ## v66 — Pop-ups only in video full screen
 - Normal video screen is back to the side panel and the centred card form. In video full screen, Notes and Cards and the Card at this moment form pop up at the top right so the video stays on screen. ✕ or a tap outside closes the panel.

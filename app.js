@@ -1,4 +1,4 @@
-const APP_VERSION=66;
+const APP_VERSION=67;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -7,8 +7,9 @@ let db,items=new Map,timers={},last=0,cleanup;
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const store=(n,m='readonly')=>db.transaction(n,m).objectStore(n);
 const meta=(k,v)=>v===undefined?req(store('meta').get(k)):req(store('meta','readwrite').put(v,k));
-function save(it,now){if(it.type==='card')fixCardKind(it);it.rev=last=Math.max(Date.now(),last+1);items.set(it.id,it);clearTimeout(timers[it.id]);
+function save(it,now){if(it.type==='card')fixCardKind(it);pokeSync();it.rev=last=Math.max(Date.now(),last+1);items.set(it.id,it);clearTimeout(timers[it.id]);
   const w=()=>req(store('items','readwrite').put(it)).catch(e=>alert('Save failed: '+e.message));now?w():timers[it.id]=setTimeout(w,300)}
+var pokeT;function pokeSync(){clearTimeout(pokeT);pokeT=setTimeout(()=>{if(db&&!syncing&&opt('autosync',1)&&localStorage.getItem('signed')&&localStorage.getItem('cid'))sync(true)},10000)}
 const add=o=>{o.id=crypto.randomUUID();save(o,1);return o};
 const live=t=>[...items.values()].filter(i=>!i.deleted&&(!t||i.type===t));
 const kids=f=>live().filter(i=>['folder','page','pdf','video','web','draw','card'].includes(i.type)&&(i.folder||'')===f);
@@ -496,7 +497,7 @@ async function sync(quiet){if(syncing)return;let ready=token&&Date.now()<tokenEn
     localStorage.setItem('syncedAt',Date.now());
     if(ov)ov.done('Sent '+sent+', received '+got);else if(!quiet)task('Sync').done('Sent '+sent+', received '+got);onSyncP?.(100);if(got)decks();
   }catch(e){if(/popup|sign.?in|access_denied|interaction_required|login_required|consent|expired|401|unauthor/i.test(e.message||'')){ov?.done('Sign-in needed');asked=true;setDot('warn','Google sign-in did not finish. Tap the dot to try again.');return}(ov||task('Sync')).fail(friendly(e.message),retrySync)}
-  finally{syncing=false;if(seen){await meta('seen',[...seen]);await meta('synced',synced);await meta('driveIndex',index)}}}
+  finally{syncing=false;onSyncP?.(100);if(seen){await meta('seen',[...seen]);await meta('synced',synced);await meta('driveIndex',index)}}}
 const put=(url,body,t,label)=>new Promise((ok,no)=>{const x=new XMLHttpRequest;x.open('PUT',url);x.setRequestHeader('Authorization','Bearer '+token);
   x.upload.onprogress=e=>e.lengthComputable&&t?.set(e.loaded/e.total*100,label+' '+Math.round(e.loaded/e.total*100)+'%');
   x.onload=()=>x.status<300?ok(JSON.parse(x.responseText)):no(Error(driveError(x.status)));x.onerror=()=>no(Error('Network error during upload'));x.send(body)});
@@ -518,15 +519,20 @@ function task(name){const st={p:0,name},small=h('small'),prog=h('progress',{max:
 function fullscreen(){const d=document,el=d.documentElement;if(d.fullscreenElement){d.exitFullscreen();return}
   if(el.requestFullscreen)el.requestFullscreen().catch(()=>d.body.classList.toggle('focus'));else d.body.classList.toggle('focus')}
 $('#nf').onclick=fullscreen;$('#xf').onclick=()=>document.body.classList.remove('focus');
-function syncSettings(){if(localStorage.getItem('cid'))loadGoogle().catch(()=>{});const at=+localStorage.getItem('syncedAt'),has=!!localStorage.getItem('cid');
-  return h('section',{className:'scard'},h('div',{className:'sarow'},h('div',{},h('b',{className:'stitle',textContent:has?'Google Drive':'Connect Google Drive'}),h('small',{textContent:has?(at?'Last synced '+new Date(at).toLocaleString():'Not synced yet'):'Add your Client ID below to start.'})),h('span',{className:'sdot '+syncSt.s,title:syncSt.msg})),
-    bar(B('Sync now',()=>sync(),'go'),syncMeter()),
-    h('label',{className:'opt'},h('input',{type:'checkbox',className:'sw',checked:!!opt('autosync',0),onchange:e=>localStorage.setItem('autosync',+e.target.checked)}),h('span',{textContent:'Sync on open, on leaving and every minute'})))}
+const agoText=at=>{if(!at)return 'Not synced yet';const m=Math.round((Date.now()-at)/6e4);return m<1?'Synced just now':m<60?'Synced '+m+' min ago':'Synced '+new Date(at).toLocaleString()};
+function syncSettings(){const has=!!localStorage.getItem('cid');if(has)loadGoogle().catch(()=>{});
+  const st=h('b',{className:'stitle'}),sub=h('small'),p=h('progress',{max:100,value:0,hidden:true}),btn=h('button',{className:'syncbtn',title:'Sync now',ariaLabel:'Sync now',onclick:()=>{asked=false;sync()}});btn.append(ico('refresh',20));
+  const paint=v=>{const busy=v!=null&&v<100;p.hidden=!busy;p.value=v||0;btn.classList.toggle('spin',busy);
+    st.textContent=!has?'Connect Google Drive':busy?'Syncing '+v+'%':syncSt.s==='warn'?'Sign in needed':agoText(+localStorage.getItem('syncedAt'));
+    sub.textContent=!has?'Add your Client ID under Connection.':opt('autosync',1)?'Syncs by itself':'Automatic sync is off'};
+  const card=h('section',{className:'scard'},h('div',{className:'sarow'},h('div',{},st,sub),has?btn:h('span')),p);
+  onSyncP=v=>{if(!card.isConnected){onSyncP=null;return}paint(v)};paint(syncing?0:null);return card}
 function syncAdvanced(){const has=!!localStorage.getItem('cid');
   return h('details',{className:'scard adv',open:!has},h('summary',{textContent:'Connection'}),
     h('input',{placeholder:'Google OAuth Client ID',value:localStorage.getItem('cid')||'',onchange:e=>{localStorage.setItem('cid',e.target.value.trim());token=null;loadGoogle().catch(()=>{})}}),
+    h('label',{className:'opt'},h('input',{type:'checkbox',className:'sw',checked:!!opt('autosync',1),onchange:e=>localStorage.setItem('autosync',+e.target.checked)}),h('span',{textContent:'Sync automatically'})),
     bar(B('Disconnect',async()=>{if(token)window.google?.accounts.oauth2.revoke(token);token=null;localStorage.removeItem('signed');await meta('seen',[]);await meta('synced',{});await meta('driveIndex',{});localStorage.removeItem('syncedAt');alert('Disconnected. Data on this device is unchanged.')})))}
-setInterval(()=>{if(db&&opt('autosync',0)&&!main.querySelector('textarea,.face,.pages')&&!$('dialog'))sync(true)},6e4);
+setInterval(()=>{if(db&&opt('autosync',1)&&!main.querySelector('textarea,.face,.pages')&&!$('dialog'))sync(true)},6e4);
 
 function leaveNote(x,q,past){const s=x.c.s;for(let i=q.length;i--;)if(q[i].c.s===s)q.splice(i,1);for(let i=past.length;i--;)if(past[i].x.c.s===s)past.splice(i,1)}
 function suspendNow(x,q,past,next){const {c,owner}=x;if(owner.type==='page'){const b=owner.blocks.find(b=>b.s===c.s);if(b)b.suspended=true}else owner.suspended=true;
@@ -573,9 +579,9 @@ const friendly=m=>/Failed to fetch|NetworkError|Network error/i.test(m)?'No inte
 const retrySync=()=>sync(!!(token&&Date.now()<tokenEnds));
 
 // Like Anki: sync when the app opens and when it goes to the background (best effort; the sign-in lasts about an hour)
-document.addEventListener('visibilitychange',()=>{if(db&&opt('autosync',0)&&token&&Date.now()<tokenEnds)sync(true)});
-addEventListener('pagehide',()=>{if(db&&opt('autosync',0)&&token&&Date.now()<tokenEnds)sync(true)});
-setTimeout(()=>{if(db&&opt('autosync',0))sync(true)},2500);
+document.addEventListener('visibilitychange',()=>{if(db&&opt('autosync',1)&&token&&Date.now()<tokenEnds)sync(true)});
+addEventListener('pagehide',()=>{if(db&&opt('autosync',1)&&token&&Date.now()<tokenEnds)sync(true)});
+setTimeout(()=>{if(db&&opt('autosync',1))sync(true)},2500);
 
 // ---- Rich text (Anki style toolbar). Stored as light markup so cards, cloze, sync and search keep working:
 // **bold** *italic* __underline__ ~~strike~~ ^sup^ ~sub~ `code` ==mark== {c:#hex|colour} {h:#hex|highlight} {abbr:text|title}
@@ -1122,9 +1128,6 @@ history.replaceState({root:1},'');history.pushState({app:1},'');
 addEventListener('popstate',()=>{history.pushState({app:1},'');if(closeTop())return;if(navStack.length>1){navStack.pop();restoreScreen();return}history.go(-2)});
 
 // percentage of the running sync, shown in Settings > Sync and storage
-function syncMeter(){const p=h('progress',{max:100,value:0,hidden:true}),t=h('small');
-  onSyncP=v=>{if(!p.isConnected){onSyncP=null;return}p.hidden=v>=100;p.value=v;t.textContent=v>=100?'Synced just now':'Syncing '+v+'%'};
-  return h('span',{className:'smeter'},p,t)}
 
 // ================= v34: Word and PowerPoint =================
 // .docx and .pptx are converted to a readable page and opened in the same reader as saved web pages
