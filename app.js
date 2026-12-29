@@ -1,8 +1,8 @@
-const APP_VERSION=64;
+const APP_VERSION=66;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
-  if(k)try{b.prepend(ico(k,16));b.classList.add('wico',k==='check'?'sv':'cl')}catch{}return b},bar=(...k)=>h('div',{className:'bar'},k);
+  if(k)try{const ic=ico(k,18);b.textContent='';b.append(ic,h('span',{className:'vh',textContent:t}));b.title=t;b.setAttribute('aria-label',t);b.classList.add('wico',k==='check'?'sv':'cl')}catch{}return b},bar=(...k)=>h('div',{className:'bar'},k);
 let db,items=new Map,timers={},last=0,cleanup;
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const store=(n,m='readonly')=>db.transaction(n,m).objectStore(n);
@@ -184,20 +184,21 @@ function video(v,start,opts={}){keepAwake();const t0=start??v.last??0;let time=t
   const stamp=()=>{notes.setRangeText((notes.value?'\n':'')+'['+clock(time)+'] ',notes.selectionStart,notes.selectionEnd,'end');notes.oninput();notes.focus()};
   const cards=side(v,()=>Math.floor(time),seek);list();
   const pane=h('div',{className:'vpane'}),tabs=h('div',{className:'rptabs vt'}),body=h('div',{className:'vbody'}),notesBox=h('div',{className:'vnotes'},notes,h('small',{textContent:'Enter adds a timestamped line. Tap a time to jump there.'}),stamps);
-  const showTab=t=>{PS('vtab',t);tabs.replaceChildren(...[['notes','NOTES'],['cards','CARDS']].map(([k,l])=>h('button',{className:t===k?'on':'',textContent:l,onclick:()=>showTab(k)})));body.replaceChildren(t==='notes'?notesBox:cards);cards.hidden=false};
+  const showTab=t=>{PS('vtab',t);tabs.replaceChildren(...[['notes','NOTES'],['cards','CARDS']].map(([k,l])=>h('button',{className:t===k?'on':'',textContent:l,onclick:()=>showTab(k)})),h('span',{className:'sp'}),(x=>{x.classList.add('tx');return x})(I('x','Close',()=>closePane())));body.replaceChildren(t==='notes'?notesBox:cards);cards.hidden=false};
+  const closePane=()=>{if(th){pane.classList.add('shut');cb.classList.remove('go')}};
   pane.append(tabs,body);showTab(PG('vtab','notes'));
-  const cb=I('panel','Notes and cards',()=>{pane.hidden=!pane.hidden;cb.classList.toggle('go',!pane.hidden)});cb.classList.add('go');
+  const cb=I('panel','Notes and cards',()=>{if(th){pane.classList.toggle('shut');cb.classList.toggle('go',!pane.classList.contains('shut'))}else{pane.hidden=!pane.hidden;cb.classList.toggle('go',!pane.hidden)}}),outside=e=>{if(th&&!pane.classList.contains('shut')&&!pane.contains(e.target)&&!cb.contains(e.target)&&!e.target.closest?.('dialog'))closePane()};document.addEventListener('pointerdown',outside,true);cb.classList.add('go');
   const rates=[.75,1,1.25,1.5,2];let rate=1,loop=null,lt=null;
-  let th=false;const setTheater=on=>{th=on;document.body.classList.toggle('vtheater',on);thB.classList.toggle('go',on);if(on){pane.hidden=true;cb.classList.remove('go');document.documentElement.requestFullscreen?.().catch(()=>{})}else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})},
-    thB=I('maximize','Full screen',()=>setTheater(!th)),onFs=()=>{if(!document.fullscreenElement&&th){th=false;document.body.classList.remove('vtheater');thB.classList.remove('go')}};document.addEventListener('fullscreenchange',onFs);
-  const head=tools(v,[I('plus','Card at this moment',()=>{cmd('pauseVideo');if(!th){pane.hidden=false;cb.classList.add('go');showTab('cards')}cards.afterSave=()=>cmd('playVideo');cards.newCard('basic')}),cb,thB],()=>[
+  let th=false;const setTheater=on=>{th=on;document.body.classList.toggle('vtheater',on);thB.classList.toggle('go',on);if(on){pane.hidden=false;pane.classList.add('shut');cb.classList.remove('go');document.documentElement.requestFullscreen?.().catch(()=>{})}else{pane.classList.remove('shut');pane.hidden=false;cb.classList.add('go');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}},
+    thB=I('maximize','Full screen',()=>setTheater(!th)),onFs=()=>{if(!document.fullscreenElement&&th)setTheater(false)};document.addEventListener('fullscreenchange',onFs);
+  const head=tools(v,[I('plus','Card at this moment',()=>{cmd('pauseVideo');if(th)closePane();else{pane.hidden=false;cb.classList.add('go')}showTab('cards');cards.afterSave=()=>cmd('playVideo');cards.newCard('basic')}),cb,thB],()=>[
     {short:'Speed '+rate+'×',icon:'play',label:'Playback speed: '+rate+'×',fn:()=>{rate=rates[(rates.indexOf(rate)+1)%rates.length];cmd('setPlaybackRate',[rate])}},
     {short:'Screen on',on:PG('keepOn',false),icon:'sun',label:'Keep screen on: '+(PG('keepOn',false)?'on':'off'),fn:()=>setAwake(!PG('keepOn',false))},
     {short:'Loop 10 s',on:!!loop,icon:'refresh',label:'Loop the last 10 seconds: '+(loop?'on':'off'),fn:()=>{if(loop){clearInterval(lt);loop=null;return}const b=time;loop={a:Math.max(0,b-10),b};seek(loop.a);lt=setInterval(()=>{if(time>=loop.b)seek(loop.a)},400)}},
     {q:0,icon:'external',label:'Open on YouTube',fn:()=>window.open('https://www.youtube.com/watch?v='+v.yt,'_blank','noopener')}]);
   const poster=h('img',{src:'https://i.ytimg.com/vi/'+v.yt+'/hqdefault.jpg',alt:'',onerror:e=>e.target.remove()}),vf=h('div',{className:'vframe'},poster,h('i',{className:'vspin'}),f),prevLoad=f.onload;f.onload=()=>{prevLoad?.();setTimeout(()=>vf.classList.add('ready'),250)};setTimeout(()=>vf.classList.add('ready'),6000);
   show(head,h('div',{className:'split vsplit'},h('div',{className:'vmain'},h('h2',{textContent:v.title}),vf,warn),pane));
-  addEventListener('message',on);if(opts.theater)setTimeout(()=>setTheater(true),0);cleanup=()=>{removeEventListener('message',on);clearInterval(lt);document.removeEventListener('fullscreenchange',onFs);document.body.classList.remove('vtheater');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}}
+  addEventListener('message',on);if(opts.theater)setTimeout(()=>setTheater(true),0);cleanup=()=>{removeEventListener('message',on);clearInterval(lt);document.removeEventListener('pointerdown',outside,true);document.removeEventListener('fullscreenchange',onFs);document.body.classList.remove('vtheater');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}}
 // drag to draw boxes (stored as fractions); tap a box to remove it
 function boxes(wrap,list,on,changed){const paint=()=>{wrap.querySelectorAll('.box').forEach(x=>x.remove());list().forEach(r=>{const d=h('div',{className:'box',onpointerdown:e=>{if(!on())return;e.stopPropagation();if(confirm('Remove this box?')){changed(r,true);paint()}}});
   Object.assign(d.style,{left:r.x*100+'%',top:r.y*100+'%',width:r.w*100+'%',height:r.h*100+'%'});wrap.append(d)})};

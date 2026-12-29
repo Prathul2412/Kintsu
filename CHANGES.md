@@ -1,9 +1,13 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v64` → `kintsu-v65`) and name the zip with the same number.
+(e.g. `kintsu-v66` → `kintsu-v67`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v66 — Pop-ups only in video full screen
+- Normal video screen is back to the side panel and the centred card form. In video full screen, Notes and Cards and the Card at this moment form pop up at the top right so the video stays on screen. ✕ or a tap outside closes the panel.
+- Save, Cancel and Close stay icon-only (green tick, red cross), with the word as a tooltip.
 
 ## v64 — Boards: attached arrows, full screen
 - Arrows and lines now attach to shapes, notes, pictures and embeds. Draw from one object to another: the ends snap to the edge of each object (rectangle, diamond or ellipse outline) and follow when you move or resize them. Dragging the arrow itself detaches it.
