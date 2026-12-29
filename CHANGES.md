@@ -1,9 +1,39 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v51` → `kintsu-v52`) and name the zip with the same number.
+(e.g. `kintsu-v54` → `kintsu-v55`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v54 — Notion-style look, file icons and thumbnails
+- New Notion-inspired palette (dark, light and AMOLED) with a tinted sidebar, softer borders, Notion font stack and Notion blue as the default accent (your saved accent is kept). Accent swatches use the Notion colours.
+- Home: greeting heading, a "Recently visited" row of cover cards (thumbnail, page or percent progress) and a "Today" row with Review and Tasks.
+- Own icons for PDF and YouTube; every file type has a colour (PDF red, video red, Word blue, PowerPoint orange, web teal) used in the sidebar, library, Home and search.
+- Thumbnails: PDFs show their first page, YouTube videos show the video thumbnail with a play badge; other files show a tinted placeholder. Videos in the Library now use the same row as PDFs, with a progress percentage.
+
+## v53 (2026-12-29)
+Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
+
+### Added
+- **Focus timer can be minimised.** *Minimize* (or Esc) shrinks it to a small pill at the bottom right that keeps counting while you read or move around. Tap the pill to open it again; ⏸ pauses, ✕ stops.
+- **Task resources.** Open a task > *Resources* > *+ Add resources*: tick PDFs, pages or videos from your Library, upload one or many files (PDF, Word, PowerPoint), or add a YouTube link. The task shows the average progress of its resources (📎 2 · 50%) and finishes itself when every resource is done. Tap a resource to open it.
+- **Videos remember where you stopped** (and their length), so they resume and count towards task progress.
+- **Word and PowerPoint now read like the PDF reader.** Page or slide number "3 / 24" at the top, the same three-tab panel (Bookmarks with Contents / Annotations / Cards), named bookmarks, Copy · Highlight · Card selection bar, tap a highlight for Add note / Make a card / Delete, and the same settings sheet (Color mode, Text size, Brightness, Page margins, Keep screen on). PowerPoint contents lists the slides.
+
+## v52 (2026-12-29)
+Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
+
+### Added
+- **A video "moment" card now plays the video.** In a review, a moment card shows the YouTube player starting at that second (and plays), instead of only the text "Title · 6:14".
+- **Keep screen on lives where you read.** Switch in the PDF settings, in the web Reading settings, and a *Screen on* tile in the video ⋮ menu (videos now support it too). Reviewing and the focus timer always keep the screen on, so there is no setting for them. It is removed from Settings > Study.
+
+### Changed
+- **⋮ menu**: Tags, Download and More… are gone. What remains: Favorite, Share (downloads the file when sharing is not available), Rename, Move to folder, **Exam date or FSRS**, Delete. Reader tools (Find, Read aloud, Speed, Loop, Screen on) stay as tiles on top.
+- **Quick card form** (inside a PDF, page or video): the Timestamp tick is gone (it is always stamped); only the Deck line is tucked away.
+- **Toggles are now proper switches** (PDF settings, Reading settings).
+
+### Fixed
+- A stray "0" showing in the ⋮ menu when it had only one tile.
 
 ## v51 (2026-12-29)
 Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
