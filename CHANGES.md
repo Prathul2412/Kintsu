@@ -1,9 +1,22 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v39` → `kintsu-v40`) and name the zip with the same number.
+(e.g. `kintsu-v40` → `kintsu-v41`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v40 (2026-12-29)
+Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
+
+### Changed
+- **Library looks like an Instagram profile.**
+  - Header with a ring avatar and counts (items, folders, cards), then Study / Add / Tasks buttons.
+  - **Folders are round "highlights"** with a gradient ring (tap to open, drag an item onto one to move it; the first circle adds a folder).
+  - Icon tabs under the highlights filter the grid: Everything, Papers, PDFs, Web pages, Videos, Drawings, Cards.
+  - Every item is a portrait tile with a preview: first lines of a paper, a picture of a drawing, the YouTube thumbnail of a video, a coloured cover for PDFs and web pages. The type icon sits in the corner.
+- **Different layouts for phone and computer.**
+  - Phone: full-width 3-column grid with titles on the tiles, and an Instagram-style bottom tab bar (Library, Tasks, **+** add, Review, Menu). The bar hides inside readers, papers, drawings and reviews.
+  - PC: sidebar stays on the left, the profile header is centred in a wide layout, the grid is multi-column and titles appear when you hover a tile.
 
 ## v39 (2026-12-29)
 Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
