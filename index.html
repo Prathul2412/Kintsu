@@ -350,6 +350,62 @@ html.wall nav{background:color-mix(in srgb,var(--side) 70%,transparent);-webkit-
 .vspin{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid #fff4;border-top-color:#fff;border-radius:50%;animation:vsp .8s linear infinite;transition:opacity .3s}.vframe.ready .vspin{opacity:0}
 @keyframes vsp{to{transform:rotate(360deg)}}
 .tile.book{transition:background .15s,transform .15s}.tile.book:hover{transform:translateY(-1px)}
+/* v62: one look everywhere */
+:root{--r2:12px}
+button{transition:background .14s,transform .14s,opacity .14s,border-color .14s}
+button:active:not(:disabled){transform:scale(.97)}
+.face,.hcard,.scard,.rcard,.contcard,.astat,.hact{border-radius:var(--r2)}
+/* Library grid */
+.gtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px;margin:6px 0 22px}
+.gtile{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;transition:transform .16s ease,border-color .16s;animation:rin .4s ease both}
+.gtile:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--ink) 22%,transparent)}
+.gcover{position:relative;display:block;width:100%;padding:0;border:0;background:none;border-radius:0}
+.gcover .thumb{width:100%;max-width:none;height:112px}
+.gf{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;height:112px;background:color-mix(in srgb,var(--tc,#d9a02b) 14%,var(--card));color:var(--tc,#d9a02b)}.gf small{color:var(--mute)}
+.gcover .pbar{position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:0}
+.gname{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 12px;min-height:44px}.gname>button:first-child{flex:1;min-width:0;text-align:left;background:none;border:0;padding:6px 0;font-weight:600;font-size:.9rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink)}
+.gname svg{flex:none;color:#e8b341}
+/* Decks: stacked progress under each row */
+.deck{position:relative;border-radius:10px;transition:background .14s}.deck:hover{background:var(--card)}
+.dbar{position:absolute;left:8px;right:8px;bottom:0;height:3px;display:flex;border-radius:2px;overflow:hidden;opacity:.9}
+.dbar i{display:block;height:100%}.dbar .b0{background:#6ea8ff}.dbar .b1{background:#ff7b72}.dbar .b2{background:#5fd38d}
+/* Review */
+.sheet.review{max-width:760px;margin-left:auto;margin-right:auto;animation:cfade .28s ease both}
+.review .face{min-height:150px;padding:34px 28px;animation:cfade .22s ease both;box-shadow:0 1px 0 var(--line)}
+@keyframes cfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.dockbar.rate{gap:10px}.dockbar.rate>button{border-radius:14px;background:var(--card);border:1px solid var(--line);padding:12px 6px;font-weight:600}
+.dockbar.rate>button:hover{background:color-mix(in srgb,currentColor 12%,var(--card));border-color:color-mix(in srgb,currentColor 40%,transparent)}
+.dockbar.rate>button small,.dockbar.rate>button span{font-weight:400;opacity:.85}
+@media(prefers-reduced-motion:reduce){.gtile,.sheet.review,.review .face{animation:none}button{transition:none}}
+.gname>button:first-child{max-height:2.7em;line-height:1.3}.gname{align-items:center}
+/* v63: motion, contrast, touch, small fixes */
+.pgin{animation:pgfade .2s ease both}@keyframes pgfade{from{opacity:0}to{opacity:1}}
+dialog[open]{animation:dpop .18s cubic-bezier(.2,.8,.2,1) both}@keyframes dpop{from{opacity:0;transform:translateY(8px) scale(.975)}to{opacity:1;transform:none}}
+dialog::backdrop{animation:pgfade .18s ease both}
+@media(prefers-reduced-motion:reduce){.pgin,dialog[open],dialog::backdrop{animation:none}}
+/* Save and Close buttons */
+.wico{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.wico.sv,.wico.sv.go{background:color-mix(in srgb,#3fb97a 16%,var(--card));color:#3fb97a;border:1px solid color-mix(in srgb,#3fb97a 45%,transparent);font-weight:600}
+.wico.sv:hover{background:color-mix(in srgb,#3fb97a 26%,var(--card))}
+.wico.cl svg{color:#e5646b}
+/* one meaning per colour */
+:root{--ok:#4cc38a;--warn:#e8a33b;--bad:#ef5b5b}
+:root[data-theme=light]{--ok:#1f8a5b;--warn:#a96a0b;--bad:#c9323a;--mute:#6a6964}
+.examchip.soon{color:var(--warn)}.examchip.hot{color:var(--bad)}.late{color:var(--bad)}.upok{color:var(--ok)}
+:root[data-theme=light] .wico.sv{color:#1f8a5b}
+/* Tasks progress line */
+.tpage .thead{display:block;background:none;border:0;box-shadow:none;padding:0 2px 12px}
+/* Empty screens */
+.empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:48px 16px;text-align:center;color:var(--mute)}.empty b{color:var(--ink);font-size:1.05rem}
+/* Touch */
+.tabs2{overflow-x:auto;scrollbar-width:none}.tabs2::-webkit-scrollbar{display:none}.tabs2 button{white-space:nowrap;flex:1 0 auto;padding-left:12px;padding-right:12px}
+@media(pointer:coarse){button.ic,.bar .ic,.rpanel button.ic{min-width:44px;min-height:44px}.tabs2 button,.segs button{min-height:44px}.cd{height:46px}nav .navb{min-height:44px}}
+/* v64 */
+body.vtheater nav{display:none}body.vtheater main{padding:0 8px 8px}
+body.vtheater .vmain h2,body.vtheater .vpane{display:none}
+body.vtheater .vsplit{display:block}
+body.vtheater .vmain .vframe{aspect-ratio:auto;width:100%;height:calc(100dvh - 64px);border-radius:10px;background:#000}
+body.vtheater .vmain{width:100%}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>

@@ -1,9 +1,29 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v61` → `kintsu-v62`) and name the zip with the same number.
+(e.g. `kintsu-v64` → `kintsu-v65`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v64 — Boards: attached arrows, full screen
+- Arrows and lines now attach to shapes, notes, pictures and embeds. Draw from one object to another: the ends snap to the edge of each object (rectangle, diamond or ellipse outline) and follow when you move or resize them. Dragging the arrow itself detaches it.
+- Board: a Full screen button in the top toolbar hides the sidebar and fills the screen (Esc to leave).
+- Board: select a YouTube video and press the full-screen button to play it as large as possible. The video screen has the same full-screen button (top bar), and the + "Card at this moment" button stays on screen in that mode.
+
+## v63 — Design polish, part 2
+- Settings in the sidebar is a gear again (the sliders icon stays for reader settings).
+- Save buttons now have a green tick and Close, Cancel and Dismiss a red cross.
+- Word and PowerPoint files are named correctly (Word document, PowerPoint) instead of "Web page" in Home, tasks and search.
+- Screens fade in, dialogs pop in gently (both respect "reduce motion").
+- Contrast: darker muted text and status colours in light mode; exam, overdue and "up to date" colours share one set.
+- Touch: bigger buttons on phones, tab rows scroll instead of wrapping.
+- Empty Library folders now say what to do. The Tasks progress line is no longer shown in a box.
+
+## v62 — Design polish, part 1
+- Library: a list/grid switch next to search. Grid shows folders as coloured tiles with their item count, and files as cards with their thumbnail and a progress line. The ⋮ menu works on each tile. Your choice is remembered.
+- Decks: a thin bar under every deck shows its new, learning and due cards at a glance, and rows highlight on hover.
+- Review: the card area is centred and roomier, cards and answers fade in, the rating buttons are rounded cards with a tinted hover, and the whiteboard button has its own icon (it looked the same as Edit).
+- Shared: one corner radius for cards everywhere, and buttons respond to a press.
 
 ## v61 — Wallpaper and smoother video start
 - Appearance → Wallpaper: None, Daily photo (a free photo that changes every day, from Picsum, kept for offline use) or My picture (from your device). Overlay and Blur sliders keep text readable; the sidebar turns to frosted glass. Wallpaper images stay on the device and are not synced. (Shutterstock was not used: its photos are paid, watermarked previews and need a paid API key.)
