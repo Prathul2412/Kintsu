@@ -132,6 +132,17 @@ nav .navh span,nav .navb span{display:inline!important}nav .navh{font-size:.85re
 .arow{display:flex;align-items:center;gap:22px;width:100%;background:none;border-radius:0;padding:16px 10px;text-align:left}.arow b{display:block;font-size:1.1rem;font-weight:600}.arow small{display:block;color:var(--mute);margin-top:2px}.arow svg{flex:none;color:var(--ink)}
 .updbar{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:260;display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;box-shadow:0 4px 18px #000a}.updbar span{flex:1}
 pre.changes{white-space:pre-wrap;max-height:60dvh;overflow:auto;font:inherit;font-size:.92rem}.ver{color:var(--mute);font-weight:400}
+
+/* v37: markdown paper, notes on text, drawing, tasks */
+.mdwrap{margin:4px 0}.mdarea{width:100%;min-height:62vh;resize:vertical;font:.95rem/1.6 ui-monospace,Menlo,Consolas,monospace;background:none;border:0;outline:0;color:var(--text,inherit);padding:4px 0;tab-size:2}
+mark.pann{background:#4cc38a55;color:inherit;border-radius:3px;cursor:pointer}.pnotes{margin:14px 0}.pnotes aside{width:100%;max-height:none;position:static;box-shadow:none;border:1px solid var(--line)}.readview img.embed{max-width:100%;border-radius:8px;background:#fff;cursor:pointer}
+.drawsheet{position:relative}.dwrap{flex:1;min-height:0;position:relative}.dcv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;background:var(--card);cursor:crosshair}
+.dname{flex:1;min-width:0;border:0;background:none;font-size:1rem;font-weight:600;outline:0}.dtools{display:flex;align-items:center;gap:4px;overflow-x:auto;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg,inherit);flex:none;scrollbar-width:none}
+.dtools>*{flex:none}.dtools .wbc{width:24px;height:24px}.dsep{width:1px;height:22px;background:var(--line);margin:0 4px}.wbw{font-size:.8rem;padding:4px 8px}
+.tadd{gap:6px;flex-wrap:wrap}.tadd .pill{flex:1;min-width:150px}.tdue{max-width:140px}.tabs button.go{font-weight:700}
+.tasks .trow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}.tasks .trow input[type=checkbox]{width:20px;height:20px;flex:none}
+.tasks .ttext{flex:1;text-align:left;background:none;border:0;padding:0;font:inherit;color:inherit;min-width:0;overflow-wrap:anywhere}.tasks .done .ttext{text-decoration:line-through;opacity:.5}
+.tchip{padding:2px 8px;border-radius:10px;background:var(--card);border:1px solid var(--line)}.tchip.late{color:#e5484d;border-color:#e5484d}.tchip.now{color:var(--acc)}.tdel{background:none;border:0;opacity:.6;padding:4px}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>

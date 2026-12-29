@@ -1,9 +1,23 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v36` → `kintsu-v37`) and name the zip with the same number.
+(e.g. `kintsu-v37` → `kintsu-v38`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v37 (2026-12-29)
+Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
+
+### Added
+- **Keep screen on while reading**: the existing Settings > Study switch now also keeps the screen awake in the PDF reader, web/Word/PowerPoint reader, drawings and the review screen.
+- **Share and Download** in the ⋯ menu of PDFs, web pages, papers, drawings and videos. PDFs share the real file. Word and PowerPoint files are kept only as converted pages, so those share as `.html` (the menu says "converted web page"). Papers share as Markdown (`.md`), drawings as a PNG picture, videos as a link. If the phone cannot share files, the file is downloaded instead.
+- **Papers as a Markdown editor**: new Markdown button (top bar) shows the whole paper as plain Markdown text (`- ` bullets, two-space indent, `#` headings, `- [ ]` tasks). Enter continues a list, Tab and Shift+Tab indent. Card lines (`Q >> A`, `Term <> Def`, `{{cloze}}`) keep their review progress when you edit the text. The outline view still works and both views edit the same paper.
+- **Notes and cards on paper text**: select text in a paper (reading mode, Markdown view or while typing) to get Copy, **Link to card** and **Note**. Notes highlight in reading mode; the new panel button shows notes and the cards linked to each, same as the PDF reader.
+- **Drawing** (like Excalidraw in Obsidian): Add > Drawing. Infinite canvas with pen, line, arrow, rectangle, ellipse, text, eraser, six colours, three widths, undo/redo, two-finger pan and pinch zoom, fit to screen. Share/Download as PNG. Embed in a paper with the ⋯ menu > Embed a drawing (writes `![[Drawing name]]`, shown as a picture in reading mode).
+- **Tasks** (drawer > Tasks): add to-dos with optional due date, tick, edit, delete, filters Open / Due / Done / All. Lines written as `[ ]` in papers also appear there and can be ticked from the Tasks screen.
+
+### Notes
+- Tasks and drawings sync like everything else. Old papers open unchanged.
 
 ## v36 (2026-12-28)
 Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
