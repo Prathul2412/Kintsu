@@ -1,9 +1,45 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v41` → `kintsu-v42`) and name the zip with the same number.
+(e.g. `kintsu-v44` → `kintsu-v45`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v44 (2026-12-29)
+Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
+
+### Changed
+- **New-card screen copied from Anki's Add window.** *Type* and *Deck* sit side by side at the top, then the formatting toolbar, then collapsible full-width fields (Front, Back, Tags) with a blue focus outline, and **Close / Add** at the bottom right. *Add* saves the card, clears the fields and keeps the cursor in Front so you can add the next one (a "Added ✓" note shows). Editing an existing card shows *Save*. Cards now take tags.
+- **PDF reader in the ReadEra style.**
+  - *Contents / Bookmarks / Quotes* screen (list button in the top bar): nested contents, bookmarks, and every quote with "My note" under it. Quotes have a ⋮ menu (edit note, make a card, delete).
+  - Selecting text shows a ReadEra-style bar: **Copy, Quote, Note, Card, Translate**. *Quote* keeps the highlight straight away; *Translate* opens Google Translate with the text.
+- **PDFs and documents in the Library look like ReadEra's "Books & documents"**: a cover (first page of the PDF, made once when the Library is opened with internet), title, "PDF, 1.3 MB · 25%" with a reading-progress line, and star (favourite), tick (mark as read) and ⋮ buttons. Web pages, Word and PowerPoint files use the same rows with a coloured cover.
+
+## v43 (2026-12-29)
+Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
+
+### Added (drawing board)
+- **A chosen PDF page on the board.** + > *PDF page, web or Word/PowerPoint section* > pick a PDF > page number. The page itself is shown (needs internet once for the PDF engine), resizable, with the page number on it. *Open* jumps to that page in the reader; *Edit* changes the page.
+- **A chosen part of a web page, Word or PowerPoint file.** Pick *From the start*, *Position in the page (%)* or one of the headings (sections) of the document. It shows as a live, scrollable window at that spot. *Open* opens the reader at that spot.
+- **YouTube from a time.** + > *YouTube video from a time*: paste a link (a `?t=` in the link is used as the default) or pick a video from your library, then give the start time as `1:15` or seconds. The video plays inside the board starting there. *Edit* changes the start time.
+- **Resize** any of these by dragging the round handle; the window scales with zoom. Tap **Interact** to play or scroll inside a window and **Lock** to move it again.
+
+### Fixed
+- Long titles on board cards (such as a long PDF name) no longer run past the card; they are cut with “…”.
+
+### Notes
+- Videos and the PDF page preview need internet. When Kintsu is opened as a file (not from a web address) YouTube cannot play, same as the Videos reader.
+
+## v42 (2026-12-29)
+Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
+
+### Added
+- **Settings now sync across devices.** All preferences (FSRS retention, learning steps, leech and gatekeeper options, theme, font, toolbar, keys, keep screen on, and so on) are stored as one synced item. They are saved a few seconds after you change them, uploaded on Sync, and applied on another device (or on a browser whose data was wiped) when it syncs. Device-only things are left out: the Google Client ID and sign-in, recent items, current tool choices. If another device changed settings you get a "Reload" bar.
+- **Exam dates survive sync.** An exam date or FSRS choice on a deck now remembers when it was changed, so an older copy of the deck arriving from another device (for example after only collapsing the deck there) can no longer overwrite it.
+
+### Changed
+- **Tasks header**: the plain white bar is replaced by a slim progress line, and the "Done 0 of 0" header is hidden when nothing is planned for today.
+- **Settings cleaned up**: removed *Word or PowerPoint* from Import (use Add > Word or PowerPoint), *Recycle bin* from Import and export (it is in the menu), and *Statistics* / *Browse cards* buttons from Study (they are in the menu).
 
 ## v41 (2026-12-29)
 Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
