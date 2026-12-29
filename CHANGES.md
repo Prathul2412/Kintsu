@@ -1,9 +1,21 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v67` → `kintsu-v68`) and name the zip with the same number.
+(e.g. `kintsu-v70` → `kintsu-v71`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v70 — Selection card pops up
+- Select text in a PDF, Word, PowerPoint or web page and tap Card (or Make a card on a highlight): the card form opens as a small top-right pop-up, not a full-page panel. The ⋮ bookmarks/annotations/cards panel is unchanged.
+
+## v69 — Reader full screen pop-ups
+- In PDF, Word, PowerPoint and web full screen, the add-card window and the Notes/Cards/Bookmarks panel pop up at the top right (like the video) so the page stays visible.
+
+## v69 — Reader full screen pop-ups
+- In full screen in PDF, Word, PowerPoint and web readers, the Notes/Cards/Bookmarks panel and the Add card form pop up at the top right, like the video's full screen.
+
+## v68 — Full screen for readers
+- PDF, Word, PowerPoint and web pages have a Full screen button in the top bar. It hides the sidebar and uses the browser's full screen. Press it again, Esc, or leave the reader to come back.
 
 ## v67 — Sync runs by itself
 - Automatic sync is on by default: on open, 10 seconds after you change anything, when you leave, and every minute.

@@ -1,4 +1,4 @@
-const APP_VERSION=67;
+const APP_VERSION=70;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -18,7 +18,7 @@ function drop(it){it.deleted=true;const src=it.src;delete it.data;save(it,1);
   if(it.type==='page')live('file').filter(f=>f.page===it.id).forEach(detach);
   const s=items.get(src);if(s&&!s.page&&!live().some(i=>i.src===src))drop(s)}
 function detach(f){if(live().some(i=>i.src===f.id)){f.page='';save(f,1)}else drop(f)}
-function show(...k){cleanup?.();cleanup=null;speechSynthesis?.cancel();main.replaceChildren(...k.flat().filter(Boolean));main.scrollTop=0;main.classList.remove('pgin');void main.offsetWidth;main.classList.add('pgin')}
+function show(...k){if(document.body.classList.contains('rfs')&&!k.flat().some(x=>x?.querySelector?.('.pages,.webframe')))document.body.classList.remove('rfs','focus'),document.fullscreenElement&&document.exitFullscreen().catch(()=>{});cleanup?.();cleanup=null;speechSynthesis?.cancel();main.replaceChildren(...k.flat().filter(Boolean));main.scrollTop=0;main.classList.remove('pgin');void main.offsetWidth;main.classList.add('pgin')}
 const read=f=>{const t=f.size>2e5?task(f.name):null;return new Promise((ok,no)=>{const r=new FileReader;
   r.onprogress=e=>e.lengthComputable&&t?.set(e.loaded/e.total*100,'Adding '+Math.round(e.loaded/e.total*100)+'%');
   r.onload=()=>{t?.done('Saved on this device');ok(r.result)};r.onerror=()=>{t?.fail('Could not read this file');no(r.error)};r.readAsDataURL(f)})};
@@ -35,7 +35,10 @@ function moveDialog(it){const inside=f=>f&&(f.id===it.id||inside(items.get(f.fol
   const go=to=>{it.folder=to;save(it,1);live('folder').filter(f=>f.of===it.id).forEach(f=>{f.folder=to;save(f,1)})};
   menuDialog('Move to',[{icon:'folder',label:'Library',fn:()=>go('')},...live('folder').filter(f=>!inside(f)).map(f=>({icon:'folder',label:path(f),fn:()=>go(f.id)}))])}
 // top bar of an item: back, optional always-visible buttons (mid), then one ⋯ menu (extra() + move/exam/rename/delete)
-function tools(it,mid=[],extra=()=>[],lead){return h('div',{className:'bar tb top'},...(lead||[I('arrow-left','Back',()=>library(it.folder||''))]),...mid.filter(Boolean),h('span',{className:'sp'}),moreBtn(()=>[...extra().filter(Boolean).map(m=>({q:1,...m})),...itemActions(it)]))}
+function readFs(on){const d=document;d.body.classList.toggle('focus',on);if(on){d.documentElement.requestFullscreen?.().catch(()=>{})}else if(d.fullscreenElement)d.exitFullscreen().catch(()=>{})}
+addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('rfs'))document.body.classList.remove('focus','rfs')});
+function tools(it,mid=[],extra=()=>[],lead){const fs=['pdf','web'].includes(it.type)?I('maximize','Full screen',()=>{const on=!document.body.classList.contains('rfs');document.body.classList.toggle('rfs',on);readFs(on)}):null;
+  return h('div',{className:'bar tb top'},...(lead||[I('arrow-left','Back',()=>library(it.folder||''))]),...mid.filter(Boolean),h('span',{className:'sp'}),fs,moreBtn(()=>[...extra().filter(Boolean).map(m=>({q:1,...m})),...itemActions(it)]))}
 function addMenu(f){menuDialog('Add',[{icon:'file',label:'Paper',fn:()=>note(addTo(f,{type:'page',title:'Untitled',blocks:[{t:'',d:0}]}))},
   {icon:'folder-plus',label:'Folder',fn:()=>{const n=prompt('Folder name');if(n){add({type:'folder',name:n,folder:f});library(f)}}},{icon:'book',label:'PDF',fn:()=>addPdf(f)},
   {icon:'play',label:'YouTube video',fn:()=>addVideo(f)},{icon:'globe',label:'Web page (.html)',fn:()=>addWeb(f)},{icon:'slides',label:'Word or PowerPoint',fn:()=>addOffice(f)},{icon:'pen',label:'Drawing',fn:()=>drawing(addTo(f,{type:'draw',name:'Untitled drawing',objs:[],view:{x:0,y:0,z:1}}))},{icon:'cards',label:'Flashcard',fn:()=>editCard(null,f)}])}
@@ -295,8 +298,8 @@ async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'O
   const markDlg=m=>{const inp=h('input',{value:m?m.note:'',placeholder:'Why are you bookmarking this? (optional)'}),pg=m?m.p:cur;
     const d=modal(h('h3',{textContent:(m?'Rename bookmark':'Add bookmark')+' · page '+pg}),inp,bar(B('Save',()=>{const v=inp.value.trim();d.close();if(m)m.note=v||'Page '+m.p;else p.marks.push({p:pg,note:v||'Page '+pg});save(p,1);if(panel.firstChild?.className==='rpanel')readPanel('marks')},'go'),B('Cancel',()=>d.close())));setTimeout(()=>inp.focus(),50);inp.onkeydown=e=>{if(e.key==='Enter')d.querySelector('.go').click()}};
   const readPanel=async(tab='notes',o={})=>{const body=h('div',{className:'rpbody'}),close=()=>panel.replaceChildren(),go=n=>{close();jump(n)};
-    const tabs=h('div',{className:'rptabs'},...[['marks','BOOKMARKS'],['notes','ANNOTATIONS'],['cards','CARDS']].map(([k,l])=>h('button',{className:tab===k?'on':'',onclick:()=>readPanel(k),textContent:l})),I('x','Close',close));
-    panel.replaceChildren(h('div',{className:'rpanel'},tabs,body));
+    const tabs=h('div',{className:'rptabs'},...[['marks','BOOKMARKS'],['notes','ANNOTATIONS'],['cards','CARDS']].map(([k,l])=>h('button',{className:tab===k?'on':'',onclick:()=>readPanel(k,{pop:o.pop}),textContent:l})),I('x','Close',close));
+    panel.replaceChildren(h('div',{className:'rpanel'+(o.pop?' pop':'')},tabs,body));
     if(tab==='cards'){body.className='rpbody cards';body.append(side(p,()=>cur,go,o.pre,repaint,o.only,snap))}
     else if(tab==='marks'){const qs=[...p.marks].sort((a,b)=>a.p-b.p);
       body.replaceChildren(h('button',{className:'rpadd',onclick:()=>markDlg()},ico('bookmark',18),h('span',{textContent:'Add bookmark for page '+cur})),...(qs.length?qs.map(m=>h('div',{className:'rprow'},h('button',{className:'rpmain',onclick:()=>go(m.p)},h('span',{textContent:m.note||'Page '+m.p}),h('small',{textContent:'Page '+m.p})),
@@ -309,7 +312,7 @@ async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'O
   const marks=()=>list(p.marks.map(m=>h('span',{},B(m.note+' (p.'+m.p+')',()=>jump(m.p)),B('✕',()=>{p.marks.splice(p.marks.indexOf(m),1);save(p,1);marks()}))));
   const split=h('div',{className:'split fill'},pages);const themes=['','sepia','night'];const box=h('div',{className:'reader '+(p.theme||'')});
   const snap=async(n=cur)=>{const pg=await doc.getPage(n),v=pg.getViewport({scale:1800/pg.getViewport({scale:1}).width}),c=h('canvas',{width:v.width,height:v.height});await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;return c.toDataURL('image/jpeg',.85)};
-  let sel;const openSide=(pre,only)=>readPanel('cards',{pre,only});
+  let sel;const openSide=(pre,only)=>readPanel('cards',{pre,only,pop:true});
   const annMenu=a=>menuDialog('',[{icon:'pencil',label:a.note?'Edit note':'Add note',fn:()=>askText('Note',a.note||'',v=>{a.note=v;save(p,1);repaint()})},{icon:'cards',label:'Make a card',fn:()=>openSide(a,a.id)},{danger:1,icon:'trash',label:'Delete highlight',fn:()=>{p.ann.splice(p.ann.indexOf(a),1);save(p,1);repaint()}}]);
   const settings=()=>{const close=()=>panel.replaceChildren(),zl=h('b'),upd=()=>zl.textContent=Math.round(zoom*100)+'%';upd();
     const row=(l,c)=>h('div',{className:'rsrow'},h('span',{textContent:l}),c),opt=(v,l)=>h('option',{value:v,textContent:l});
@@ -696,14 +699,14 @@ async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p'
   const pageNow=()=>{if(p.fmt==='pptx'&&slides().length){let n=1;slides().forEach((x,k)=>{if(x.getBoundingClientRect().top<=vh()/3)n=k+1});return n}return Math.min(total(),Math.floor(doc.scrollingElement.scrollTop/vh())+1)};
   const pageText=()=>pageNow()+' / '+total(),lbl=pc=>unit+' '+(Math.round(pc/100*(total()-1))+1);
   const goPage=n=>{n=Math.min(total(),Math.max(1,n));if(p.fmt==='pptx'&&slides().length)slides()[n-1].scrollIntoView();else doc.scrollingElement.scrollTop=(n-1)*vh()};
-  const openSide=(pre,only)=>readPanel('cards',{pre,only});
+  const openSide=(pre,only)=>readPanel('cards',{pre,only,pop:true});
   const markDlg=m=>{const inp=h('input',{value:m?m.note:'',placeholder:'Why are you bookmarking this? (optional)'}),at=m?m.p:pct();
     const d=modal(h('h3',{textContent:(m?'Rename bookmark':'Add bookmark')+' · '+lbl(at).toLowerCase()}),inp,bar(B('Save',()=>{const v=inp.value.trim();d.close();if(m)m.note=v||lbl(m.p);else p.marks.push({p:at,note:v||lbl(at)});save(p,1);if(panel.firstChild?.className==='rpanel')readPanel('marks')},'go'),B('Cancel',()=>d.close())));setTimeout(()=>inp.focus(),50);inp.onkeydown=e=>{if(e.key==='Enter')d.querySelector('.go').click()}};
   const outline=()=>p.fmt==='pptx'?slides().map((x,k)=>({t:'Slide '+(k+1)+(x.querySelector('h2')?' · '+x.querySelector('h2').textContent.trim():''),el:x,dep:0})):[...doc.querySelectorAll('h1,h2,h3')].map(x=>({t:x.textContent.trim().slice(0,80)||'(untitled)',el:x,dep:+x.tagName[1]-1}));
   const annMenu=a=>menuDialog('',[{icon:'pencil',label:a.note?'Edit note':'Add note',fn:()=>askText('Note',a.note||'',v=>{a.note=v;save(p,1);repaint()})},{icon:'cards',label:'Make a card',fn:()=>openSide(a,a.id)},{danger:1,icon:'trash',label:'Delete highlight',fn:()=>{p.ann.splice(p.ann.indexOf(a),1);save(p,1);repaint()}}]);
   const readPanel=(tab='notes',o={})=>{const body=h('div',{className:'rpbody'}),close=()=>panel.replaceChildren(),go=pc=>{close();jump(pc)};
-    const tabs=h('div',{className:'rptabs'},...[['marks','BOOKMARKS'],['notes','ANNOTATIONS'],['cards','CARDS']].map(([k,l])=>h('button',{className:tab===k?'on':'',onclick:()=>readPanel(k),textContent:l})),I('x','Close',close));
-    panel.replaceChildren(h('div',{className:'rpanel'},tabs,body));
+    const tabs=h('div',{className:'rptabs'},...[['marks','BOOKMARKS'],['notes','ANNOTATIONS'],['cards','CARDS']].map(([k,l])=>h('button',{className:tab===k?'on':'',onclick:()=>readPanel(k,{pop:o.pop}),textContent:l})),I('x','Close',close));
+    panel.replaceChildren(h('div',{className:'rpanel'+(o.pop?' pop':'')},tabs,body));
     if(tab==='cards'){body.className='rpbody cards';body.append(side(p,pct,go,o.pre,repaint,o.only))}
     else if(tab==='marks'){const qs=[...p.marks].sort((a,b)=>a.p-b.p);
       body.replaceChildren(h('button',{className:'rpadd',onclick:()=>markDlg()},ico('bookmark',18),h('span',{textContent:'Add bookmark for '+lbl(pct()).toLowerCase()})),...(qs.length?qs.map(m=>h('div',{className:'rprow'},h('button',{className:'rpmain',onclick:()=>go(m.p)},h('span',{textContent:m.note||lbl(m.p)}),h('small',{textContent:lbl(m.p)})),
