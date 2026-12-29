@@ -1,9 +1,34 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v55` → `kintsu-v56`) and name the zip with the same number.
+(e.g. `kintsu-v61` → `kintsu-v62`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v61 — Wallpaper and smoother video start
+- Appearance → Wallpaper: None, Daily photo (a free photo that changes every day, from Picsum, kept for offline use) or My picture (from your device). Overlay and Blur sliders keep text readable; the sidebar turns to frosted glass. Wallpaper images stay on the device and are not synced. (Shutterstock was not used: its photos are paid, watermarked previews and need a paid API key.)
+- Video: the YouTube player now opens with the video's picture and a small spinner, then fades in when it is ready, instead of a black box. The page also connects to YouTube earlier so it starts faster.
+- Library video rows lift slightly on hover.
+
+## v60 — Streak, Continue card, task calendar
+- Home: a "Continue where you left off" card for the last PDF, video or page you opened, with a thumbnail, the exact page or time and a Continue button. Recently visited no longer repeats it.
+- Home: an Activity card with your day streak (best streak, reviews today) and a 17-week heatmap of reviews per day.
+- Tasks: a Calendar tab. Tap a day to see its tasks and exams, type a task above to add it to that day, or press "Set exam" to pick a deck and set its exam date on that day. Dots show tasks (blue) and exams (red).
+
+## v59 — Exam names
+- An exam can now have a name ("Literature midterm") next to its date. The name shows on the review chip ("Literature midterm in 6 days"), in the Exams list and in the deck badge tooltip. It syncs with the date. Leaving it empty keeps the old look.
+
+## v58 — Quieter source chip
+- The source chip on review cards is now just the file icon and the spot ("Page 28", "3:25", "40%"). The file name shows when you hover or long-press. Cards with no page or time show the icon only.
+
+## v57 — Settings list fix
+- Fixed the Settings list: the rows (Study, Sync, Appearance…) were pushed to the far right because the new About and Sync pages reused the same style name. The new pages now use their own.
+
+## v56 — Timer, source chip, exam chip, Home glide
+- Focus timer: icons on Pause, Minimize and Stop, a round tick to complete the task, a progress bar with percentage (resources or subtasks), the subtasks (tick them off) and the task notes, right in the timer. The minimised pill uses icons too.
+- Review: the exam countdown is now a coloured chip ("Exam in 6 days", amber within 7 days, red within 3). "Open source" is replaced by a small source chip: icon, file name and the exact spot (Page 28, 3:25 of a video, or percent of a page).
+- Home: "Recently visited" glides automatically when the mouse rests on the left or right edge, with soft fades; sections and cards fade in one after another. Fixed the missing arrow icon.
+- Fixed an empty tile with "undefined" in the reader ⋮ menu of web pages that have no original link.
 
 ## v55 — Home slider, video in cards, tidier About and Sync
 - Home "Recently visited" slides smoothly with arrow buttons (desktop), swipe (touch) and a hover lift; the scrollbar is hidden and the thumbnails fill the card width.

@@ -1,4 +1,4 @@
-const APP_VERSION=55;
+const APP_VERSION=61;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>h('button',{textContent:t,onclick:fn,className:cls}),bar=(...k)=>h('div',{className:'bar'},k);
@@ -33,7 +33,7 @@ function moveDialog(it){const inside=f=>f&&(f.id===it.id||inside(items.get(f.fol
   const go=to=>{it.folder=to;save(it,1);live('folder').filter(f=>f.of===it.id).forEach(f=>{f.folder=to;save(f,1)})};
   menuDialog('Move to',[{icon:'folder',label:'Library',fn:()=>go('')},...live('folder').filter(f=>!inside(f)).map(f=>({icon:'folder',label:path(f),fn:()=>go(f.id)}))])}
 // top bar of an item: back, optional always-visible buttons (mid), then one ⋯ menu (extra() + move/exam/rename/delete)
-function tools(it,mid=[],extra=()=>[],lead){return h('div',{className:'bar tb top'},...(lead||[I('arrow-left','Back',()=>library(it.folder||''))]),...mid.filter(Boolean),h('span',{className:'sp'}),moreBtn(()=>[...extra().map(m=>({q:1,...m})),...itemActions(it)]))}
+function tools(it,mid=[],extra=()=>[],lead){return h('div',{className:'bar tb top'},...(lead||[I('arrow-left','Back',()=>library(it.folder||''))]),...mid.filter(Boolean),h('span',{className:'sp'}),moreBtn(()=>[...extra().filter(Boolean).map(m=>({q:1,...m})),...itemActions(it)]))}
 function addMenu(f){menuDialog('Add',[{icon:'file',label:'Paper',fn:()=>note(addTo(f,{type:'page',title:'Untitled',blocks:[{t:'',d:0}]}))},
   {icon:'folder-plus',label:'Folder',fn:()=>{const n=prompt('Folder name');if(n){add({type:'folder',name:n,folder:f});library(f)}}},{icon:'book',label:'PDF',fn:()=>addPdf(f)},
   {icon:'play',label:'YouTube video',fn:()=>addVideo(f)},{icon:'globe',label:'Web page (.html)',fn:()=>addWeb(f)},{icon:'slides',label:'Word or PowerPoint',fn:()=>addOffice(f)},{icon:'pen',label:'Drawing',fn:()=>drawing(addTo(f,{type:'draw',name:'Untitled drawing',objs:[],view:{x:0,y:0,z:1}}))},{icon:'cards',label:'Flashcard',fn:()=>editCard(null,f)}])}
@@ -95,7 +95,7 @@ function note(p){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks=p.md
   cleanup=()=>document.removeEventListener('selectionchange',picked);count();att();refs();setRead(PG('readDefault',false))}
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 // ---- Minimal UI kit: line icons, one "more" menu per screen
-const ICONS={pdf:'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4',yt:'M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM10 9.5v5l4.5-2.5z',sun:'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',plus:'M12 5v14M5 12h14',search:'M10 4a6 6 0 1 0 0 12 6 6 0 1 0 0-12zM21 21l-6-6','arrow-left':'M19 12H5M11 18l-6-6 6-6',
+const ICONS={'arrow-right':'M5 12h14M13 6l6 6-6 6',minimize:'M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3',stop:'M7 7h10v10H7z',pdf:'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4',yt:'M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM10 9.5v5l4.5-2.5z',sun:'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',plus:'M12 5v14M5 12h14',search:'M10 4a6 6 0 1 0 0 12 6 6 0 1 0 0-12zM21 21l-6-6','arrow-left':'M19 12H5M11 18l-6-6 6-6',
   dots:'M12 5.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0M12 18.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0',
   folder:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z','folder-plus':'M12 19H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v3M16 19h6M19 16v6',
   file:'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6',book:'M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z',
@@ -185,7 +185,8 @@ function video(v,start){keepAwake();const t0=start??v.last??0;let time=t0;const 
     {short:'Screen on',on:PG('keepOn',false),icon:'sun',label:'Keep screen on: '+(PG('keepOn',false)?'on':'off'),fn:()=>setAwake(!PG('keepOn',false))},
     {short:'Loop 10 s',on:!!loop,icon:'refresh',label:'Loop the last 10 seconds: '+(loop?'on':'off'),fn:()=>{if(loop){clearInterval(lt);loop=null;return}const b=time;loop={a:Math.max(0,b-10),b};seek(loop.a);lt=setInterval(()=>{if(time>=loop.b)seek(loop.a)},400)}},
     {q:0,icon:'external',label:'Open on YouTube',fn:()=>window.open('https://www.youtube.com/watch?v='+v.yt,'_blank','noopener')}]);
-  show(head,h('div',{className:'split vsplit'},h('div',{className:'vmain'},h('h2',{textContent:v.title}),f,warn),pane));
+  const poster=h('img',{src:'https://i.ytimg.com/vi/'+v.yt+'/hqdefault.jpg',alt:'',onerror:e=>e.target.remove()}),vf=h('div',{className:'vframe'},poster,h('i',{className:'vspin'}),f),prevLoad=f.onload;f.onload=()=>{prevLoad?.();setTimeout(()=>vf.classList.add('ready'),250)};setTimeout(()=>vf.classList.add('ready'),6000);
+  show(head,h('div',{className:'split vsplit'},h('div',{className:'vmain'},h('h2',{textContent:v.title}),vf,warn),pane));
   addEventListener('message',on);cleanup=()=>{removeEventListener('message',on);clearInterval(lt)}}
 // drag to draw boxes (stored as fractions); tap a box to remove it
 function boxes(wrap,list,on,changed){const paint=()=>{wrap.querySelectorAll('.box').forEach(x=>x.remove());list().forEach(r=>{const d=h('div',{className:'box',onpointerdown:e=>{if(!on())return;e.stopPropagation();if(confirm('Remove this box?')){changed(r,true);paint()}}});
@@ -217,7 +218,7 @@ function cardsIn(folder,paper){const under=i=>!folder||i&&(i.folder===folder||un
 function decks(){const now=Date.now(),rows=[h('div',{className:'deck'},h('b',{textContent:'Deck'}),h('b',{textContent:'New'}),h('b',{textContent:'Learn'}),h('b',{textContent:'Due'}),h('span'))];
   const walk=(parent,depth)=>live().filter(i=>['folder','page','pdf','video','web'].includes(i.type)&&!i.of&&(i.folder||'')===parent).sort((a,b)=>(b.type==='folder')-(a.type==='folder')||nameOf(a).localeCompare(nameOf(b))).forEach(f=>{const n=[0,0,0],dir=f.type==='folder';
     (dir?cardsIn(f.id):cardsIn('',f)).forEach(({c,key})=>{const s=c.s[key];if(!s?.due)n[0]++;else if(!s.ivl){if(s.due<=now+LEARN_AHEAD)n[1]++}else if(s.due<=now)n[2]++});
-    const name=h('span',{className:'node'},handle(f,decks),dir?B(f.closed?'▸':'▾',()=>{f.closed=!f.closed;save(f,1);decks()}):h('i'),h('button',{className:'nm',onclick:()=>open(f)},tico(f,15),h('span',{textContent:nameOf(f)})),(r=>r&&h('small',{className:'badge',title:'Exam: '+r.exam,textContent:'📅 '+daysLeft(r)+'d'}))(examRoot(deckOfItem(f)||f)));name.style.paddingLeft=depth*18+'px';
+    const name=h('span',{className:'node'},handle(f,decks),dir?B(f.closed?'▸':'▾',()=>{f.closed=!f.closed;save(f,1);decks()}):h('i'),h('button',{className:'nm',onclick:()=>open(f)},tico(f,15),h('span',{textContent:nameOf(f)})),(r=>r&&h('small',{className:'badge',title:(r.examName?r.examName+' · ':'Exam: ')+r.exam,textContent:'📅 '+daysLeft(r)+'d'}))(examRoot(deckOfItem(f)||f)));name.style.paddingLeft=depth*18+'px';
     const row=h('div',{className:'deck'},name,n.map((x,i)=>h('span',{textContent:x,className:'n'+i})),h('span',{className:'acts'},I('calendar','Exam date or FSRS',()=>examDialog(f)),I('play','Study',()=>dir?study(f.id):study('',false,f))));if(dir)row.dataset.drop=f.id;rows.push(row);if(dir&&!f.closed)walk(f.id,depth+1)});
   walk('',0);const top=h('span',{className:'top topdrop'});top.dataset.drop='';
   show(h('div',{className:'meta head1'},h('div',{className:'hl'},menuBtn(),h('h1',{textContent:'Decks'})),h('div',{className:'acts'},I('search','Quick switcher (Ctrl+K)',quickSwitch),B('Review all',()=>study(),'go'),moreBtn(()=>[{icon:'chart',label:'Statistics',fn:stats},{icon:'list',label:'Browse cards',fn:()=>browser()},{icon:'calendar',label:'Exams',fn:examList},{icon:'target',label:'Custom study',fn:()=>customStudy('')},
@@ -240,7 +241,8 @@ function study(folder='',all,paper,gate){const out=(...k)=>gate?gate.el.replaceC
         const gone=ns.lapses>(old?.lapses||0)&&leechCheck(x,ns,q,past);if(req&&!gone)q.push(x);next()})};
       extra.append(h('div',{className:'face',hidden:!msg&&!ans},msg||'',richNodes(ans)));
       const r=items.get(c.ref);if(r&&!r.deleted&&!gate){if(c.quote)extra.append(h('details',{},h('summary',{textContent:'Show selected portion'}),h('blockquote',{textContent:c.quote})));
-        extra.append(B('↩ Open source',()=>{if(r.type==='video')return video(r,c.at);if(r.type==='web'){r.last=c.at??r.last;return webreader(r,c)}r.last=c.at||r.last;reader(r,c)}))}
+        const clk=n=>{n=Math.floor(n||0);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')},at=c.at==null?'':r.type==='video'?clk(c.at):r.type==='pdf'?'Page '+c.at:r.type==='web'?Math.round(c.at)+'%':'';
+        extra.append(h('button',{className:'srcchip',title:(nameOf(r)||'Source').replace(/\.(pdf|docx|pptx)$/i,'')+(at?' · '+at:''),ariaLabel:'Open the source',onclick:()=>{if(r.type==='video')return video(r,c.at);if(r.type==='web'){r.last=c.at??r.last;return webreader(r,c)}r.last=c.at||r.last;reader(r,c)}},tico(r,15),at&&h('b',{className:'sw2',textContent:at})))}
       act.replaceChildren(...(all?.preview?[B('Again',()=>{past.push({x,again:true});q.push(x);next()}),B('Next',()=>{past.push({x});next()},'go')]:[rate('Again',1),rate('Hard',2),rate('Good',3),rate('Easy',4)]))};
     if(!c.src||k==='page'){const r=items.get(c.ref);if(r?.type==='video'&&(c.at!=null||k==='page'))extra.append(h('iframe',{className:'momentv',referrerPolicy:'strict-origin-when-cross-origin',allow:'autoplay; encrypted-media; fullscreen; picture-in-picture',allowFullscreen:true,src:'https://www.youtube.com/embed/'+r.yt+'?start='+Math.floor(c.at||0)+'&autoplay=1&playsinline=1&rel=0'}))}
     if(k==='page'&&c.src)extra.append(zoomBox(h('div',{className:'wrap'},h('img',{src:items.get(c.src)?.data}))).view);
@@ -254,7 +256,7 @@ function study(folder='',all,paper,gate){const out=(...k)=>gate?gate.el.replaceC
     const head=h('div',{className:'bar top rvh'},gate?B('Skip',()=>gate.el.remove()):I('arrow-left','Back',()=>goBack(()=>decks())),h('b',{className:'rvt',textContent:title}),h('span',{className:'sp'}),h('small',{textContent:q.length+1+' left'}),wbBtn,edit,
       moreBtn(()=>[past.length>0&&{icon:'undo',label:'Undo last rating',fn:undo},{icon:'pause',label:'Suspend this card',fn:()=>suspendNow(x,q,past,next)},
         {icon:'refresh',label:'Reset this card’s progress',fn:()=>{if(!resetCards([x],'this card'))return;for(let i=past.length;i--;)if(past[i].x.c.s===c.s)past.splice(i,1);q.unshift(x);next()}},{icon:'trash',label:'Delete this card',fn:()=>deleteNow(x,q,past,next)}]));
-    const sheet=h('div',{className:'sheet review'},h('small',{className:'crumb',textContent:[c.ctx||cardDeck(x),rs?'exam in '+daysLeft(rs)+'d':''].filter(Boolean).join(' · ')}),face,c.img&&zoomBox(h('div',{className:'wrap'},h('img',{src:items.get(c.img)?.data}))).view,extra,act,wbOn&&whiteboard());out(head,sheet);swipes(act.parentElement)};next()}
+    const sheet=h('div',{className:'sheet review'},h('div',{className:'crumb'},h('small',{textContent:c.ctx||cardDeck(x)}),rs&&(d=>h('span',{className:'examchip'+(d<=3?' hot':d<=7?' soon':''),title:(rs.examName?rs.examName+' · ':'Exam: ')+rs.exam},ico('calendar',13),h('span',{textContent:(rs.examName||'Exam')+(d<0?' passed':d===0?' today':d===1?' tomorrow':' in '+d+' days')})))(daysLeft(rs))),face,c.img&&zoomBox(h('div',{className:'wrap'},h('img',{src:items.get(c.img)?.data}))).view,extra,act,wbOn&&whiteboard());out(head,sheet);swipes(act.parentElement)};next()}
 async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'Opening…'}));let doc;
   try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     doc=await pdfjsLib.getDocument({data:await(await fetch(items.get(p.src)?.data||Promise.reject(Error('The file has not reached this device yet. Open Settings and tap Sync now on both devices.')))).arrayBuffer(),isEvalSupported:false}).promise}catch(e){return show(tools(p),h('p',{textContent:'Could not open this PDF. '+e.message}))}
@@ -333,7 +335,7 @@ async function restore(files){try{const sets=await Promise.all(files.map(async f
 $('#nl').onclick=()=>library();$('#nd').onclick=decks;$('#na').onclick=()=>study('',true);
 $('#nb').onclick=settingsHome;
 (async()=>{const o=indexedDB.open('leafline',1);o.onupgradeneeded=()=>{o.result.createObjectStore('items',{keyPath:'id'});o.result.createObjectStore('meta')};
-  db=await req(o);(await req(store('items').getAll())).forEach(i=>{items.set(i.id,i);last=Math.max(last,i.rev||0)});migrateClozeKinds();if(applyPrefs(true))return location.reload();if(!await meta('decked')){live('card').forEach(c=>{const r=items.get(c.ref);if(r&&!r.deleted&&(c.folder||'')===(r.folder||''))c.folder=deckFor(r);else if(!c.folder)c.folder=deckFor();else return;save(c,1)});await meta('decked',1)}home();
+  db=await req(o);(await req(store('items').getAll())).forEach(i=>{items.set(i.id,i);last=Math.max(last,i.rev||0)});migrateClozeKinds();if(applyPrefs(true))return location.reload();if(!await meta('decked')){live('card').forEach(c=>{const r=items.get(c.ref);if(r&&!r.deleted&&(c.folder||'')===(r.folder||''))c.folder=deckFor(r);else if(!c.folder)c.folder=deckFor();else return;save(c,1)});await meta('decked',1)}applyWall();home();
   navigator.storage?.persist?.();navigator.serviceWorker?.register('sw.js');
   setInterval(async()=>{const d=await meta('dir');if(d&&await d.queryPermission({mode:'readwrite'})==='granted')backup(false,true)},3e5)})();
 
@@ -469,8 +471,8 @@ async function sync(quiet){if(syncing)return;let ready=token&&Date.now()<tokenEn
     for(const f of todo){fileN++;const msg='Receiving '+fileN+' of '+todo.length;report(0,msg);
       {const data=await download(f.id,part(+f.size||0,msg));
         for(const it of data.items){synced[it.id]=Math.max(synced[it.id]||0,it.rev);let old=items.get(it.id);if(old&&old.rev>=it.rev)continue;
-          clearTimeout(timers[it.id]);const keep=old&&old.type==='folder'&&(old.examAt||0)>(it.examAt||0)?{exam:old.exam,examAt:old.examAt}:null;if(old){Object.keys(old).forEach(k=>delete old[k]);Object.assign(old,it)}else items.set(it.id,old=it);
-          if(keep){if(keep.exam)old.exam=keep.exam;else delete old.exam;old.examAt=keep.examAt;it.rev=old.rev=last=Math.max(Date.now(),last+1)}
+          clearTimeout(timers[it.id]);const keep=old&&old.type==='folder'&&(old.examAt||0)>(it.examAt||0)?{exam:old.exam,examAt:old.examAt,examName:old.examName}:null;if(old){Object.keys(old).forEach(k=>delete old[k]);Object.assign(old,it)}else items.set(it.id,old=it);
+          if(keep){if(keep.exam)old.exam=keep.exam;else delete old.exam;if(keep.examName)old.examName=keep.examName;else delete old.examName;old.examAt=keep.examAt;it.rev=old.rev=last=Math.max(Date.now(),last+1)}
           last=Math.max(last,it.rev);await req(store('items','readwrite').put(old));got++}
         index[f.id]=data.items.map(x=>[x.id,x.rev]);seen.add(f.id);doneB+=+f.size||0}}
     applyPrefs();savePrefs();
@@ -506,7 +508,7 @@ function fullscreen(){const d=document,el=d.documentElement;if(d.fullscreenEleme
   if(el.requestFullscreen)el.requestFullscreen().catch(()=>d.body.classList.toggle('focus'));else d.body.classList.toggle('focus')}
 $('#nf').onclick=fullscreen;$('#xf').onclick=()=>document.body.classList.remove('focus');
 function syncSettings(){if(localStorage.getItem('cid'))loadGoogle().catch(()=>{});const at=+localStorage.getItem('syncedAt'),has=!!localStorage.getItem('cid');
-  return h('section',{className:'scard'},h('div',{className:'arow'},h('div',{},h('b',{className:'stitle',textContent:has?'Google Drive':'Connect Google Drive'}),h('small',{textContent:has?(at?'Last synced '+new Date(at).toLocaleString():'Not synced yet'):'Add your Client ID below to start.'})),h('span',{className:'sdot '+syncSt.s,title:syncSt.msg})),
+  return h('section',{className:'scard'},h('div',{className:'sarow'},h('div',{},h('b',{className:'stitle',textContent:has?'Google Drive':'Connect Google Drive'}),h('small',{textContent:has?(at?'Last synced '+new Date(at).toLocaleString():'Not synced yet'):'Add your Client ID below to start.'})),h('span',{className:'sdot '+syncSt.s,title:syncSt.msg})),
     bar(B('Sync now',()=>sync(),'go'),syncMeter()),
     h('label',{className:'opt'},h('input',{type:'checkbox',className:'sw',checked:!!opt('autosync',0),onchange:e=>localStorage.setItem('autosync',+e.target.checked)}),h('span',{textContent:'Sync on open, on leaving and every minute'})))}
 function syncAdvanced(){const has=!!localStorage.getItem('cid');
@@ -545,14 +547,15 @@ function newQuota(root){const all=examCards(root),R=all.filter(y=>!y.c.s[y.key]?
   return{R,left:Math.max(0,Math.ceil((R+I)/Math.max(1,daysLeft(root)-2))-I),total:all.length}}
 function newLimit(q){const quota=new Map;q.splice(0,q.length,...q.filter(x=>{if(x.c.s[x.key]?.due)return true;const root=rootOfCard(x);if(!root)return true;
   if(!quota.has(root.id))quota.set(root.id,newQuota(root).left);const left=quota.get(root.id);if(left<=0)return false;quota.set(root.id,left-1);return true}))}
-function examDialog(item){const target=item.type==='folder'?item:items.get(deckFor(item)),date=h('input',{type:'date',value:target.exam||'',min:new Date().toISOString().slice(0,10)}),
-  mode=h('select',{},h('option',{value:'fsrs',textContent:'FSRS (default)'}),h('option',{value:'exam',textContent:'Exam date'}));mode.value=target.exam?'exam':'fsrs';
+function examDialog(item,preset,after){const target=item.type==='folder'?item:items.get(deckFor(item)),date=h('input',{type:'date',value:target.exam||preset||'',min:new Date().toISOString().slice(0,10)}),
+  mode=h('select',{},h('option',{value:'fsrs',textContent:'FSRS (default)'}),h('option',{value:'exam',textContent:'Exam date'}));mode.value=target.exam||preset?'exam':'fsrs';
+  const ename=h('input',{placeholder:'e.g. Literature midterm',value:target.examName||'',maxLength:60}),ewrap=h('label',{},'Exam name ',ename),sync_=()=>{ewrap.hidden=date.parentElement.hidden=mode.value!=='exam'};mode.onchange=sync_;
   const info=h('small',{textContent:'Cards are scheduled to be fresh on the exam day, with new cards spread over the days before it. After the date, FSRS takes over again. A subdeck uses its nearest parent’s exam unless it has its own.'});
-  const el=modal(h('h2',{textContent:'Scheduler · '+nameOf(item)}),bar(h('label',{},'Scheduler ',mode),h('label',{},'Exam date ',date)),info,
-    bar(B('Save',()=>{if(mode.value==='exam'){if(!date.value||Date.parse(date.value+'T00:00:00')<=day0())return alert('Choose a date after today.');target.exam=date.value}else delete target.exam;target.examAt=Date.now();save(target,1);el.remove();decks()},'go'),B('Cancel',()=>el.remove())))}
+  const el=modal(h('h2',{textContent:'Scheduler · '+nameOf(item)}),bar(h('label',{},'Scheduler ',mode)),bar(ewrap,h('label',{},'Exam date ',date)),info,
+    bar(B('Save',()=>{if(mode.value==='exam'){if(!date.value||Date.parse(date.value+'T00:00:00')<=day0())return alert('Choose a date after today.');target.exam=date.value;if(ename.value.trim())target.examName=ename.value.trim();else delete target.examName}else{delete target.exam;delete target.examName}target.examAt=Date.now();save(target,1);el.remove();(after||decks)()},'go'),B('Cancel',()=>el.remove())));sync_()}
 function examList(){const roots=live().filter(f=>f.exam&&daysLeft(f)>=1).sort((a,b)=>daysLeft(a)-daysLeft(b));
-  const el=modal(h('h2',{textContent:'📅 Exams'}),roots.length?roots.map(r=>{const q=newQuota(r);return h('div',{className:'item'},h('b',{textContent:nameOf(r)}),
-    h('div',{textContent:r.exam+' · '+daysLeft(r)+' days left'}),h('small',{textContent:q.total+' cards · '+q.R+' not started · '+q.left+' new left today'}),bar(B('Change',()=>{el.remove();examDialog(r)})))}):h('p',{textContent:'No exam dates set. Tap 📅 on a deck, PDF, video or paper.'}),bar(B('Close',()=>el.remove())))}
+  const el=modal(h('h2',{textContent:'📅 Exams'}),roots.length?roots.map(r=>{const q=newQuota(r);return h('div',{className:'item'},h('b',{textContent:r.examName||nameOf(r)}),
+    h('div',{textContent:(r.examName?nameOf(r)+' · ':'')+r.exam+' · '+daysLeft(r)+' days left'}),h('small',{textContent:q.total+' cards · '+q.R+' not started · '+q.left+' new left today'}),bar(B('Change',()=>{el.remove();examDialog(r)})))}):h('p',{textContent:'No exam dates set. Tap 📅 on a deck, PDF, video or paper.'}),bar(B('Close',()=>el.remove())))}
 
 function driveError(status){if(status===401)token=null;return status===401?'Google sign-in expired. Tap Retry to sign in again.':status===403?'Google Drive refused the request (storage full or access denied). If it is full, use Settings > Storage cleanup.':'Google Drive error '+status}
 const friendly=m=>/Failed to fetch|NetworkError|Network error/i.test(m)?'No internet connection, or the upload was interrupted.':m;
@@ -910,19 +913,32 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(document.activeEleme
 
 // ---- themes
 const FONTS={system:'ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif',serif:'Georgia,"Times New Roman",serif',mono:'ui-monospace,Menlo,Consolas,monospace',comfy:'"Trebuchet MS",Verdana,sans-serif'};
-const themeCfg=()=>({mode:'dark',accent:'#2383e2',font:'system',size:15,face:1,radius:9,...PG('theme',{})});
+const themeCfg=()=>({wdim:88,wblur:0,mode:'dark',accent:'#2383e2',font:'system',size:15,face:1,radius:9,...PG('theme',{})});
 const lum=hex=>{const n=parseInt(hex.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255};
 function applyTheme(){const c=themeCfg(),mode=c.mode==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):c.mode,r=document.documentElement;
   r.dataset.theme=mode;r.style.setProperty('--acc',c.accent);r.style.setProperty('--on',lum(c.accent)>.55?'#10101a':'#ffffff');r.style.setProperty('--font',FONTS[c.font]||FONTS.system);
   r.style.setProperty('--fz',c.face);r.style.setProperty('--r',c.radius+'px');r.style.fontSize=c.size/15*16+'px';document.body.style.fontSize=c.size+'px';
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content',{dark:'#191919',light:'#ffffff',amoled:'#000000'}[mode])}
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content',{dark:'#191919',light:'#ffffff',amoled:'#000000'}[mode]);wallVars()}
 matchMedia('(prefers-color-scheme: light)').addEventListener?.('change',()=>themeCfg().mode==='auto'&&applyTheme());
+// ---- wallpaper: a picture from this device, or a free photo that changes every day (kept on this device only)
+const toJpeg=(blob,max=1920)=>new Promise((ok,no)=>{const u=URL.createObjectURL(blob),i=new Image;i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.82))};i.onerror=()=>no(Error('Could not read that picture.'));i.src=u});
+function wallVars(){const c=themeCfg(),w=document.getElementById('wall');if(w){w.style.setProperty('--wb',(c.wblur||0)+'px');w.style.setProperty('--wo',(c.wdim??88)/100)}}
+async function applyWall(fresh){const c=themeCfg(),r=document.documentElement;let el=document.getElementById('wall');
+  if(!c.wall||c.wall==='none'){el?.remove();r.classList.remove('wall');return}
+  let rec=null;try{rec=await meta('wall')}catch{}const today=ymd(new Date);
+  if(c.wall==='daily'&&(fresh||!rec||rec.kind!=='daily'||rec.date!==today)&&navigator.onLine!==false){
+    try{const res=await fetch('https://picsum.photos/seed/'+(fresh?today+'-'+Date.now():today)+'/1600/1000',{cache:'no-store'});if(res.ok){rec={kind:'daily',date:today,data:await toJpeg(await res.blob())};await meta('wall',rec)}}catch{}}
+  if(!rec?.data||rec.kind!==(c.wall==='mine'?'mine':'daily')){el?.remove();r.classList.remove('wall');return}
+  if(!el){el=h('div',{id:'wall'});document.body.prepend(el)}el.style.backgroundImage='url("'+rec.data+'")';wallVars();r.classList.add('wall')}
 function themeSettings(){const box=h('div',{className:'themebox'}),set=(o,redraw=true)=>{PS('theme',{...themeCfg(),...o});applyTheme();if(redraw)draw()};
   const seg=(key,opts)=>h('div',{className:'seg'},opts.map(([v,t])=>B(t,()=>set({[key]:v}),themeCfg()[key]===v?'on':'')));
   const slider=(label,key,min,max,step,fmt)=>{const c=themeCfg(),out=h('small',{textContent:fmt(c[key])});return h('label',{className:'slide'},h('span',{textContent:label}),h('input',{type:'range',min,max,step,value:c[key],oninput:e=>{out.textContent=fmt(+e.target.value);set({[key]:+e.target.value},false)}}),out)};
   const draw=()=>{const c=themeCfg();box.replaceChildren(h('h3',{textContent:'Theme'}),seg('mode',[['dark','Dark'],['light','Light'],['amoled','AMOLED'],['auto','Auto']]),
     h('h3',{textContent:'Accent'}),h('div',{className:'seg'},['#2383e2','#9065b0','#0f7b6c','#4cc38a','#cb912f','#d9730d','#e03e3e','#ad1a72'].map(a=>{const b=h('button',{className:'sw'+(c.accent===a?' on':''),title:a,ariaLabel:a,onclick:()=>set({accent:a})});b.style.background=a;return b})),
-    h('h3',{textContent:'Text size'}),slider('Size','size',13,20,1,v=>v+' px'),h('button',{className:'linkb',textContent:'Reset to default',onclick:()=>{localStorage.removeItem('theme');applyTheme();draw()}}))};
+    h('h3',{textContent:'Wallpaper'}),h('div',{className:'seg'},[['none','None'],['daily','Daily photo'],['mine','My picture']].map(([v,t])=>B(t,()=>{if(v==='mine'){return pick('image/*',async x=>{try{const data=await toJpeg(x);await meta('wall',{kind:'mine',data});set({wall:'mine'},false);await applyWall();draw()}catch(e){alert(e.message)}})}set({wall:v},false);applyWall().then(draw)},(c.wall||'none')===v?'on':''))),
+    c.wall==='daily'?h('div',{className:'seg'},B('New photo',()=>applyWall(true)),h('small',{textContent:'Changes every day. Needs internet once a day; offline it keeps the last photo.'})):c.wall==='mine'?h('div',{className:'seg'},B('Choose another picture',()=>pick('image/*',async x=>{try{await meta('wall',{kind:'mine',data:await toJpeg(x)});await applyWall()}catch(e){alert(e.message)}})),h('small',{textContent:'Stays on this device only.'})):null,
+    ...(c.wall&&c.wall!=='none'?[slider('Overlay','wdim',50,98,1,v=>v+'%'),slider('Blur','wblur',0,20,1,v=>v+' px')]:[]),
+    h('h3',{textContent:'Text size'}),slider('Size','size',13,20,1,v=>v+' px'),h('button',{className:'linkb',textContent:'Reset to default',onclick:()=>{localStorage.removeItem('theme');applyTheme();applyWall();draw()}}))};
   draw();return[box]}
 
 // ---- Google Drive usage
@@ -935,7 +951,7 @@ function driveMeter(){const out=h('div'),ready=()=>token&&Date.now()<tokenEnds;
     out.replaceChildren(h('div',{className:'drv'},ring,h('div',{},h('b',{textContent:'Kintsu uses '+mb(mine)}),h('small',{textContent:files.length+' files'+(limit&&mine?' · '+(mine/limit*100<.1?'<0.1':(mine/limit*100).toFixed(1))+'% of your Drive':'')}),h('small',{textContent:limit?'Google account: '+gb(used)+' of '+gb(limit)+' used':used?'Google account: '+gb(used)+' used':''}))),
       h('small',{textContent:'Old copies of deleted files still take space. Use “Free Drive space” below to remove them.'}))}catch(e){out.replaceChildren(h('small',{textContent:friendly(e.message)}))}};
   out.replaceChildren(h('small',{textContent:ready()?'Checking…':'Tap Refresh to check your Google Drive space.'}));if(ready())refresh();
-  return h('section',{className:'scard'},h('div',{className:'arow'},h('b',{className:'stitle',textContent:'Drive usage'}),I('refresh','Refresh',refresh)),out)}
+  return h('section',{className:'scard'},h('div',{className:'sarow'},h('b',{className:'stitle',textContent:'Drive usage'}),I('refresh','Refresh',refresh)),out)}
 
 // ---- Settings, Obsidian style: a list of sections, each opening its own page
 const backupSettings=()=>[bar(B('Back up changes',()=>backup(),'go'),B('Full backup',()=>backup(true)),
@@ -1237,7 +1253,7 @@ async function whatsNew(){let txt;try{const r=await fetch('CHANGES.md?x='+Date.n
 function aboutSettings(){const status=h('div',{className:'ustat'}),stat=(n,l)=>h('div',{className:'astat'},h('b',{textContent:n}),h('small',{textContent:l})),
   store=h('div',{className:'astore'},h('small',{textContent:'Storage on this device'})),
   cnt=[live('card').length,live('page').length,live().filter(i=>['pdf','web','video'].includes(i.type)).length];
-  navigator.storage?.estimate?.().then(e=>{const q=e.quota||0,u=e.usage||0;store.replaceChildren(h('div',{className:'arow'},h('small',{textContent:'Storage on this device'}),h('small',{textContent:mb(u)+(q?' · '+Math.max(0.1,u/q*100).toFixed(1)+'%':'')})),q?h('progress',{max:q,value:u}):null)}).catch(()=>store.replaceChildren());
+  navigator.storage?.estimate?.().then(e=>{const q=e.quota||0,u=e.usage||0;store.replaceChildren(h('div',{className:'sarow'},h('small',{textContent:'Storage on this device'}),h('small',{textContent:mb(u)+(q?' · '+Math.max(0.1,u/q*100).toFixed(1)+'%':'')})),q?h('progress',{max:q,value:u}):null)}).catch(()=>store.replaceChildren());
   const check=async()=>{status.replaceChildren(h('small',{textContent:'Checking…'}));try{const v=await remoteVersion();status.replaceChildren(v>APP_VERSION?h('div',{className:'upnew'},h('b',{textContent:'Update available: v'+v}),B('Update now',updateApp,'go')):h('div',{className:'upok'},ico('check',16),h('span',{textContent:'You have the newest version'})))}catch(e){status.replaceChildren(h('small',{textContent:(navigator.onLine===false?'You are offline. ':'')+(e.message||'')}))}};
   const offline=!!navigator.serviceWorker?.controller;
   return[h('section',{className:'scard hero'},h('img',{src:'icon-192.png',alt:'',className:'aicon'}),h('div',{},h('h2',{textContent:'Kintsu'}),h('span',{className:'vpill',textContent:'Version '+APP_VERSION}),h('span',{className:'vpill '+(offline?'ok':''),textContent:offline?'Works offline':'Offline after first load'}))),
@@ -1453,12 +1469,23 @@ function focusTimer(t){keepAwake(true);const total=(t.dur||25)*60;let left=total
     clock_=()=>left>0?String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0'):'Time is up',
     show_=()=>{disp.textContent=pt.textContent=clock_()},
     log=()=>{const mins=Math.round((total-left)/60);if(mins>0){t.focus=(t.focus||0)+mins;save(t,1)}left=total};
-  const pb=B('Pause',()=>toggle()),pp=h('button',{className:'fpp',ariaLabel:'Pause or resume',textContent:'⏸',onclick:e=>{e.stopPropagation();toggle()}}),
-    toggle=()=>{run=!run;pb.textContent=run?'Pause':'Resume';pp.textContent=run?'⏸':'▶'};
-  const pill=h('div',{className:'fpill',title:'Tap to open the timer',onclick:()=>expand()},pt,h('small',{textContent:t.text}),pp,h('button',{ariaLabel:'Stop',textContent:'✕',onclick:e=>{e.stopPropagation();clearInterval(tm);log();pill.remove()}}));
+  const ib=(icon,label,fn,cls)=>{const b=B('',fn,cls),sp=h('span',{textContent:label});b.append(ico(icon,16),sp);b.sp=sp;b.ic=()=>b.firstChild;return b};
+  const pb=ib('pause','Pause',()=>toggle()),pp=h('button',{className:'fpp',ariaLabel:'Pause or resume',onclick:e=>{e.stopPropagation();toggle()}},ico('pause',16)),
+    toggle=()=>{run=!run;pb.sp.textContent=run?'Pause':'Resume';pb.firstChild.replaceWith(ico(run?'pause':'play',16));pp.replaceChildren(ico(run?'pause':'play',16))};
+  const pill=h('div',{className:'fpill',title:'Tap to open the timer',onclick:()=>expand()},pt,h('small',{textContent:t.text}),pp,h('button',{ariaLabel:'Stop',onclick:e=>{e.stopPropagation();clearInterval(tm);log();pill.remove()}},ico('x',16)));
   show_();const tm=setInterval(()=>{if(!run||left<=0)return;left--;show_();if(left===0){navigator.vibrate?.([300,150,300]);disp.classList.add('end');pill.classList.add('end')}},1000);
   const minimize=()=>{mini=true;m.close();document.body.append(pill)},expand=()=>{mini=false;pill.remove();document.body.append(m);m.showModal()};
-  const m=modal(h('small',{textContent:'Focus'}),h('h2',{textContent:t.text}),t.first&&h('small',{textContent:'First step: '+t.first}),disp,bar(pb,B('Finish task',()=>{log();t.done=true;t.at=Date.now();save(t,1);m.close()},'go'),B('Minimize',minimize),B('Stop',()=>m.close())));
+  const fill=h('i'),plab=h('small'),subsBox=h('div',{className:'fsubs'}),
+    pct=()=>{const tp=taskProg(t),sb=t.subs||[];return tp!=null?tp:sb.length?sb.filter(x=>x.done).length/sb.length:t.done?1:0},
+    upd=()=>{const p=Math.round(pct()*100),sb=t.subs||[];fill.style.width=p+'%';plab.textContent=p+'% complete'+(sb.length?' · '+sb.filter(x=>x.done).length+'/'+sb.length+' subtasks':'')},
+    drawSubs=()=>{subsBox.replaceChildren(...(t.subs||[]).map(x=>h('label',{className:'opt'+(x.done?' done':'')},h('input',{type:'checkbox',checked:!!x.done,onchange:e=>{x.done=e.target.checked;save(t,1);drawSubs();upd()}}),h('span',{textContent:x.t}))))};
+  const finish=()=>{log();t.done=true;t.at=Date.now();save(t,1);m.close()};
+  const tick=h('button',{className:'ftick',title:'Mark task complete',ariaLabel:'Mark task complete',onclick:finish},ico('check',22));
+  const notes=h('textarea',{rows:3,placeholder:'Notes',value:t.notes||'',oninput:e=>{t.notes=e.target.value;save(t,1)}});
+  upd();drawSubs();
+  const m=modal(h('div',{className:'fhead'},h('div',{},h('small',{textContent:'Focus'}),h('h2',{textContent:t.text}),t.first&&h('small',{textContent:'First step: '+t.first})),tick),disp,
+    h('div',{className:'pbar fprog'},fill),plab,bar(pb,ib('minimize','Minimize',minimize),ib('stop','Stop',()=>m.close())),
+    (t.subs||[]).length?h('div',{className:'fsec'},h('b',{textContent:'Subtasks'}),subsBox):null,h('div',{className:'fsec'},h('b',{textContent:'Notes'}),notes));
   m.addEventListener('cancel',e=>{e.preventDefault();minimize()});
   m.addEventListener('close',()=>{if(mini)return;clearInterval(tm);log();pill.remove()});return m}
 // ---------- task resources: files, pages and videos attached to a task, with progress
@@ -1498,22 +1525,35 @@ function todoSheet(t,after){const fire=()=>{save(t,1);after?.()},row=(l,el)=>h('
     h('h3',{className:'sec',textContent:'Notes'}),h('textarea',{rows:4,placeholder:'Add a note',value:t.notes||'',oninput:e=>{t.notes=e.target.value;fire()}}),
     bar(done,B('Start focus',()=>{m.close();focusTimer(t)}),B('Delete',()=>{if(confirm('Delete this task?')){t.deleted=true;fire();m.close()}}),B('Close',()=>m.close()))));
   m.classList.add('tmodal');m.addEventListener('close',()=>after?.());drawSubs();drawRes();return m}
+const calSt={};
 function todoPage(){let f=PG('tfilter','today');const input=h('input',{className:'pill',placeholder:'Add a task…',enterKeyHint:'done'}),list=h('div',{className:'tasks'}),tabs=h('div',{className:'tabs2'}),head=h('div',{className:'thead'});
   const T=()=>ymd(new Date),mine=()=>live('todo'),paper=()=>live('page').flatMap(p=>p.blocks.filter(b=>/^\s*(?:[-*+]\s+)?\[( |x)\]/.test(b.t)).map(b=>({p,b})));
-  const addIt=()=>{const t=input.value.trim();if(!t)return;add({type:'todo',text:t,done:false,due:f==='today'?T():'',made:Date.now()});input.value='';fill()};
+  const addIt=()=>{const t=input.value.trim();if(!t)return;add({type:'todo',text:t,done:false,due:f==='today'?T():f==='cal'?(calSt.sel||T()):'',made:Date.now()});input.value='';fill()};
   input.onkeydown=e=>{if(e.key==='Enter')addIt()};
   const byTime=(a,b)=>(a.time||'99').localeCompare(b.time||'99')||(b.prio||0)-(a.prio||0)||a.made-b.made;
   const row=(t,late)=>{const mins=t.dur?t.dur+' min':'',proj=t.project&&h('span',{className:'tp'},h('i',{className:'pdot'}),t.project),sub=(t.subs||[]).length&&(t.subs.filter(s=>s.done).length+'/'+t.subs.length);
-    const meta=h('small',{className:'tmeta'},...[late&&t.due&&h('span',{className:'late',textContent:'Since '+dshort(t.due)}),f!=='today'&&!late&&t.due&&h('span',{textContent:dshort(t.due)}),mins&&h('span',{textContent:mins}),sub&&h('span',{textContent:'☑ '+sub}),taskProg(t)!=null&&h('span',{textContent:'📎 '+t.res.length+' · '+Math.round(taskProg(t)*100)+'%'}),(t.prio>0)&&h('span',{className:'pr'+t.prio,textContent:PRIO[t.prio]}),proj].filter(Boolean).flatMap((x,i)=>i?[' · ',x]:[x]));
+    const meta=h('small',{className:'tmeta'},...[late&&t.due&&h('span',{className:'late',textContent:'Since '+dshort(t.due)}),f!=='today'&&f!=='cal'&&!late&&t.due&&h('span',{textContent:dshort(t.due)}),mins&&h('span',{textContent:mins}),sub&&h('span',{textContent:'☑ '+sub}),taskProg(t)!=null&&h('span',{textContent:'📎 '+t.res.length+' · '+Math.round(taskProg(t)*100)+'%'}),(t.prio>0)&&h('span',{className:'pr'+t.prio,textContent:PRIO[t.prio]}),proj].filter(Boolean).flatMap((x,i)=>i?[' · ',x]:[x]));
     if(proj)proj.firstChild.style.background='hsl('+hue(t.project)+' 65% 55%)';
     return h('div',{className:'trow tcard'+(t.done?' done':'')+(late?' over':'')},h('input',{type:'checkbox',className:'tcheck',checked:!!t.done,onchange:e=>{t.done=e.target.checked;t.at=Date.now();save(t,1);fill()}}),
       h('button',{className:'ttext',onclick:()=>todoSheet(t,fill)},h('span',{textContent:t.text}),meta),t.time&&h('span',{className:'ttime',textContent:t.time}))};
+  const calView=row=>{const today=T(),now=new Date();calSt.m??=new Date(now.getFullYear(),now.getMonth(),1);calSt.sel??=today;const M=calSt.m,y=M.getFullYear(),mo=M.getMonth(),lead=(new Date(y,mo,1).getDay()+6)%7,days=new Date(y,mo+1,0).getDate(),key=d=>y+'-'+String(mo+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const due={},ex={};mine().filter(t=>!t.done&&t.due).forEach(t=>(due[t.due]||=[]).push(t));live('folder').filter(x=>x.exam).forEach(x=>(ex[x.exam]||=[]).push(x));
+    const go=d=>{calSt.m=new Date(y,mo+d,1);fill()},cells=[...Array(lead)].map(()=>h('i'));
+    for(let d=1;d<=days;d++){const k=key(d),n=(due[k]||[]).length;cells.push(h('button',{className:'cd'+(k===today?' today':'')+(k===calSt.sel?' sel':''),onclick:()=>{calSt.sel=k;fill()}},h('span',{textContent:d}),h('span',{className:'dots'},ex[k]&&h('u',{className:'ex'}),...[...Array(Math.min(n,3))].map(()=>h('u')))))}
+    const sel=calSt.sel,sd=new Date(sel+'T00:00:00'),dayTasks=mine().filter(t=>t.due===sel&&(!t.done||(t.at&&ymd(new Date(t.at))===sel))),dayEx=ex[sel]||[];
+    return[h('div',{className:'calhead'},I('arrow-left','Previous month',()=>go(-1)),h('b',{textContent:M.toLocaleDateString(undefined,{month:'long',year:'numeric'})}),I('arrow-right','Next month',()=>go(1)),B('Today',()=>{calSt.m=new Date(now.getFullYear(),now.getMonth(),1);calSt.sel=today;fill()})),
+      h('div',{className:'cal'},...['M','T','W','T','F','S','S'].map(x=>h('small',{className:'cw',textContent:x})),...cells),
+      h('div',{className:'tsec'},h('b',{textContent:sd.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'}).toUpperCase()}),B('Set exam',()=>{const fs=live('folder').sort((a,b)=>nameOf(a).localeCompare(nameOf(b)));if(!fs.length)return alert('Make a deck (folder) first, then set its exam date.');menuDialog('Exam on '+dshort(sel),fs.map(x=>({icon:'folder',label:nameOf(x)+(x.exam?' · '+dshort(x.exam):''),fn:()=>examDialog(x,sel,()=>todoPage())})))})),
+      ...dayEx.map(x=>h('div',{className:'trow tcard exrow'},ico('calendar',18),h('button',{className:'ttext',onclick:()=>examDialog(x,null,()=>todoPage())},h('span',{textContent:x.examName||nameOf(x)+' exam'}),h('small',{className:'tmeta',textContent:x.examName?nameOf(x):'Exam'})))),
+      ...dayTasks.sort(byTime).map(t=>row(t)),
+      !dayTasks.length&&!dayEx.length?h('small',{className:'navl',textContent:'Nothing on this day. Type a task above to add it here.'}):null].filter(Boolean)};
   function fill(){mine().forEach(t=>{if(!t.done&&taskProg(t)>=.98){t.done=true;t.at=Date.now();save(t,1)}});const today=T(),all=mine(),open=all.filter(t=>!t.done),over=open.filter(t=>t.due&&t.due<today),todays=open.filter(t=>t.due===today),inbox=open.filter(t=>!t.due),up=open.filter(t=>t.due>today);
     const doneToday=all.filter(t=>t.done&&t.at&&ymd(new Date(t.at))===today),scope=over.length+todays.length+doneToday.length,left=[...over,...todays].reduce((a,t)=>a+(t.dur||0),0);
     head.hidden=!scope;if(scope)head.replaceChildren(h('small',{},'Done '+doneToday.length+' of '+scope,left?' · '+(left>=60?Math.floor(left/60)+' h '+(left%60?left%60+' min':''):left+' min')+' left':'',over.length?[' · ',h('span',{className:'late',textContent:'● '+over.length+' overdue'})]:''),h('div',{className:'pbar'},h('i',{style:'width:'+Math.round(doneToday.length/Math.max(scope,1)*100)+'%'})));
-    tabs.replaceChildren(...[['inbox','Inbox',inbox.length],['today','Today',over.length+todays.length],['up','Upcoming',up.length],['all','All',all.length]].map(([k,l,n])=>h('button',{className:f===k?'on':'',onclick:()=>{f=k;PS('tfilter',k);fill()}},l,h('sup',{textContent:n?' '+n:''}))));
+    tabs.replaceChildren(...[['inbox','Inbox',inbox.length],['today','Today',over.length+todays.length],['up','Upcoming',up.length],['all','All',all.length],['cal','Calendar',0]].map(([k,l,n])=>h('button',{className:f===k?'on':'',onclick:()=>{f=k;PS('tfilter',k);fill()}},l,h('sup',{textContent:n?' '+n:''}))));
     const out=[];
-    if(f==='today'){if(over.length)out.push(h('div',{className:'tsec'},h('b',{textContent:'OVERDUE '+over.length}),B('Move to today',()=>{over.forEach(t=>{t.due=today;save(t,1)});fill()})),...over.sort((a,b)=>a.due.localeCompare(b.due)||byTime(a,b)).map(t=>row(t,1)));
+    if(f==='cal')out.push(...calView(row));
+    else if(f==='today'){if(over.length)out.push(h('div',{className:'tsec'},h('b',{textContent:'OVERDUE '+over.length}),B('Move to today',()=>{over.forEach(t=>{t.due=today;save(t,1)});fill()})),...over.sort((a,b)=>a.due.localeCompare(b.due)||byTime(a,b)).map(t=>row(t,1)));
       out.push(h('div',{className:'tsec'},h('b',{textContent:'TODAY '+(todays.length+doneToday.filter(t=>t.due===today||!t.due).length)})),...todays.sort(byTime).map(t=>row(t)),...doneToday.map(t=>row(t)))}
     else if(f==='inbox')out.push(...inbox.sort(byTime).map(t=>row(t)));
     else if(f==='up')out.push(...up.sort((a,b)=>a.due.localeCompare(b.due)||byTime(a,b)).map(t=>row(t)));
@@ -1574,19 +1614,31 @@ function bookRow(i,refresh){const isV=i.type==='video',bytes=(items.get(i.src)?.
   decks=wrap(decks,'decks');browser=wrap(browser,'browse');stats=wrap(stats,'stats')}
 
 // ---- v49: Home, sync dot
-function home(){let rowEl;const slide=d=>rowEl?.scrollBy({left:d*rowEl.clientWidth*.8,behavior:'smooth'}),now=Date.now(),td=ymd(new Date),hr=new Date().getHours(),greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening',
+function streakInfo(){const by=new Map(live('stat').map(x=>[x.day,x.n])),day=o=>ymd(new Date(Date.now()+o*864e5));let cur=0,i=by.get(day(0))>0?0:1;while(by.get(day(-i))>0){cur++;i++}
+  const days=[...by.entries()].filter(([,n])=>n>0).map(([d])=>d).sort();let best=0,run=0,prev=null;for(const d of days){run=prev&&Math.round((Date.parse(d)-Date.parse(prev))/864e5)===1?run+1:1;best=Math.max(best,run);prev=d}
+  return{cur,best:Math.max(best,cur),by,day}}
+const tmk=n=>{n=Math.floor(n||0);const m=Math.floor(n/60),sec=String(n%60).padStart(2,'0');return m>=60?Math.floor(m/60)+':'+String(m%60).padStart(2,'0')+':'+sec:m+':'+sec};
+function home(){let rowEl;const edge=d=>{const e=h('div',{className:'hedge '+(d<0?'l':'r')});let raf=0;const go=()=>{if(!rowEl)return;rowEl.scrollLeft+=d*7;raf=requestAnimationFrame(go)};
+    e.hidden=true;(edge.all||=[]).push([d,e]);e.onmouseenter=()=>{rowEl.style.scrollBehavior='auto';rowEl.style.scrollSnapType='none';cancelAnimationFrame(raf);raf=requestAnimationFrame(go)};e.onmouseleave=()=>{cancelAnimationFrame(raf);rowEl.style.scrollBehavior='';rowEl.style.scrollSnapType=''};return e};const slide=d=>rowEl?.scrollBy({left:d*rowEl.clientWidth*.8,behavior:'smooth'}),now=Date.now(),td=ymd(new Date),hr=new Date().getHours(),greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening',
     due=cardsIn('').filter(({c,key})=>{const v=c.s[key];return !(v?.due>now)||(v.ivl===0&&v.due<=now+LEARN_AHEAD)}).length,
     todo=live('todo').filter(t=>!t.done&&t.due&&t.due<=td),recent=PG('recent',[]).map(id=>items.get(id)).filter(i=>i&&!i.deleted&&i.type!=='folder'&&look[i.type]);
   const where=i=>i.type==='pdf'&&i.pages?'Page '+(i.last||1)+' of '+i.pages:progOf(i)>0?Math.round(progOf(i)*100)+'% done':look[i.type][2];
-  const rc=i=>h('button',{className:'rcard',onclick:()=>open(i)},thumbEl(i),h('div',{className:'rcb'},h('div',{className:'rct'},tico(i,15),h('b',{textContent:(nameOf(i)||'Untitled').replace(/\.(pdf|docx|pptx)$/i,'').slice(0,60)})),h('small',{textContent:where(i)})),progOf(i)>0&&h('div',{className:'pbar'},h('i',{style:'width:'+Math.round(progOf(i)*100)+'%'})));
+  const cont=recent.find(i=>['pdf','video','web'].includes(i.type)),rest=recent.filter(i=>i!==cont),
+    spot=i=>i.type==='video'?(i.last?tmk(i.last)+(i.dur?' of '+tmk(i.dur):''):'Not started'):i.type==='pdf'?(i.pages?'Page '+Math.max(1,i.last||1)+' of '+i.pages:'Page '+Math.max(1,i.last||1)):Math.round(i.last||0)+'% read',
+    contCard=cont&&h('section',{className:'hsecw'},h('div',{className:'contcard'},thumbEl(cont,'contth'),h('div',{className:'contb'},h('small',{textContent:'Continue where you left off'}),h('b',{textContent:(nameOf(cont)||'Untitled').replace(/\.(pdf|docx|pptx)$/i,'').slice(0,80)}),h('small',{textContent:look[cont.type][2]+' · '+spot(cont)}),progOf(cont)>0&&h('div',{className:'pbar'},h('i',{style:'width:'+Math.round(progOf(cont)*100)+'%'}))),B('Continue',()=>open(cont),'go')));
+  const sk=streakInfo(),weeks=17,cellsH=[];
+  {const wd=(new Date().getDay()+6)%7,first=-(weeks-1)*7-wd;for(let k=0;k<weeks*7;k++){const o=first+k;if(o>0){cellsH.push(h('i',{className:'hm0 off'}));continue}const d=sk.day(o),n=sk.by.get(d)||0,lv=n>=50?4:n>=25?3:n>=10?2:n>0?1:0;cellsH.push(h('i',{className:'hm'+lv+(o===0?' now':''),title:dshort(d)+': '+n+(n===1?' review':' reviews')}))}}
+  const act=h('section',{className:'hsecw'},h('b',{className:'hsec'},ico('chart',14),h('span',{textContent:'Activity'})),h('div',{className:'hact'},h('div',{className:'hstreak'},h('b',{textContent:sk.cur}),h('small',{textContent:sk.cur===1?'day streak':'day streak'}),h('small',{className:'hbest',textContent:'Best '+sk.best+(sk.by.get(td)?' · '+sk.by.get(td)+' today':'')})),h('div',{className:'heat'},...cellsH)));
+  const rc=(i,n)=>h('button',{className:'rcard',style:'--i:'+n,onclick:()=>open(i)},thumbEl(i),h('div',{className:'rcb'},h('div',{className:'rct'},tico(i,15),h('b',{textContent:(nameOf(i)||'Untitled').replace(/\.(pdf|docx|pptx)$/i,'').slice(0,60)})),h('small',{textContent:where(i)})),progOf(i)>0&&h('div',{className:'pbar'},h('i',{style:'width:'+Math.round(progOf(i)*100)+'%'})));
   const card=(cls,ic,big,sub,btn,fn)=>h('div',{className:'hcard '+cls},h('div',{className:'hic'},ico(ic,22)),h('b',{className:'hbig',textContent:big}),h('small',{textContent:sub}),btn&&B(btn,fn,'go'));
   show(h('div',{className:'sheet home'},h('div',{className:'meta head1'},h('div',{className:'hl'},menuBtn()),h('div',{className:'acts'},I('search','Search',quickSwitch))),
-    h('h1',{className:'hgreet',textContent:greet}),
-    h('section',{className:'hsecw'},h('b',{className:'hsec'},ico('clock',14),h('span',{textContent:'Recently visited'}),h('span',{className:'hnav'},I('arrow-left','Slide left',()=>slide(-1)),I('arrow-right','Slide right',()=>slide(1)))),recent.length?(rowEl=h('div',{className:'hrow'},...recent.slice(0,8).map(rc))):h('div',{className:'hcard'},h('small',{textContent:'Open a PDF, page or video from your Library and it will show up here.'}),B('Open Library',()=>library(),'go'))),
+    h('h1',{className:'hgreet',textContent:greet}),contCard,
+    rest.length?h('section',{className:'hsecw'},h('b',{className:'hsec'},ico('clock',14),h('span',{textContent:'Recently visited'}),h('span',{className:'hnav'},I('arrow-left','Slide left',()=>slide(-1)),I('arrow-right','Slide right',()=>slide(1)))),h('div',{className:'hwrap'},(rowEl=h('div',{className:'hrow'},...rest.slice(0,8).map(rc))),edge(-1),edge(1))):recent.length?null:h('section',{className:'hsecw'},h('div',{className:'hcard'},h('small',{textContent:'Open a PDF, page or video from your Library and it will show up here.'}),B('Open Library',()=>library(),'go'))),
     h('section',{className:'hsecw'},h('b',{className:'hsec'},ico('check',14),h('span',{textContent:'Today'})),h('div',{className:'hgrid'},
       card('rev','refresh',due?due+' to review':'All caught up',due?'Cards due or new':'Nothing due right now',due?'Start':null,()=>study('',true)),
-      card('tsk','check',todo.length?todo.length+(todo.length>1?' tasks':' task')+' today':'No tasks today',todo.slice(0,3).map(t=>t.text).join(' · ')||'Nothing planned',null)))));
-  const t=document.querySelector('.hcard.tsk');if(t){t.classList.add('tap');t.onclick=()=>todoPage()}}
+      card('tsk','check',todo.length?todo.length+(todo.length>1?' tasks':' task')+' today':'No tasks today',todo.slice(0,3).map(t=>t.text).join(' · ')||'Nothing planned',null))),act));
+  const t=document.querySelector('.hcard.tsk');if(t){t.classList.add('tap');t.onclick=()=>todoPage()}
+  if(rowEl){const ed=edge.all.splice(0).slice(-2),upd=()=>{for(const[d,e]of ed)e.hidden=d<0?rowEl.scrollLeft<4:rowEl.scrollLeft+rowEl.clientWidth>=rowEl.scrollWidth-4};rowEl.addEventListener('scroll',upd,{passive:true});requestAnimationFrame(()=>requestAnimationFrame(upd));setTimeout(upd,700)}}
 {const _sync=sync;sync=async function(q){if(syncing)return;const t0=localStorage.getItem('syncedAt');if(localStorage.getItem('cid')&&!(q&&syncSt.s==='warn'))setDot('busy','Syncing…');
   try{await _sync.call(this,q)}finally{const bad=[...tasks].find(x=>x.bad);
     if(asked&&syncSt.s==='warn')return;
