@@ -1,9 +1,19 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v79` → `kintsu-v80`) and name the zip with the same number.
+(e.g. `kintsu-v82` → `kintsu-v83`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v82 — Pop-up no longer touches the full screen buttons
+- In reader full screen, the Notes/Cards panel and the Add card form now start below the floating buttons, so they no longer overlap them.
+
+## v81 — Tap on a Word/web page closes the pop-up
+- Tapping the page text of a Word, PowerPoint or web document now closes the Notes/Cards pop-up too. Before, taps inside the document were not seen by the pop-up, so only taps on the margins worked.
+
+## v80 — Selecting text no longer freezes big documents
+- Selecting text in Word, PowerPoint and web pages no longer rescans the whole document on every finger movement. The text context for Copy, Highlight and Card is worked out once, when you press the button.
+- Selection checks in PDFs and web pages are also grouped, so dragging the selection handles stays smooth on long documents.
 
 ## v79 — Tap anywhere to close pop-ups
 - Tapping the video, PDF, Word, PowerPoint or web page closes the Add card pop-up and the Notes/Cards panel. In video full screen a tap on the video itself now closes the panel too.

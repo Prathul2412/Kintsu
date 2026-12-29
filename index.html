@@ -381,9 +381,9 @@ body.vtheater .vpane.shut{visibility:hidden;pointer-events:none;animation:none}b
 .syncbtn:hover{background:var(--card)}.syncbtn.spin svg{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 body.rfs #xf{display:none}
-body.rfs dialog.big.quick{position:fixed;inset:60px 12px auto auto;margin:0;width:min(400px,calc(100vw - 24px));height:auto;max-height:calc(100dvh - 76px);border-radius:16px;background:var(--card);box-shadow:0 14px 44px #000b}
+body.rfs dialog.big.quick{position:fixed;inset:calc(76px + env(safe-area-inset-top)) 12px auto auto;margin:0;width:min(400px,calc(100vw - 24px));height:auto;max-height:calc(100dvh - 96px - env(safe-area-inset-top));border-radius:16px;background:var(--card);box-shadow:0 14px 44px #000b}
 body.rfs dialog.quick::backdrop{background:transparent}
-body.rfs .rpanel{inset:60px 12px auto auto;width:min(400px,calc(100vw - 24px));height:min(560px,calc(100dvh - 76px));border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 44px #000b;overflow:hidden;animation:dpop .18s cubic-bezier(.2,.8,.2,1) both}
+body.rfs .rpanel{inset:calc(76px + env(safe-area-inset-top)) 12px auto auto;width:min(400px,calc(100vw - 24px));height:min(560px,calc(100dvh - 96px - env(safe-area-inset-top)));border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 44px #000b;overflow:hidden;animation:dpop .18s cubic-bezier(.2,.8,.2,1) both}
 .rpanel.pop{inset:60px 12px auto auto;width:min(400px,calc(100vw - 24px));height:min(560px,calc(100dvh - 76px));border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 44px #000b;overflow:hidden;animation:dpop .18s cubic-bezier(.2,.8,.2,1) both}
 body:not(.rfs) dialog.big.quick{}
 .reader,.reader .top{touch-action:pan-x pan-y}

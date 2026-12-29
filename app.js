@@ -1,4 +1,4 @@
-const APP_VERSION=79;
+const APP_VERSION=82;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -309,12 +309,12 @@ async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'O
   const readPanel=async(tab='notes',o={})=>{const body=h('div',{className:'rpbody'}),close=()=>panel.replaceChildren(),go=n=>{close();jump(n)};
     const tabs=h('div',{className:'rptabs'},...[['marks','BOOKMARKS'],['notes','ANNOTATIONS'],['cards','CARDS']].map(([k,l])=>h('button',{className:tab===k?'on':'',onclick:()=>readPanel(k,{pop:o.pop}),textContent:l})),I('x','Close',close));
     panel.replaceChildren(h('div',{className:'rpanel'+(o.pop?' pop':'')},tabs,body));
-    if(o.pop||document.body.classList.contains('rfs')){let t0=null;const stop=()=>{document.removeEventListener('pointerdown',dn,true);document.removeEventListener('pointerup',up,true)},
+    if(o.pop||document.body.classList.contains('rfs')){let t0=null;const ds=[document];try{if(doc&&doc!==document&&doc.addEventListener&&doc.body)ds.push(doc)}catch{}const stop=()=>ds.forEach(d=>{d.removeEventListener('pointerdown',dn,true);d.removeEventListener('pointerup',up,true)}),
       dn=e=>{t0=e.isPrimary?{x:e.clientX,y:e.clientY,t:Date.now(),el:e.target}:null},
       up=e=>{const r=panel.firstChild;if(!r||!r.isConnected)return stop();const s=t0;t0=null;
         if(!s||!e.isPrimary||Math.hypot(e.clientX-s.x,e.clientY-s.y)>10||Date.now()-s.t>600)return;
         if(r.contains(s.el)||s.el.closest?.('#rfsbar,.top,dialog,#tray,#updbar'))return;stop();close()};
-      setTimeout(()=>{document.addEventListener('pointerdown',dn,true);document.addEventListener('pointerup',up,true)},0)}
+      setTimeout(()=>ds.forEach(d=>{d.addEventListener('pointerdown',dn,true);d.addEventListener('pointerup',up,true)}),0)}
     if(tab==='cards'){body.className='rpbody cards';body.append(side(p,()=>cur,go,o.pre,repaint,o.only,snap))}
     else if(tab==='marks'){const qs=[...p.marks].sort((a,b)=>a.p-b.p);
       body.replaceChildren(h('button',{className:'rpadd',onclick:()=>markDlg()},ico('bookmark',18),h('span',{textContent:'Add bookmark for page '+cur})),...(qs.length?qs.map(m=>h('div',{className:'rprow'},h('button',{className:'rpmain',onclick:()=>go(m.p)},h('span',{textContent:m.note||'Page '+m.p}),h('small',{textContent:'Page '+m.p})),
@@ -348,13 +348,13 @@ async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'O
   const sbi=(icon,label,fn)=>h('button',{className:'sbi',onclick:fn},ico(icon,20),h('span',{textContent:label}));
   const selbar=h('div',{className:'bar selbar readera',hidden:true,onpointerdown:e=>e.preventDefault()},sbi('copy','Copy',act(x=>navigator.clipboard.writeText(x.text).catch(()=>alert('Copy was blocked by the browser.')))),
     sbi('highlighter','Highlight',act(x=>{p.ann.push({...x,note:''});save(p,1);repaint()})),sbi('cards','Card',act(openSide)));
-  const picked=()=>{const g=getSelection(),text=g.toString().trim(),w=g.anchorNode?.parentElement?.closest('.pages .wrap');selbar.hidden=!(text&&w);if(selbar.hidden)return;
+  let pt;const picked=()=>{clearTimeout(pt);pt=setTimeout(pick1,70)},pick1=()=>{const g=getSelection(),text=g.toString().trim(),w=g.anchorNode?.parentElement?.closest('.pages .wrap');selbar.hidden=!(text&&w);if(selbar.hidden)return;
     const q=w.getBoundingClientRect(),rects=[...g.getRangeAt(0).getClientRects()].filter(r=>r.width&&r.top>=q.top&&r.bottom<=q.bottom+2).map(r=>({x:(r.left-q.left)/q.width,y:(r.top-q.top)/q.height,w:r.width/q.width,h:r.height/q.height}));sel={p:w.n,text,rects}};
   box.append(selbar);gestures(pages,(f,cx,cy)=>{const r=pages.getBoundingClientRect(),fx=(cx??r.left+r.width/2)-r.left,fy=(cy??r.top+r.height/2)-r.top,rx=(pages.scrollLeft+fx)/pages.scrollWidth,ry=(pages.scrollTop+fy)/pages.scrollHeight;
     zoom=Math.min(4,Math.max(.5,zoom*f));wraps.forEach(size);pages.classList.toggle('z',zoom>1);pages.scrollLeft=rx*pages.scrollWidth-fx;pages.scrollTop=ry*pages.scrollHeight-fy},()=>rerender(),true);document.addEventListener('selectionchange',picked);
   // turning the phone: keep the same page in view and sharpen the pages for the new width
   let rt;const turned=()=>{if(!keep)keep=cur;clearTimeout(rt);rt=setTimeout(()=>{const n=keep;keep=0;rerender();jump(n);setTimeout(()=>jump(n),120)},200)};addEventListener('resize',turned);addEventListener('orientationchange',turned);
-  show(box);layout();pages.onscroll();cleanup=()=>{document.removeEventListener('selectionchange',picked);removeEventListener('resize',turned);removeEventListener('orientationchange',turned);clearTimeout(rt);obs.disconnect();doc.destroy()}}
+  show(box);layout();pages.onscroll();cleanup=()=>{document.removeEventListener('selectionchange',picked);removeEventListener('resize',turned);removeEventListener('orientationchange',turned);clearTimeout(rt);clearTimeout(pt);obs.disconnect();doc.destroy()}}
 async function backup(full,quiet){try{const since=full?0:(await meta('last'))||0,changed=[...items.values()].filter(i=>i.rev>since);
   if(!changed.length)return quiet||alert('No changes since the last backup.');
   const upto=Math.max(...changed.map(i=>i.rev)),name=`leafline-${upto}-${since?'inc':'full'}.json`,json=JSON.stringify({app:'leafline',since,upto,items:await Promise.all(changed.map(withData))}),dir=await meta('dir');
@@ -723,12 +723,12 @@ async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p'
   const readPanel=(tab='notes',o={})=>{const body=h('div',{className:'rpbody'}),close=()=>panel.replaceChildren(),go=pc=>{close();jump(pc)};
     const tabs=h('div',{className:'rptabs'},...[['marks','BOOKMARKS'],['notes','ANNOTATIONS'],['cards','CARDS']].map(([k,l])=>h('button',{className:tab===k?'on':'',onclick:()=>readPanel(k,{pop:o.pop}),textContent:l})),I('x','Close',close));
     panel.replaceChildren(h('div',{className:'rpanel'+(o.pop?' pop':'')},tabs,body));
-    if(o.pop||document.body.classList.contains('rfs')){let t0=null;const stop=()=>{document.removeEventListener('pointerdown',dn,true);document.removeEventListener('pointerup',up,true)},
+    if(o.pop||document.body.classList.contains('rfs')){let t0=null;const ds=[document];try{if(doc&&doc!==document&&doc.addEventListener&&doc.body)ds.push(doc)}catch{}const stop=()=>ds.forEach(d=>{d.removeEventListener('pointerdown',dn,true);d.removeEventListener('pointerup',up,true)}),
       dn=e=>{t0=e.isPrimary?{x:e.clientX,y:e.clientY,t:Date.now(),el:e.target}:null},
       up=e=>{const r=panel.firstChild;if(!r||!r.isConnected)return stop();const s=t0;t0=null;
         if(!s||!e.isPrimary||Math.hypot(e.clientX-s.x,e.clientY-s.y)>10||Date.now()-s.t>600)return;
         if(r.contains(s.el)||s.el.closest?.('#rfsbar,.top,dialog,#tray,#updbar'))return;stop();close()};
-      setTimeout(()=>{document.addEventListener('pointerdown',dn,true);document.addEventListener('pointerup',up,true)},0)}
+      setTimeout(()=>ds.forEach(d=>{d.addEventListener('pointerdown',dn,true);d.addEventListener('pointerup',up,true)}),0)}
     if(tab==='cards'){body.className='rpbody cards';body.append(side(p,pct,go,o.pre,repaint,o.only))}
     else if(tab==='marks'){const qs=[...p.marks].sort((a,b)=>a.p-b.p);
       body.replaceChildren(h('button',{className:'rpadd',onclick:()=>markDlg()},ico('bookmark',18),h('span',{textContent:'Add bookmark for '+lbl(pct()).toLowerCase()})),...(qs.length?qs.map(m=>h('div',{className:'rprow'},h('button',{className:'rpmain',onclick:()=>go(m.p)},h('span',{textContent:m.note||lbl(m.p)}),h('small',{textContent:lbl(m.p)})),
@@ -736,12 +736,13 @@ async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p'
       const rows=outline();if(rows.length)body.append(h('h4',{className:'rph',textContent:'Contents'}),...rows.map(r=>{const b=h('button',{className:'rprow',onclick:()=>{close();r.el.scrollIntoView()}},h('span',{textContent:r.t}));b.style.paddingLeft=14+r.dep*16+'px';return b}))}
     else{const qs=[...p.ann].sort((a,b)=>a.p-b.p),nc=a=>live('card').filter(c=>c.ref===p.id&&c.mark===a.id).length;body.replaceChildren(...(qs.length?qs.map(a=>h('div',{className:'rpquote'},h('button',{className:'rpmain',onclick:()=>go(a.p)},h('span',{textContent:a.text}),a.note&&h('em',{textContent:'My note'}),a.note&&h('span',{className:'rpnote',textContent:a.note}),h('small',{textContent:lbl(a.p)+(nc(a)?' · '+nc(a)+' card'+(nc(a)>1?'s':''):'')})),
         I('dots','More',()=>menuDialog('',[{icon:'pencil',label:a.note?'Edit note':'Add note',fn:()=>askText('Note',a.note||'',v=>{a.note=v;save(p,1);repaint();readPanel('notes')})},{icon:'cards',label:'Make a card',fn:()=>readPanel('cards',{pre:a,only:a.id})},{icon:'trash',label:'Delete annotation',fn:()=>{p.ann.splice(p.ann.indexOf(a),1);save(p,1);repaint();readPanel('notes')}}])))):[h('p',{className:'rpempty',textContent:'Select text and tap Highlight. Tap a highlight to add a note or make a card.'})]))}};
-  const act=fn=>()=>{const x=sel;doc.getSelection().removeAllRanges();selbar.hidden=true;fn(x)};
+  const act=fn=>()=>{const x=makeSel();doc.getSelection().removeAllRanges();selbar.hidden=true;if(x)fn(x)};
   const sbi=(icon,label,fn)=>h('button',{className:'sbi',onclick:fn},ico(icon,20),h('span',{textContent:label}));
   const selbar=h('div',{className:'bar selbar readera',hidden:true,onpointerdown:e=>e.preventDefault()},sbi('copy','Copy',act(x=>navigator.clipboard.writeText(x.text).catch(()=>alert('Copy was blocked by the browser.')))),
     sbi('highlighter','Highlight',act(x=>{p.ann.push({...x,id:crypto.randomUUID(),note:''});save(p,1);repaint()})),sbi('cards','Card',act(openSide)));
-  const picked=()=>{const g=doc.getSelection(),text=g.rangeCount&&!g.isCollapsed?g.getRangeAt(0).toString().trim():'';selbar.hidden=!text;if(!text)return;
-    const ix=index(),r=g.getRangeAt(0),i=ix.nodes.indexOf(r.startContainer),off=i>=0?ix.starts[i]+r.startOffset:0;sel={p:pct(),text,pre:ix.full.slice(Math.max(0,off-24),off)}};
+  let pt;const picked=()=>{clearTimeout(pt);pt=setTimeout(()=>{const g=doc?.getSelection();selbar.hidden=!(g&&g.rangeCount&&!g.isCollapsed&&g.toString().trim())},80)},
+    makeSel=()=>{const g=doc.getSelection();if(!g.rangeCount||g.isCollapsed)return null;const r=g.getRangeAt(0),text=r.toString().trim();if(!text)return null;
+      const ix=index(),i=ix.nodes.indexOf(r.startContainer),off=i>=0?ix.starts[i]+r.startOffset:0;return{p:pct(),text,pre:ix.full.slice(Math.max(0,off-24),off)}};
   const wset=()=>{const close=()=>panel.replaceChildren(),zl=h('b'),upd=()=>zl.textContent=Math.round(zoom*100)+'%';upd();
     const mode=h('select',{onchange:()=>{p.theme=mode.value;save(p);skin()}},...[['','Day'],['sepia','Sepia'],['night','Night']].map(([v,l])=>h('option',{value:v,textContent:l})));mode.value=p.theme||'';
     const step=(sym,d)=>h('button',{className:'rsstep',textContent:sym,onclick:()=>{zoom=Math.min(3,Math.max(.5,zoom+d));p.zoom=zoom;save(p);skin();upd()}});
