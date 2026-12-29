@@ -1,4 +1,4 @@
-const APP_VERSION=82;
+const APP_VERSION=83;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -483,8 +483,13 @@ const DRIVE='https://www.googleapis.com/drive/v3/files',SCOPE='https://www.googl
 const loadGoogle=()=>window.google?.accounts?Promise.resolve():new Promise((ok,no)=>document.head.append(h('script',{src:'https://accounts.google.com/gsi/client',onload:()=>ok(),onerror:()=>no(Error('Could not reach Google. Check your connection.'))})));
 async function signIn(silent){const id=localStorage.getItem('cid');if(!id)throw Error('Paste your Google Client ID first (see README).');await loadGoogle();
   if(!silent&&localStorage.getItem('signed')){try{return await signIn(true)}catch{}}
-  await new Promise((ok,no)=>google.accounts.oauth2.initTokenClient({client_id:id,scope:SCOPE,error_callback:e=>no(Error(e.message||e.type)),
-    callback:r=>{if(r.error)return no(Error(r.error));token=r.access_token;localStorage.setItem('signed',1);tokenEnds=Date.now()+(r.expires_in-60)*1000;ok()}}).requestAccessToken(silent?{prompt:'none'}:{}))}
+  const hint=localStorage.getItem('gmail')||undefined;
+  await new Promise((ok,no)=>google.accounts.oauth2.initTokenClient({client_id:id,scope:SCOPE,hint,error_callback:e=>no(Error(e.message||e.type)),
+    callback:r=>{if(r.error)return no(Error(r.error));token=r.access_token;localStorage.setItem('signed',1);tokenEnds=Date.now()+(r.expires_in-60)*1000;asked=false;rememberAccount();ok()}}).requestAccessToken(silent?{prompt:'none'}:{}))}
+// remember which Google account this is, so later quiet renewals never need the account chooser
+function rememberAccount(){if(localStorage.getItem('gmail'))return;fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)',{headers:{Authorization:'Bearer '+token}}).then(r=>r.ok?r.json():null).then(j=>{if(j?.user?.emailAddress)localStorage.setItem('gmail',j.user.emailAddress)}).catch(()=>{})}
+// renew the sign-in a few minutes before it runs out, while the app is open
+var renewing=false;setInterval(()=>{if(document.hidden||renewing||!token||syncing||!localStorage.getItem('signed')||!opt('autosync',1))return;if(tokenEnds-Date.now()<9*60e3){renewing=true;signIn(true).catch(()=>{}).finally(()=>renewing=false)}},45e3);
 async function api(url,opt={}){const r=await fetch(url,{...opt,headers:{...opt.headers,Authorization:'Bearer '+token}});if(!r.ok)throw Error(driveError(r.status));return r}
 var asked=false;let onSyncP=null;
 var syncSt={s:'ok',msg:'Google Drive sync'};const setDot=(st,msg)=>{syncSt={s:st,msg};document.querySelectorAll('.sdot').forEach(d=>{d.className='sdot '+st;d.title=msg})};
@@ -599,7 +604,8 @@ const friendly=m=>/Failed to fetch|NetworkError|Network error/i.test(m)?'No inte
 const retrySync=()=>sync(!!(token&&Date.now()<tokenEnds));
 
 // Like Anki: sync when the app opens and when it goes to the background (best effort; the sign-in lasts about an hour)
-document.addEventListener('visibilitychange',()=>{if(db&&opt('autosync',1)&&token&&Date.now()<tokenEnds)sync(true)});
+document.addEventListener('visibilitychange',()=>{if(!db||!opt('autosync',1))return;const ok=token&&Date.now()<tokenEnds;if(document.visibilityState==='visible'?(ok||localStorage.getItem('signed')):ok)sync(true)});
+addEventListener('online',()=>{if(db&&opt('autosync',1)&&localStorage.getItem('signed'))sync(true)});
 addEventListener('pagehide',()=>{if(db&&opt('autosync',1)&&token&&Date.now()<tokenEnds)sync(true)});
 setTimeout(()=>{if(db&&opt('autosync',1))sync(true)},2500);
 

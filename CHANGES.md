@@ -1,9 +1,14 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v82` → `kintsu-v83`) and name the zip with the same number.
+(e.g. `kintsu-v83` → `kintsu-v84`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v83 — Sync stays signed in longer
+- Kintsu remembers which Google account you use, so quiet renewals no longer need the account chooser.
+- It renews the sign-in about 9 minutes before it expires, while the app is open.
+- Coming back to the app (or getting back online) tries a quiet renewal and syncs straight away, even if the 1-hour sign-in had already run out.
 
 ## v82 — Pop-up no longer touches the full screen buttons
 - In reader full screen, the Notes/Cards panel and the Add card form now start below the floating buttons, so they no longer overlap them.
