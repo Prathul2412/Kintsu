@@ -1,4 +1,4 @@
-const APP_VERSION=72;
+const APP_VERSION=77;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -6,14 +6,21 @@ const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:c
 let db,items=new Map,timers={},last=0,cleanup;
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const store=(n,m='readonly')=>db.transaction(n,m).objectStore(n);
+// big PDF and web-page files stay in the database; memory only keeps a small stub (off:1, size)
+const isBig=it=>it.type==='file'&&typeof it.data==='string'&&it.data.length>2e5&&/^data:(application\/pdf|text\/html)/.test(it.data.slice(0,30));
+const trim=it=>{if(isBig(it)){it.size=it.data.length;it.off=1;delete it.data}return it},fcache=new Map;
+const sizeOf=it=>it?.off?it.size:(it?.data?.length||0);
+async function fileData(id){const it=items.get(id);if(!it)return;if(!it.off)return it.data;if(fcache.has(id))return fcache.get(id);
+  const d=(await req(store('items').get(id)))?.data;if(d){fcache.set(id,d);if(fcache.size>2)fcache.delete(fcache.keys().next().value)}return d}
+const withData=async it=>{if(!it.off)return it;const o={...it,data:await fileData(it.id)};delete o.off;delete o.size;return o};
 const meta=(k,v)=>v===undefined?req(store('meta').get(k)):req(store('meta','readwrite').put(v,k));
-function save(it,now){if(it.type==='card')fixCardKind(it);pokeSync();it.rev=last=Math.max(Date.now(),last+1);items.set(it.id,it);clearTimeout(timers[it.id]);
-  const w=()=>req(store('items','readwrite').put(it)).catch(e=>alert('Save failed: '+e.message));now?w():timers[it.id]=setTimeout(w,300)}
+function save(it,now){if(it.type==='card')fixCardKind(it);pokeSync();if(it.type==='file'&&it.data)setTimeout(()=>trim(it),3000);it.rev=last=Math.max(Date.now(),last+1);items.set(it.id,it);clearTimeout(timers[it.id]);
+  const w=()=>(it.off?withData(it).then(o=>req(store('items','readwrite').put(o))):req(store('items','readwrite').put(it))).catch(e=>alert('Save failed: '+e.message));now?w():timers[it.id]=setTimeout(w,300)}
 var pokeT;function pokeSync(){clearTimeout(pokeT);pokeT=setTimeout(()=>{if(db&&!syncing&&opt('autosync',1)&&localStorage.getItem('signed')&&localStorage.getItem('cid'))sync(true)},10000)}
 const add=o=>{o.id=crypto.randomUUID();save(o,1);return o};
-const live=t=>[...items.values()].filter(i=>!i.deleted&&(!t||i.type===t));
+const live=t=>{const o=[];for(const i of items.values())if(!i.deleted&&(!t||i.type===t))o.push(i);return o};
 const kids=f=>live().filter(i=>['folder','page','pdf','video','web','draw','card'].includes(i.type)&&(i.folder||'')===f);
-function drop(it){it.deleted=true;const src=it.src;delete it.data;save(it,1);
+function drop(it){it.deleted=true;const src=it.src;delete it.data;delete it.off;delete it.size;fcache.delete(it.id);save(it,1);
   if(it.type==='folder')kids(it.id).forEach(drop);
   if(it.type==='page')live('file').filter(f=>f.page===it.id).forEach(detach);
   const s=items.get(src);if(s&&!s.page&&!live().some(i=>i.src===src))drop(s)}
@@ -66,7 +73,7 @@ function note(p){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks=p.md
   const info=h('div'),files=h('div');let cur=0;
   const sync=()=>{p.blocks=p.md.split('\n').map(t=>({t,d:0}))};
   const count=()=>info.replaceChildren(h('small',{textContent:(p.md.trim()?p.md.trim().split(/\s+/).length:0)+' words'}),bar([...new Set(p.blocks.flatMap(b=>[...b.t.matchAll(/(?<!!)\[\[(.+?)\]\]/g)].map(m=>m[1])))].map(n=>B('→ '+n,()=>note(live('page').find(x=>x.title===n)||add({type:'page',title:n,folder:p.folder,blocks:[{t:'',d:0}],md:''}))))));
-  const att=()=>files.replaceChildren(...live('file').filter(f=>f.page===p.id).map(f=>bar(B('📎 '+f.name,()=>{if(!/\.pdf$/i.test(f.name))return h('a',{href:f.data,download:f.name}).click();
+  const att=()=>files.replaceChildren(...live('file').filter(f=>f.page===p.id).map(f=>bar(B('📎 '+f.name,async()=>{if(!/\.pdf$/i.test(f.name))return h('a',{href:await fileData(f.id),download:f.name}).click();
     reader(live('pdf').find(x=>x.src===f.id)||add({type:'pdf',name:f.name,src:f.id,folder:p.folder,marks:[],hl:[]}))}),B('Remove',()=>{if(confirm('Remove '+f.name+'?')){detach(f);att()}}))));
   const backlinks=h('div',{className:'backlinks'}),refs=()=>{const t=(p.title||'').toLowerCase(),hits=t?live('page').filter(x=>x!==p).map(x=>({x,bs:x.blocks.filter(b=>b.t.toLowerCase().includes('[['+t+']]'))})).filter(e=>e.bs.length):[];
     backlinks.replaceChildren(...(hits.length?[h('details',{open:true,className:'bl'},h('summary',{textContent:hits.reduce((a,e)=>a+e.bs.length,0)+' linked references'}),hits.map(({x,bs})=>h('div',{className:'blp'},h('button',{className:'name',onclick:()=>note(x),textContent:x.title||'Untitled'}),bs.map(b=>h('div',{className:'blb',textContent:b.t.replace(/\[\[(.+?)\]\]/g,'$1')})))))]:[]))};
@@ -275,9 +282,9 @@ function study(folder='',all,paper,gate){const out=(...k)=>gate?gate.el.replaceC
     const sheet=h('div',{className:'sheet review'},h('div',{className:'crumb'},h('small',{textContent:c.ctx||cardDeck(x)}),rs&&(d=>h('span',{className:'examchip'+(d<=3?' hot':d<=7?' soon':''),title:(rs.examName?rs.examName+' · ':'Exam: ')+rs.exam},ico('calendar',13),h('span',{textContent:(rs.examName||'Exam')+(d<0?' passed':d===0?' today':d===1?' tomorrow':' in '+d+' days')})))(daysLeft(rs))),face,c.img&&zoomBox(h('div',{className:'wrap'},h('img',{src:items.get(c.img)?.data}))).view,extra,act,wbOn&&whiteboard());out(head,sheet);swipes(act.parentElement)};next()}
 async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'Opening…'}));let doc;
   try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    doc=await pdfjsLib.getDocument({data:await(await fetch(items.get(p.src)?.data||Promise.reject(Error('The file has not reached this device yet. Open Settings and tap Sync now on both devices.')))).arrayBuffer(),isEvalSupported:false}).promise}catch(e){return show(tools(p),h('p',{textContent:'Could not open this PDF. '+e.message}))}
+    doc=await pdfjsLib.getDocument({data:await(await fetch(await fileData(p.src)||Promise.reject(Error('The file has not reached this device yet. Open Settings and tap Sync now on both devices.')))).arrayBuffer(),isEvalSupported:false}).promise}catch(e){return show(tools(p),h('p',{textContent:'Could not open this PDF. '+e.message}))}
   const vp=(await doc.getPage(1)).getViewport({scale:1}),pages=h('div',{className:'pages'}),panel=h('div'),num=h('button',{onclick:()=>jump(+prompt('Go to page 1–'+doc.numPages))});
-  let zoom=1,cur=p.last||1,marking=false,obs,wraps=[],keep=0;
+  let zoom=1,cur=p.last||1,marking=false,obs,wraps=[],keep=0;if(p.hl?.length){p.hl=[];save(p,1)}
   const jump=n=>{const w=wraps[n-1];if(!w)return;if(p.flip==='h')pages.scrollLeft=w.offsetLeft-(pages.clientWidth-w.offsetWidth)/2;else pages.scrollTop=w.offsetTop};
   const size=w=>{const H=p.flip==='h',t=w.style;t.width=H?'auto':zoom*100+'%';t.maxWidth=H?'none':zoom*850+'px';t.height=H?zoom*100+'%':'';t.flex=H?'none':'';t.margin=H?`0 ${p.tight?0:8}px`:`0 auto ${p.tight?0:10}px`;t.scrollSnapAlign=H?'center':''},sizeAll=()=>{wraps.forEach(size);pages.classList.toggle('z',zoom>1);if(p.flip==='h')jump(cur)};
   const render=async w=>{if(w.firstChild?.tagName==='CANVAS')return;const c=h('canvas');w.prepend(c);const pg=await doc.getPage(w.n),v=pg.getViewport({scale:w.clientWidth*Math.min(devicePixelRatio,2)/pg.getViewport({scale:1}).width});
@@ -288,10 +295,9 @@ async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'O
   const rerender=()=>{wraps.forEach(w=>{w.querySelectorAll('canvas,.textLayer').forEach(x=>x.remove());obs.unobserve(w);obs.observe(w)})};
   const layout=()=>{obs?.disconnect();obs=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?render(e.target):e.target.querySelectorAll('canvas,.textLayer').forEach(x=>x.remove())),{root:pages,rootMargin:'800px'});
     wraps=Array.from({length:doc.numPages},(_,i)=>{const w=h('div',{className:'wrap'});w.n=i+1;w.style.aspectRatio=vp.width+'/'+vp.height;size(w);return w});
-    pages.classList.toggle('horiz',p.flip==='h');pages.classList.toggle('z',zoom>1);pages.replaceChildren(...wraps);wraps.forEach(w=>{boxes(w,()=>p.hl.filter(r=>r.p===w.n),()=>marking,(r,rm)=>{rm?p.hl.splice(p.hl.indexOf(r),1):p.hl.push({...r,p:w.n});save(p,1)});w.style.touchAction=marking?'none':'pan-x pan-y';paint(w);w.classList.toggle('marking',marking);w.onclick=e=>{if(marking||getSelection().toString())return;const q=w.getBoundingClientRect(),x=(e.clientX-q.left)/q.width,y=(e.clientY-q.top)/q.height,hit=r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
-      let m=p.ann.find(a=>a.p===w.n&&a.rects.some(hit));const b=!m&&p.hl.find(r=>r.p===w.n&&hit(r));
-      if(b){b.id||=crypto.randomUUID();const text=[...w.querySelectorAll('.textLayer span')].filter(n=>{const r=n.getBoundingClientRect();return (r.left+r.width/2-q.left)/q.width>=b.x&&(r.left+r.width/2-q.left)/q.width<=b.x+b.w&&(r.top+r.height/2-q.top)/q.height>=b.y&&(r.top+r.height/2-q.top)/q.height<=b.y+b.h}).map(n=>n.textContent).join(' ');m={id:b.id,p:w.n,text,rects:[{x:b.x,y:b.y,w:b.w,h:b.h}],box:true}}
-      if(m){m.id||=crypto.randomUUID();save(p,1);m.box?openSide(m,m.id):annMenu(m)}};obs.observe(w)});jump(cur)};
+    pages.classList.toggle('horiz',p.flip==='h');pages.classList.toggle('z',zoom>1);pages.replaceChildren(...wraps);wraps.forEach(w=>{w.style.touchAction=marking?'none':'pan-x pan-y';paint(w);w.classList.toggle('marking',marking);w.onclick=e=>{if(marking||getSelection().toString())return;const q=w.getBoundingClientRect(),x=(e.clientX-q.left)/q.width,y=(e.clientY-q.top)/q.height,hit=r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
+      let m=p.ann.find(a=>a.p===w.n&&a.rects.some(hit));
+      if(m){m.id||=crypto.randomUUID();save(p,1);annMenu(m)}};obs.observe(w)});jump(cur)};
   pages.onscroll=()=>{if(keep)return;cur=p.flip==='h'?wraps.reduce((b,w)=>{const d=x=>Math.abs(x.offsetLeft+x.offsetWidth/2-pages.scrollLeft-pages.clientWidth/2);return d(w)<d(b)?w:b},wraps[0]).n:wraps.findLast(w=>w.offsetTop<=pages.scrollTop+pages.clientHeight/3)?.n||1;num.textContent=cur+' / '+doc.numPages;if(p.last!==cur){p.last=cur;save(p)}};
   const text=async n=>(await(await doc.getPage(n)).getTextContent()).items.map(i=>i.str).join(' ');
   if(p.pages!==doc.numPages){p.pages=doc.numPages;save(p)}
@@ -327,7 +333,6 @@ async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'O
       row('Brightness',h('input',{type:'range',min:40,max:100,value:p.bright||100,oninput:e=>{p.bright=+e.target.value;pages.style.filter='brightness('+p.bright/100+')'},onchange:()=>save(p)})),
       row('Page margins',h('input',{type:'checkbox',className:'sw',checked:!p.tight,onchange:e=>{p.tight=!e.target.checked;save(p);sizeAll()}})),
       row('Keep screen on',h('input',{type:'checkbox',className:'sw',checked:PG('keepOn',false),onchange:e=>setAwake(e.target.checked)})),
-      row('Draw highlight boxes',h('input',{type:'checkbox',className:'sw',checked:marking,onchange:e=>{marking=e.target.checked;wraps.forEach(w=>{w.style.touchAction=marking?'none':'pan-x pan-y';w.classList.toggle('marking',marking)})}})),
       h('button',{className:'rsdone',textContent:'Close',onclick:close})))};
   const head=tools(p,[num,I('panel','Annotations, cards and bookmarks',()=>readPanel('notes')),I('bookmark','Add bookmark',()=>markDlg()),I('sliders','PDF settings',settings)],()=>[{short:'Find',icon:'search',label:'Find in document',fn:find},
     {short:'Read aloud',icon:'volume',label:'Read aloud',fn:async()=>{if(speechSynthesis.speaking)return speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(await text(cur)))}}]);
@@ -345,17 +350,17 @@ async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'O
   show(box);layout();pages.onscroll();cleanup=()=>{document.removeEventListener('selectionchange',picked);removeEventListener('resize',turned);removeEventListener('orientationchange',turned);clearTimeout(rt);obs.disconnect();doc.destroy()}}
 async function backup(full,quiet){try{const since=full?0:(await meta('last'))||0,changed=[...items.values()].filter(i=>i.rev>since);
   if(!changed.length)return quiet||alert('No changes since the last backup.');
-  const upto=Math.max(...changed.map(i=>i.rev)),name=`leafline-${upto}-${since?'inc':'full'}.json`,json=JSON.stringify({app:'leafline',since,upto,items:changed}),dir=await meta('dir');
+  const upto=Math.max(...changed.map(i=>i.rev)),name=`leafline-${upto}-${since?'inc':'full'}.json`,json=JSON.stringify({app:'leafline',since,upto,items:await Promise.all(changed.map(withData))}),dir=await meta('dir');
   if(dir){if(await dir.requestPermission({mode:'readwrite'})!=='granted')return;const w=await(await dir.getFileHandle(name,{create:true})).createWritable();await w.write(json);await w.close()}
   else h('a',{href:URL.createObjectURL(new Blob([json])),download:name}).click();
   await meta('last',upto);quiet||alert('Backed up '+changed.length+' changes to '+name)}catch(e){quiet||alert('Backup failed: '+e.message)}}
 async function restore(files){try{const sets=await Promise.all(files.map(async f=>JSON.parse(await f.text())));
-  for(const s of sets.sort((a,b)=>a.upto-b.upto)){if(s.app!=='leafline')throw Error('Not a Leafline backup');for(const it of s.items)if(!(items.get(it.id)?.rev>it.rev)){items.set(it.id,it);await req(store('items','readwrite').put(it))}}library()}catch(e){alert('Restore failed: '+e.message)}}
+  for(const s of sets.sort((a,b)=>a.upto-b.upto)){if(s.app!=='leafline')throw Error('Not a Leafline backup');for(const it of s.items)if(!(items.get(it.id)?.rev>it.rev)){items.set(it.id,it);await req(store('items','readwrite').put(it));trim(it)}}library()}catch(e){alert('Restore failed: '+e.message)}}
 [['nd','cards','Decks'],['nl','folder','Library'],['na','refresh','Review'],['nf','maximize','Full screen'],['nb','sliders','Settings']].forEach(([id,ic,t])=>{const b=$('#'+id);b.replaceChildren(ico(ic,20),h('span',{textContent:t}));b.title=t;b.ariaLabel=t});
 $('#nl').onclick=()=>library();$('#nd').onclick=decks;$('#na').onclick=()=>study('',true);
 $('#nb').onclick=settingsHome;
 (async()=>{const o=indexedDB.open('leafline',1);o.onupgradeneeded=()=>{o.result.createObjectStore('items',{keyPath:'id'});o.result.createObjectStore('meta')};
-  db=await req(o);(await req(store('items').getAll())).forEach(i=>{items.set(i.id,i);last=Math.max(last,i.rev||0)});migrateClozeKinds();if(applyPrefs(true))return location.reload();if(!await meta('decked')){live('card').forEach(c=>{const r=items.get(c.ref);if(r&&!r.deleted&&(c.folder||'')===(r.folder||''))c.folder=deckFor(r);else if(!c.folder)c.folder=deckFor();else return;save(c,1)});await meta('decked',1)}applyWall();home();
+  db=await req(o);await new Promise((ok,no)=>{const r=store('items').openCursor();r.onsuccess=()=>{const c=r.result;if(!c)return ok();const i=trim(c.value);items.set(i.id,i);last=Math.max(last,i.rev||0);c.continue()};r.onerror=()=>no(r.error)});migrateClozeKinds();if(applyPrefs(true))return location.reload();if(!await meta('decked')){live('card').forEach(c=>{const r=items.get(c.ref);if(r&&!r.deleted&&(c.folder||'')===(r.folder||''))c.folder=deckFor(r);else if(!c.folder)c.folder=deckFor();else return;save(c,1)});await meta('decked',1)}applyWall();home();
   navigator.storage?.persist?.();navigator.serviceWorker?.register('sw.js');
   setInterval(async()=>{const d=await meta('dir');if(d&&await d.queryPermission({mode:'readwrite'})==='granted')backup(false,true)},3e5)})();
 
@@ -374,7 +379,7 @@ function fsrs(old,g){const now=Date.now(),clampD=d=>Math.min(10,Math.max(1,d)),D
 function gatekeeper(){if(!opt('gate',0)||Date.now()<opt('gateAt',0)||$('dialog')||main.querySelector('.face'))return;
   if(!cardsIn('').some(({c,key})=>!(c.s[key]?.due>Date.now())))return;
   localStorage.setItem('gateAt',Date.now()+opt('gateMin',30)*6e4);const el=h('dialog',{oncancel:e=>e.preventDefault()});document.body.append(el);el.showModal();study('',false,null,{el,n:opt('gateN',3)})}
-setInterval(()=>db&&gatekeeper(),3e4);
+setInterval(()=>db&&!document.hidden&&gatekeeper(),3e4);
 function settings(){const num=(label,k,d,min,max)=>h('label',{},label+' ',h('input',{type:'number',min,max,value:opt(k,d),onchange:e=>{localStorage.setItem(k,Math.min(max,Math.max(min,+e.target.value||d)));localStorage.removeItem('gateAt')}}));
   const txt=(label,k,d)=>h('label',{className:'txt'},label+' ',h('input',{value:localStorage.getItem(k)??d,placeholder:d,onchange:e=>{if(!stepsValid(e.target.value)){alert('Use numbers followed by m, h or d, separated by spaces. Example: 1m 10m');e.target.value=localStorage.getItem(k)??d;return}localStorage.setItem(k,e.target.value.trim())}}));
   const act=h('select',{onchange:e=>localStorage.setItem('leechAct',e.target.value)},h('option',{value:'suspend',textContent:'Suspend it'}),h('option',{value:'tag',textContent:'Only mark it'}));act.value=localStorage.getItem('leechAct')||'suspend';
@@ -486,19 +491,19 @@ async function sync(quiet){if(syncing)return;let ready=token&&Date.now()<tokenEn
     do{const r=await(await api(DRIVE+'?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,size)&pageToken='+page)).json();files.push(...r.files);page=r.nextPageToken||''}while(page);
     // one combined progress for everything this sync receives and sends, weighted by size
     const todo=files.filter(f=>f.name.startsWith('leafline-')&&!seen.has(f.id)),pre=[...items.values()].filter(i=>(synced[i.id]||0)<i.rev);
-    let total=todo.reduce((a,f)=>a+(+f.size||0),0)+pre.reduce((a,i)=>a+(i.data?.length||0)+300,0),doneB=0,shown=0,fileN=0;
+    let total=todo.reduce((a,f)=>a+(+f.size||0),0)+pre.reduce((a,i)=>a+sizeOf(i)+300,0),doneB=0,shown=0,fileN=0;
     const report=(cur,msg)=>{const p=Math.max(shown,Math.min(99,Math.round((doneB+cur)/Math.max(1,total)*100)));shown=p;if(!ov&&(!quiet||total>3e5))ov=task('Syncing');ov?.set(p,msg+' · '+p+'%');onSyncP?.(p)},part=(size,msg)=>({set:p=>report(p/100*size,msg)});
     for(const f of todo){fileN++;const msg='Receiving '+fileN+' of '+todo.length;report(0,msg);
       {const data=await download(f.id,part(+f.size||0,msg));
         for(const it of data.items){synced[it.id]=Math.max(synced[it.id]||0,it.rev);let old=items.get(it.id);if(old&&old.rev>=it.rev)continue;
           clearTimeout(timers[it.id]);const keep=old&&old.type==='folder'&&(old.examAt||0)>(it.examAt||0)?{exam:old.exam,examAt:old.examAt,examName:old.examName}:null;if(old){Object.keys(old).forEach(k=>delete old[k]);Object.assign(old,it)}else items.set(it.id,old=it);
           if(keep){if(keep.exam)old.exam=keep.exam;else delete old.exam;if(keep.examName)old.examName=keep.examName;else delete old.examName;old.examAt=keep.examAt;it.rev=old.rev=last=Math.max(Date.now(),last+1)}
-          last=Math.max(last,it.rev);await req(store('items','readwrite').put(old));got++}
+          last=Math.max(last,it.rev);fcache.delete(old.id);await req(store('items','readwrite').put(old));trim(old);got++}
         index[f.id]=data.items.map(x=>[x.id,x.rev]);seen.add(f.id);doneB+=+f.size||0}}
     applyPrefs();savePrefs();
     // small items go in one file; each large file (PDF, picture) is uploaded on its own with a progress bar
-    const changed=[...items.values()].filter(i=>(synced[i.id]||0)<i.rev),big=changed.filter(i=>(i.data?.length||0)>3e5),small=changed.filter(i=>!big.includes(i));total=doneB+changed.reduce((a,i)=>a+(i.data?.length||0)+300,0);
-    const send=async(list,label)=>{if(!list.length)return;const revs=list.map(i=>[i.id,i.rev]),body=JSON.stringify({app:'leafline',since:0,upto:Math.max(...list.map(i=>i.rev)),items:list}),size=body.length;report(0,label);
+    const changed=[...items.values()].filter(i=>(synced[i.id]||0)<i.rev),big=changed.filter(i=>sizeOf(i)>3e5),small=changed.filter(i=>!big.includes(i));total=doneB+changed.reduce((a,i)=>a+sizeOf(i)+300,0);
+    const send=async(list,label)=>{if(!list.length)return;const revs=list.map(i=>[i.id,i.rev]),body=JSON.stringify({app:'leafline',since:0,upto:Math.max(...list.map(i=>i.rev)),items:await Promise.all(list.map(withData))}),size=body.length;report(0,label);
       try{const start=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'leafline-sync-'+Date.now()+'-'+Math.random().toString(36).slice(2,6)+'.json',parents:['appDataFolder']})});
         const made=await put(start.headers.get('Location'),body,part(size,label),label);seen.add(made.id);index[made.id]=revs;revs.forEach(([id,r])=>synced[id]=r);sent+=list.length;doneB+=size}catch(e){throw e}};
     await send(small,'Sending notes and cards');for(const i of big)await send([i],'Uploading '+(i.name||'file'));
@@ -540,7 +545,7 @@ function syncAdvanced(){const has=!!localStorage.getItem('cid');
     h('input',{placeholder:'Google OAuth Client ID',value:localStorage.getItem('cid')||'',onchange:e=>{localStorage.setItem('cid',e.target.value.trim());token=null;loadGoogle().catch(()=>{})}}),
     h('label',{className:'opt'},h('input',{type:'checkbox',className:'sw',checked:!!opt('autosync',1),onchange:e=>localStorage.setItem('autosync',+e.target.checked)}),h('span',{textContent:'Sync automatically'})),
     bar(B('Disconnect',async()=>{if(token)window.google?.accounts.oauth2.revoke(token);token=null;localStorage.removeItem('signed');await meta('seen',[]);await meta('synced',{});await meta('driveIndex',{});localStorage.removeItem('syncedAt');alert('Disconnected. Data on this device is unchanged.')})))}
-setInterval(()=>{if(db&&opt('autosync',1)&&!main.querySelector('textarea,.face,.pages')&&!$('dialog'))sync(true)},6e4);
+setInterval(()=>{if(db&&!document.hidden&&opt('autosync',1)&&!main.querySelector('textarea,.face,.pages')&&!$('dialog'))sync(true)},6e4);
 
 function leaveNote(x,q,past){const s=x.c.s;for(let i=q.length;i--;)if(q[i].c.s===s)q.splice(i,1);for(let i=past.length;i--;)if(past[i].x.c.s===s)past.splice(i,1)}
 function suspendNow(x,q,past,next){const {c,owner}=x;if(owner.type==='page'){const b=owner.blocks.find(b=>b.s===c.s);if(b)b.suspended=true}else owner.suspended=true;
@@ -670,14 +675,13 @@ function buildDock(){if(dockBuilt)return;dockBuilt=1;let rec;
 document.addEventListener('focusin',e=>{const ta=e.target;clearTimeout(dockTimer);
   if(ta.classList?.contains('rt')){buildDock();czBox.replaceChildren(...(ta._cz||[]));(ta.closest('dialog')||document.body).append(dock);dock.hidden=false;document.body.classList.add('typing')}else if(!dock.contains(ta))hideDock()});
 document.addEventListener('focusout',()=>{clearTimeout(dockTimer);dockTimer=setTimeout(()=>{const a=document.activeElement;if(!a?.classList?.contains('rt')&&!dock.contains(a))hideDock()},200)});
-setInterval(()=>{if(!dock.hidden&&(!dock.isConnected||!(document.activeElement?.classList?.contains('rt')||dock.contains(document.activeElement))))hideDock()},1000);
+setInterval(()=>{if(!document.hidden&&!dock.hidden&&(!dock.isConnected||!(document.activeElement?.classList?.contains('rt')||dock.contains(document.activeElement))))hideDock()},1000);
 const richBar=()=>null; // the toolbar is now the shared floating bar above; kept so older call sites still work
 
 // ---- Resources and web pages
 const posLabel=(src,v)=>src.type==='video'?clock(v):src.type==='web'?v+'%':src.type==='page'?'Note':'p. '+v;
 const addTo=(f,o)=>add({...o,folder:f});
-function resourceMenu(f){const el=modal(h('h2',{textContent:'Add a resource'}),h('div',{className:'bar act'},
-  B('📝\nPaper',()=>{el.remove();note(addTo(f,{type:'page',title:'Untitled',blocks:[{t:'',d:0}]}))}),B('📕\nPDF',()=>{el.remove();addPdf(f)}),B('▶️\nYouTube',()=>{el.remove();addVideo(f)}),B('🌐\nWeb page (.html)',()=>{el.remove();addWeb(f)}),B('✏️\nDrawing',()=>{el.remove();drawing(addTo(f,{type:'draw',name:'Untitled drawing',objs:[],view:{x:0,y:0,z:1}}))})),bar(B('Cancel',()=>el.remove())))}
+
 const addPdf=f=>pick('application/pdf',async x=>{const sv=add({type:'file',name:x.name,data:await read(x)});addTo(f,{type:'pdf',name:x.name,src:sv.id,marks:[],hl:[]});library(f)});
 function addVideo(f){const u=prompt('YouTube link'),m=u?.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);if(m)video(addTo(f,{type:'video',title:prompt('Title')||'Video',yt:m[1],notes:''}));else if(u)alert('That is not a YouTube video link.')}
 const addWeb=f=>pick('.html,.htm,text/html',async x=>savePage(f,await x.text(),x.name.replace(/\.html?$/i,'')));
@@ -689,7 +693,7 @@ async function savePage(f,html,name,extra={}){const url=(html.slice(0,2000).matc
   addTo(f,{type:'web',name:title,url,src:sv.id,marks:[],ann:[],last:0,...extra});quietImport||library(f)}
 // web page reader: same tools as the PDF reader (cards sidebar, themes, zoom, contents, find, bookmarks, annotations)
 async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p',{textContent:'Opening…'}));let html;
-  try{html=await(await fetch(items.get(p.src)?.data||Promise.reject(Error('The file has not reached this device yet. Open Settings and tap Sync now on both devices.')))).text()}catch(e){return show(tools(p),h('p',{textContent:'Could not open this page. '+e.message}))}
+  try{html=await(await fetch(await fileData(p.src)||Promise.reject(Error('The file has not reached this device yet. Open Settings and tap Sync now on both devices.')))).text()}catch(e){return show(tools(p),h('p',{textContent:'Could not open this page. '+e.message}))}
   const frame=h('iframe',{className:'webframe',sandbox:'allow-same-origin allow-popups allow-popups-to-escape-sandbox'}),box=h('div',{className:'reader'}),panel=h('div'),num=h('button',{onclick:()=>{const n=+prompt('Go to '+unit.toLowerCase()+' 1–'+total());if(n)goPage(n)}});
   let doc,win,zoom=p.zoom||1,sel,style;const unit=p.fmt==='pptx'?'Slide':'Page';const themes=['','sepia','night'];
   const pct=()=>{const e=doc.scrollingElement,m=e.scrollHeight-e.clientHeight;return m>0?Math.round(e.scrollTop/m*100):0},jump=n=>{const e=doc.scrollingElement;e.scrollTop=(e.scrollHeight-e.clientHeight)*Math.min(100,Math.max(0,n))/100};
@@ -746,16 +750,16 @@ async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p'
 // Drive keeps every uploaded sync file forever, so deleted PDFs/pictures still take space there.
 // A Drive file is only removed when EVERY item in it has a newer version in another file,
 // so the newest copy of everything always stays.
-const mb=n=>(n/1048576).toFixed(1)+' MB',bytesOf=f=>Math.round((f.data?.length||0)*.75);
+const mb=n=>(n/1048576).toFixed(1)+' MB',bytesOf=f=>Math.round(sizeOf(f)*.75);
 function unusedFiles(){const text=live().filter(i=>i.type!=='file').map(i=>JSON.stringify(i)).join('\n');
-  return live('file').filter(f=>f.data&&Date.now()-f.rev>6e5&&!(f.page&&items.get(f.page)&&!items.get(f.page).deleted)&&!text.includes(f.id))}
+  return live('file').filter(f=>(f.data||f.off)&&Date.now()-f.rev>6e5&&!(f.page&&items.get(f.page)&&!items.get(f.page).deleted)&&!text.includes(f.id))}
 function cleanupSettings(){return h('section',{className:'scard'},h('b',{className:'stitle',textContent:'Storage cleanup'}),h('small',{textContent:'First delete files nothing uses, then free the old copies on Drive.'}),
   bar(B('Find unused files',unusedDialog),B('Free Drive space',driveCleanup,'go')))}
 function unusedDialog(){const list=unusedFiles().sort((a,b)=>bytesOf(b)-bytesOf(a));
   if(!list.length)return alert('No unused files found. Every picture, sound and file is used by a paper, card, PDF or page.');
   const keep=new Set(list.map(f=>f.id)),sum=h('b'),upd=()=>sum.textContent=keep.size+' selected · '+mb(list.filter(f=>keep.has(f.id)).reduce((a,f)=>a+bytesOf(f),0));
   const el=modal(h('h2',{textContent:'Unused files'}),h('small',{textContent:'Nothing uses these. Untick anything you want to keep.'}),
-    list.map(f=>h('label',{className:'opt'},h('input',{type:'checkbox',checked:true,onchange:e=>{e.target.checked?keep.add(f.id):keep.delete(f.id);upd()}}),h('span',{textContent:f.name+' · '+(f.data.slice(5,f.data.indexOf(';'))||'file')+' · '+mb(bytesOf(f))}))),sum,
+    list.map(f=>h('label',{className:'opt'},h('input',{type:'checkbox',checked:true,onchange:e=>{e.target.checked?keep.add(f.id):keep.delete(f.id);upd()}}),h('span',{textContent:f.name+' · '+(f.off?'document':f.data.slice(5,f.data.indexOf(';'))||'file')+' · '+mb(bytesOf(f))}))),sum,
     bar(B('Delete selected',()=>{if(!keep.size||!confirm('Delete '+keep.size+' unused files from this device?'))return;list.filter(f=>keep.has(f.id)).forEach(f=>drop(f));el.remove();
       alert('Deleted. Now tap "Free Drive space" to remove their old copies from Google Drive.')},'go'),B('Cancel',()=>el.remove())));upd()}
 async function driveCleanup(){if(!localStorage.getItem('cid'))return alert('Set up Google Drive sync first (see above).');if(syncing)return alert('A sync is running. Try again in a moment.');
@@ -816,7 +820,7 @@ Object.assign(ICONS,{eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 
 // ---- tags: #words typed in a paper, plus tags set from the ⋯ menu
 const tagsOf=i=>{const t=new Set((i.tags||[]).map(x=>x.toLowerCase()));if(i.type==='page')for(const b of i.blocks)for(const m of b.t.matchAll(/(?:^|\s)#([A-Za-z][\w-]*)/g))t.add(m[1].toLowerCase());return t};
 const allTags=()=>{const n=new Map;live().filter(i=>['folder','page','pdf','video','web','card'].includes(i.type)).forEach(i=>tagsOf(i).forEach(t=>n.set(t,(n.get(t)||0)+1)));return[...n].sort((a,b)=>b[1]-a[1])};
-function editTags(it){const v=prompt('Tags, separated by spaces',(it.tags||[]).join(' '));if(v===null)return;it.tags=[...new Set(v.split(/[\s,]+/).map(t=>t.replace(/^#/,'').toLowerCase()).filter(Boolean))];save(it,1)}
+
 // ---- quick switcher (Ctrl/Cmd+K, or the search button)
 function pushRecent(i){if(i.type==='stat')return;PS('recent',[i.id,...PG('recent',[]).filter(x=>x!==i.id)].slice(0,30));drawNav()}
 function quickSwitch(){const input=h('input',{placeholder:'Jump to a paper, PDF, deck, card or #tag'}),res=h('div',{className:'qs'});let sel=0,shown=[];
@@ -998,10 +1002,7 @@ const SETTINGS=[{k:'appearance',label:'Appearance',icon:'palette',words:'theme d
   {k:'keys',label:'Hotkeys and swipes',icon:'keyboard',words:'shortcuts keys swipe gestures',page:()=>[shortcutSettings()]},
   {k:'backup',label:'Backup',icon:'download',words:'backup restore folder export',page:backupSettings}];
 function settingsPage(x){settingsHome(x.k)}
-function settingsHome(k){const sec=SETTINGS.find(x=>x.k===(k||PG('settingsTab','appearance')))||SETTINGS[0];PS('settingsTab',sec.k);
-  const tabs=h('div',{className:'stabs'}),fill=()=>{const t=q.value.trim().toLowerCase();tabs.replaceChildren(...SETTINGS.filter(x=>!t||x===sec||(x.label+' '+x.words).toLowerCase().includes(t)).map(x=>h('button',{className:'stab'+(x.k===sec.k?' on':''),onclick:()=>settingsHome(x.k)},ico(x.icon,18),h('span',{textContent:x.label}))))};
-  const q=h('input',{className:'pill',placeholder:'Search settings…',oninput:fill}),content=h('div',{className:'scontent'});
-  show(h('div',{className:'sheet'},h('div',{className:'sbar'},h('h1',{textContent:'Settings'}),I('x','Close',()=>goBack(()=>decks()))),q,tabs,h('h2',{className:'stitle',textContent:sec.label}),content));fill();content.append(...[sec.page()].flat(Infinity).filter(x=>x||x===0))}
+
 applyTheme();
 
 // ================= v31 =================
@@ -1255,21 +1256,28 @@ Object.assign(ICONS,{info:'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18zM12 8h.01M11 12h1
 // keep the screen on while reviewing (Settings > Study)
 let wl=null;const setAwake=on=>{PS('keepOn',on);if(on)keepAwake();else{wl?.release?.();wl=null}};
 async function keepAwake(force){if(!(force||PG('keepOn',false))||wl||!navigator.wakeLock)return;try{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}catch{}}
-setInterval(()=>{if(wl&&!document.querySelector('.sheet.review,.reader,.vsplit')){wl.release?.();wl=null}},3000);
+setInterval(()=>{if(!document.hidden&&wl&&!document.querySelector('.sheet.review,.reader,.vsplit')){wl.release?.();wl=null}},3000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&document.querySelector('.sheet.review'))keepAwake()});
 // ---- updates: replace the app files without touching your data
 const remoteVersion=async()=>{const r=await fetch('sw.js?x='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('Could not reach the server.');const m=/kintsu-v(\d+)/.exec(await r.text());if(!m)throw Error('Could not read the latest version.');return+m[1]};
 let updating=false;const hadCtl=!!navigator.serviceWorker?.controller;
 async function updateApp(){const t=task('Updating Kintsu');updating=true;
-  try{const reg=await navigator.serviceWorker?.getRegistration();if(!reg){t.done('Reloading');return location.reload()}
-    t.set(15,'Downloading the new version…');const swapped=new Promise(r=>{navigator.serviceWorker.addEventListener('controllerchange',()=>r(true),{once:true});setTimeout(()=>r(false),30000)});
-    await reg.update();const did=await swapped;if(!did)throw Error('The new version did not install. Try “Reinstall app files”.');t.set(95,'Restarting…');t.done('Updated');setTimeout(()=>location.reload(),300)}
+  try{t.set(10,'Fetching the new version…');const want=await remoteVersion();localStorage.setItem('updWant',want);
+    // refresh the browser's own copies first, so no stale file is picked up
+    await Promise.all(['./','index.html','app.js','sw.js','manifest.json','CHANGES.md'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));
+    const reg=await navigator.serviceWorker?.getRegistration();
+    if(reg){t.set(45,'Installing…');
+      const swapped=new Promise(r=>{navigator.serviceWorker.addEventListener('controllerchange',()=>r(true),{once:true});setTimeout(()=>r(false),8000)});
+      await reg.update().catch(()=>{});
+      if(!await swapped){t.set(75,'Cleaning up…');for(const k of await caches.keys())if(k.startsWith('kintsu-v'))await caches.delete(k);await reg.unregister()}}
+    t.set(95,'Restarting…');t.done('Updated');setTimeout(()=>location.reload(),300)}
   catch(e){updating=false;t.fail(e.message||String(e))}}
 async function reinstallApp(){const t=task('Reinstalling app files');updating=true;
-  try{t.set(25,'Clearing the old app files…');for(const k of await caches.keys())if(k.startsWith('kintsu-v'))await caches.delete(k);t.set(55,'Fetching fresh copies…');await Promise.all(['index.html','app.js','sw.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));
+  try{t.set(25,'Clearing the old app files…');for(const k of await caches.keys())if(k.startsWith('kintsu-v'))await caches.delete(k);t.set(55,'Fetching fresh copies…');await Promise.all(['./','index.html','app.js','sw.js','manifest.json'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));
     t.set(85,'Restarting…');await(await navigator.serviceWorker?.getRegistration())?.unregister();t.done('Reloading');setTimeout(()=>location.reload(),300)}catch(e){updating=false;t.fail(e.message||String(e))}}
 function updateBanner(msg,label,fn){$('#updbar')?.remove();const b=h('div',{id:'updbar',className:'updbar'},h('span',{textContent:msg}),B(label,()=>{b.remove();fn()},'go'),B('Later',()=>b.remove()));document.body.append(b)}
 navigator.serviceWorker?.addEventListener('controllerchange',()=>{if(hadCtl&&!updating)updateBanner('Kintsu was updated in the background','Reload',()=>location.reload())});
+{const w=+localStorage.getItem('updWant');if(w&&APP_VERSION>=w)localStorage.removeItem('updWant');else if(w&&!sessionStorage.getItem('updRetry')){sessionStorage.setItem('updRetry',1);setTimeout(reinstallApp,1500)}}
 if(PG('autoUpdate',true))setTimeout(()=>{if(navigator.onLine!==false)remoteVersion().then(v=>{if(v>APP_VERSION)updateBanner('Update v'+v+' is available','Update',updateApp)}).catch(()=>{})},4000);
 async function whatsNew(){let txt;try{const r=await fetch('CHANGES.md?x='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;txt=await r.text()}catch{txt='The change log is not available right now. It is in CHANGES.md next to the app files.'}
   const parts=txt.split(/\n(?=## v)/),body=parts.length>1?parts.slice(1,4).join('\n'):txt,m=modal(h('h2',{textContent:'What’s new'}),h('pre',{className:'changes',textContent:body}),B('Close',()=>m.remove()))}
@@ -1309,15 +1317,10 @@ Object.assign(ICONS,{share:'M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0
   redo:'M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3',tasks:'M4 6l2 2 3-3M4 14l2 2 3-3M12 7h9M12 15h9',dfit:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'});
 // ---- Markdown <-> outline blocks (keeps card scheduling when lines are edited)
 const toMd=bs=>bs.map(b=>!b.t.trim()?'':'  '.repeat(b.d)+(/^#/.test(b.t)?'':'- ')+b.t.replace(/\n/g,' ')).join('\n');
-function fromMd(text,old){const rows=text.split('\n').map(l=>{const m=l.match(/^([ \t]*)(.*)$/);return{d:Math.floor(m[1].replace(/\t/g,'  ').length/2),t:m[2].replace(/^[-*+]\s+/,'')}});
-  let pd=-1;rows.forEach(r=>{r.d=Math.max(0,Math.min(r.d,pd+1));pd=r.t.trim()?r.d:pd});
-  const used=new Set,out=new Array(rows.length);
-  rows.forEach((r,i)=>{const j=old.findIndex((b,k)=>!used.has(k)&&b.t.replace(/\n/g,' ')===r.t);if(j>=0){used.add(j);out[i]=old[j];old[j].d=r.d}});
-  rows.forEach((r,i)=>{if(out[i])return;if(old[i]&&!used.has(i)){used.add(i);out[i]=Object.assign(old[i],{t:r.t,d:r.d})}else out[i]={t:r.t,d:r.d}});
-  return out.length?out:[{t:'',d:0}]}
+
 // ---- Share / download
 async function exportOf(it){const clean=s=>(s||'item').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,80)||'item';
-  if(it.type==='pdf'||it.type==='web'){const d=items.get(it.src)?.data;if(!d)throw Error('The file has not reached this device yet. Sync first.');const b=await(await fetch(d)).blob(),pdf=it.type==='pdf';
+  if(it.type==='pdf'||it.type==='web'){const d=await fileData(it.src);if(!d)throw Error('The file has not reached this device yet. Sync first.');const b=await(await fetch(d)).blob(),pdf=it.type==='pdf';
     return{blob:new Blob([b],{type:pdf?'application/pdf':'text/html'}),name:clean(nameOf(it).replace(/\.(pdf|html?|docx?|pptx?)$/i,''))+(pdf?'.pdf':'.html')}}
   if(it.type==='page')return{blob:new Blob([(it.title?'# '+it.title+'\n\n':'')+(it.md??toMd(it.blocks))],{type:'text/markdown'}),name:clean(it.title)+'.md'};
   if(it.type==='draw'){const c=drawPng(it);if(!c)throw Error('This drawing is empty.');return{blob:await new Promise(ok=>c.toBlob(ok,'image/png')),name:clean(nameOf(it))+'.png'}}
@@ -1365,7 +1368,7 @@ const fitText=(ctx,t,w)=>{t=String(t||'');if(ctx.measureText(t).width<=w)return 
 const pdfDocs=new Map,pdfPages=new Map;
 function pdfThumb(o){const key=o.ref+'|'+o.page+'|'+Math.ceil(o.w/150);if(pdfPages.has(key))return pdfPages.get(key)||null;pdfPages.set(key,null);
   (async()=>{try{if(!globalThis.pdfjsLib)return;pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';let doc=pdfDocs.get(o.ref);
-    if(!doc){const d=items.get(items.get(o.ref)?.src)?.data;if(!d)return;doc=await pdfjsLib.getDocument({data:await(await fetch(d)).arrayBuffer(),isEvalSupported:false}).promise;pdfDocs.set(o.ref,doc)}
+    if(!doc){const d=await fileData(items.get(o.ref)?.src);if(!d)return;doc=await pdfjsLib.getDocument({data:await(await fetch(d)).arrayBuffer(),isEvalSupported:false}).promise;pdfDocs.set(o.ref,doc)}
     const pg=await doc.getPage(Math.min(Math.max(1,o.page||1),doc.numPages)),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(1400,Math.max(300,o.w*2))/v0.width}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;
     await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;pdfPages.set(key,c);if(o.fit){o.h=o.w*v0.height/v0.width;delete o.fit}window.dispatchEvent(new Event('kintsu-draw'))}catch{}})();return null}
 const parseClock=t=>{t=String(t).trim();if(/^\d+$/.test(t))return+t;const p=t.split(':').map(Number);return p.some(isNaN)?0:p.reduce((a,x)=>a*60+x,0)};
@@ -1401,8 +1404,8 @@ function drawing(it){it.objs||=[];it.view||={x:0,y:0,z:1};keepAwake();
   const makeLive=o=>{const e=h('div',{className:'live'}),fr=h('iframe',{allow:'autoplay; encrypted-media; fullscreen; picture-in-picture',allowFullscreen:true,referrerPolicy:'strict-origin-when-cross-origin'}),hd=h('div',{className:'lh'});e.append(hd,fr);e._fr=fr;e._hd=hd;return e};
   const fillLive=(o,e)=>{const key=o.kind==='video'?o.yt+'|'+o.at:o.ref+'|'+o.pos+'|'+o.sec;if(e.dataset.k===key)return;e.dataset.k=key;const info=embedInfo(o);e._hd.textContent=info.icon+' '+info.title+(info.sub?' · '+info.sub:'');
     if(o.kind==='video'){if(location.protocol.startsWith('http'))e._fr.src='https://www.youtube.com/embed/'+o.yt+'?start='+Math.floor(o.at||0)+'&playsinline=1&rel=0&enablejsapi=1&origin='+encodeURIComponent(location.origin);else e._fr.srcdoc='<body style="font:14px sans-serif;padding:12px">Videos play when Kintsu is opened from a web address, not as a file.</body>'}
-    else{e._fr.setAttribute('sandbox','allow-same-origin');const d=items.get(items.get(o.ref)?.src)?.data;if(!d){e._fr.srcdoc='<body>The file has not reached this device yet.</body>';return}
-      fetch(d).then(r=>r.text()).then(html=>{e._fr.onload=()=>{try{const doc=e._fr.contentDocument,el=doc.scrollingElement;if(o.sec!=null)doc.querySelectorAll('h1,h2,h3')[o.sec]?.scrollIntoView();else if(o.pos)el.scrollTop=(el.scrollHeight-el.clientHeight)*o.pos/100}catch{}};
+    else{e._fr.setAttribute('sandbox','allow-same-origin');
+      fileData(items.get(o.ref)?.src).then(d=>{if(!d){e._fr.srcdoc='<body>The file has not reached this device yet.</body>';throw 0}return fetch(d)}).then(r=>r.text()).then(html=>{e._fr.onload=()=>{try{const doc=e._fr.contentDocument,el=doc.scrollingElement;if(o.sec!=null)doc.querySelectorAll('h1,h2,h3')[o.sec]?.scrollIntoView();else if(o.pos)el.scrollTop=(el.scrollHeight-el.clientHeight)*o.pos/100}catch{}};
         e._fr.srcdoc=html.replace(/<head[^>]*>/i,m=>m+'<meta http-equiv="Content-Security-Policy" content="script-src \'none\'"><base target="_blank">')}).catch(()=>{})}};
   const mountLive=()=>{const want=new Set(objs.filter(isLive));for(const[o,e]of els)if(!want.has(o)){e.remove();els.delete(o);active.delete(o)}
     for(const o of want){let e=els.get(o);if(!e){e=makeLive(o);els.set(o,e);liveBox.append(e)}fillLive(o,e);e.style.width=o.w+'px';e.style.height=o.h+'px';e.style.transform='translate('+(o.x-V.x)*V.z+'px,'+(o.y-V.y)*V.z+'px) scale('+V.z+')';e.classList.toggle('act',active.has(o))}};
@@ -1423,7 +1426,7 @@ function drawing(it){it.objs||=[];it.view||={x:0,y:0,z:1};keepAwake();
   const pick=p=>{for(let i=objs.length-1;i>=0;i--)if(nearObj(objs[i],p[0],p[1],9/V.z))return objs[i];return null};
   const onHandle=p=>{if(!sel)return false;const b=bbox(sel),pd=6/V.z;return Math.hypot(p[0]-(b.x2+pd),p[1]-(b.y2+pd))<20/V.z};
   const startAsk=(yt,title,at,ref,fn)=>askText('Start at (m:ss or seconds)',clock(at||0),t=>fn({yt,title,ref,at:parseClock(t)}),false);
-  const webPick=async(w,done)=>{let html='';try{html=await(await fetch(items.get(w.src).data)).text()}catch{}const heads=[...new DOMParser().parseFromString(html,'text/html').querySelectorAll('h1,h2,h3')].map((x,i)=>({t:x.textContent.trim(),i})).filter(x=>x.t);
+  const webPick=async(w,done)=>{let html='';try{html=await(await fetch(await fileData(w.src))).text()}catch{}const heads=[...new DOMParser().parseFromString(html,'text/html').querySelectorAll('h1,h2,h3')].map((x,i)=>({t:x.textContent.trim(),i})).filter(x=>x.t);
     menuDialog('Which part?',[{icon:'file',label:'From the start',fn:()=>done({pos:0,sec:null,secText:''})},{icon:'list',label:'Position in the page (%)',fn:()=>askText('Position, 0 to 100 %','50',v=>done({pos:Math.min(100,Math.max(0,+v||0)),sec:null,secText:''}),false)},...heads.slice(0,40).map(x=>({icon:'list',label:x.t.slice(0,48),fn:()=>done({sec:x.i,secText:x.t.slice(0,40),pos:0})}))])};
   const openObj=o=>{if(o.kind==='video'){const v=o.ref&&items.get(o.ref);if(v&&!v.deleted)video(v,o.at);else window.open('https://youtu.be/'+o.yt+'?t='+Math.floor(o.at||0),'_blank','noopener')}else if(o.kind==='pdf'&&items.get(o.ref)&&!items.get(o.ref).deleted)reader(items.get(o.ref),{at:o.page||1});else if(o.kind==='web'&&items.get(o.ref)&&!items.get(o.ref).deleted)webreader(items.get(o.ref),{at:o.pos||undefined,sec:o.sec??undefined});else if(o.kind==='todo'){const t=items.get(o.ref);if(t&&!t.deleted)todoSheet(t,()=>{redraw();syncUi()})}else if(o.kind==='link')window.open(o.url,'_blank','noopener');else if(o.ref){const x=items.get(o.ref);if(x&&!x.deleted)open(x)}};
   const editObj=o=>{if(o.k==='embed'){if(o.kind==='video')return startAsk(o.yt,o.title,o.at,o.ref,v=>change(o,q=>q.at=v.at));if(o.kind==='pdf')return askText('Page number',String(o.page||1),v=>change(o,q=>{q.page=Math.max(1,parseInt(v)||1)}),false);if(o.kind==='web'){const w=items.get(o.ref);if(w)webPick(w,v=>change(o,q=>Object.assign(q,v)))}return}
@@ -1628,15 +1631,15 @@ function applyPrefs(startup){const it=items.get('prefs');if(!it||it.deleted||!it
   for(const [k,v] of Object.entries(it.vals))if(localStorage.getItem(k)!==v){localStorage.setItem(k,v);changed=true}
   for(const k of Object.keys(prefsNow()))if(!(k in it.vals)){localStorage.removeItem(k);changed=true}
   localStorage.setItem('prefsRev',it.rev);if(changed&&!startup)updateBanner('Settings changed on another device','Reload',()=>location.reload());return startup&&changed}
-setInterval(()=>{try{if(items.size)savePrefs()}catch{}},15000);
+setInterval(()=>{try{if(!document.hidden&&items.size)savePrefs()}catch{}},15000);
 
 // ---- ReadEra style: book rows with a cover, size and progress; reader with Contents / Bookmarks / Quotes
 Object.assign(ICONS,{translate:'M4 5h8M8 3v2M6 5c0 4 3 7 6 8M12 5c0 4-3 7-6 8M13 21l4-10 4 10M14.5 18h5',quote:'M7 7h4v4c0 3-1 5-4 6M15 7h4v4c0 3-1 5-4 6'});
 let coverChain=Promise.resolve();
-const doCover=async(i,cover)=>{if(i.cover||i.deleted||!globalThis.pdfjsLib)return;try{const d=items.get(i.src)?.data;if(!d)return;pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const doCover=async(i,cover)=>{if(i.cover||i.deleted||!globalThis.pdfjsLib)return;try{const d=await fileData(i.src);if(!d)return;pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     const pdf=await pdfjsLib.getDocument({data:await(await fetch(d)).arrayBuffer(),isEvalSupported:false}).promise,pg=await pdf.getPage(1),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:170/v0.width}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;
     await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;i.cover=c.toDataURL('image/jpeg',.7);i.pages=pdf.numPages;save(i,1);pdf.destroy();if(cover.isConnected)cover.replaceChildren(h('img',{src:i.cover,alt:''}))}catch{}};
-function bookRow(i,refresh){const isV=i.type==='video',bytes=(items.get(i.src)?.data||'').length*.75,size=isV?'':bytes>1e6?(bytes/1e6).toFixed(1)+' MB':Math.max(1,Math.round(bytes/1e3))+' KB',fmt=isV?'YouTube':i.type==='pdf'?'PDF':i.fmt==='pptx'?'PPTX':i.fmt==='docx'?'DOCX':'HTML',
+function bookRow(i,refresh){const isV=i.type==='video',bytes=sizeOf(items.get(i.src))*.75,size=isV?'':bytes>1e6?(bytes/1e6).toFixed(1)+' MB':Math.max(1,Math.round(bytes/1e3))+' KB',fmt=isV?'YouTube':i.type==='pdf'?'PDF':i.fmt==='pptx'?'PPTX':i.fmt==='docx'?'DOCX':'HTML',
     pct=isV?Math.round(progOf(i)*100):i.type==='pdf'?(i.pages&&i.last?Math.min(100,Math.round(i.last/i.pages*100)):0):(i.last||0),cover=isV?thumbEl(i,'cover wide'):h('div',{className:'cover t-'+i.type});
   if(!isV){if(i.cover)cover.append(h('img',{src:i.cover,alt:''}));else{cover.append(h('span',{className:'cx',textContent:fmt}));if(i.type==='pdf')coverChain=coverChain.then(()=>doCover(i,cover))}}
   const star=I('star','Favorite',()=>{i.fav=!i.fav;save(i,1);drawNav();refresh()});star.classList.toggle('on',!!i.fav);

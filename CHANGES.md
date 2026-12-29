@@ -1,9 +1,32 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v72` → `kintsu-v73`) and name the zip with the same number.
+(e.g. `kintsu-v77` → `kintsu-v78`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v77 — Updates install themselves
+- Updating now refreshes the browser's own copies of the app files first, then installs. If the new version does not take over within a few seconds it cleans up and restarts by itself, so Reinstall app files is no longer needed.
+- If the app comes back still on the old version after an update, it repeats the clean reinstall once automatically.
+- Reinstall app files stays under Troubleshooting for emergencies.
+
+## v76 — Files stay in storage, not in memory
+- Big PDF and web/Word/PowerPoint files (over about 150 KB) are no longer kept in memory. The app keeps a small stub; the file is read from the database only when opened (`fileData`), with the last two kept in a short cache.
+- Startup loads items one by one and drops big files straight away, so memory stays low even with a large library.
+- Saving, renaming, backup, restore and sync all still carry the full file (stubs are expanded when sending or backing up, and never overwrite the stored file).
+- Pictures, audio and small files are unchanged (they are shown instantly, so they stay in memory).
+- Nothing to migrate: the database format is the same, so you can go back to v75 safely.
+
+## v75 — Lighter and quieter
+- Background timers (sync, dock, wake lock, prefs, review check) now pause while the app is in the background.
+- Faster item lookups (the main list scan no longer builds a copy first).
+- Removed unused code (a duplicate Settings screen and three unused helpers) and CSS comments.
+
+## v74 — Box highlights removed
+- Removed the old box highlight feature from PDFs: the Draw highlight boxes switch is gone and existing boxes are cleared when a PDF opens. Text highlights are unchanged.
+
+## v73 — Delete box highlights
+- Tap a box highlight in a PDF: Make a card or Delete highlight. Before, deleting a box needed the Draw highlight boxes switch.
 
 ## v72 — Full screen hides the toolbar
 - In reader full screen the top toolbar is hidden. A small floating pair at the top right opens Notes and cards or exits full screen.
