@@ -1,9 +1,14 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v78` → `kintsu-v79`) and name the zip with the same number.
+(e.g. `kintsu-v79` → `kintsu-v80`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v79 — Tap anywhere to close pop-ups
+- Tapping the video, PDF, Word, PowerPoint or web page closes the Add card pop-up and the Notes/Cards panel. In video full screen a tap on the video itself now closes the panel too.
+- In readers, only a real tap closes the panel. Scrolling, pinching or selecting text keeps it open.
+- In normal (non pop-up) view, tapping outside the card form closes it only if it is empty, so nothing you typed is lost.
 
 ## v78 — Tap outside closes reader pop-ups
 - In PDF, Word, PowerPoint and web readers, tapping the page closes the Notes/Cards pop-up (in full screen and for the Card pop-up), like the video. Tapping inside it, on its tabs, or on the toolbar buttons keeps it.

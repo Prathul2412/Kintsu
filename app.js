@@ -1,4 +1,4 @@
-const APP_VERSION=78;
+const APP_VERSION=79;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -181,7 +181,7 @@ function side(src,now,jump,pre,repaint,only,snap){const box=h('aside'),video=src
     ...(!only&&src.ann?.length?[h('b',{textContent:'Annotations'}),...[...src.ann].sort((a,b)=>a.p-b.p).map(a=>{const n=a.id?live('card').filter(c=>c.ref===src.id&&c.mark===a.id).length:0,show=()=>{if(!n)return;only=a.id;pre=null;d=null;draw()};return h('div',{className:'item'},
       h('div',{className:'meta'},B(posLabel(src,a.p),()=>jump(a.p)),B(n?n+(n>1?' cards':' card'):'no cards',show,n?'cnt':'cnt none'),dots(B('Make card',()=>{pre=a;d=null;draw()}),n>0&&B('Show cards',show),B('Delete',()=>{src.ann.splice(src.ann.indexOf(a),1);save(src,1);repaint();draw()}))),
       h('blockquote',{textContent:a.text}),h('small',{textContent:a.note||''}))})]:[])].filter(Boolean));
-    if(d){const el=h('dialog',{className:'big quick'+(['basic','reverse','typed'].includes(d.kind)?' plain':''),oncancel:e=>{e.preventDefault();d=pre=null;fin();draw()}},form().filter(Boolean));box.append(el);queueMicrotask(()=>{if(!el.isConnected)return;el.showModal();if(!d.card||d.kind!=='image')el.querySelector('textarea')?.focus()})}};
+    if(d){const el=h('dialog',{className:'big quick'+(['basic','reverse','typed'].includes(d.kind)?' plain':''),onclick:e=>{if(e.target!==el)return;const r=el.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)return;const pop=document.body.classList.contains('vtheater')||document.body.classList.contains('rfs');if(pop||![...el.querySelectorAll('textarea')].some(t=>t.value))el.dispatchEvent(new Event('cancel',{cancelable:true}))},oncancel:e=>{e.preventDefault();d=pre=null;fin();draw()}},form().filter(Boolean));box.append(el);queueMicrotask(()=>{if(!el.isConnected)return;el.showModal();if(!d.card||d.kind!=='image')el.querySelector('textarea')?.focus()})}};
   draw();box.newCard=start;return box}
 function video(v,start,opts={}){keepAwake();const t0=start??v.last??0;let time=t0;const web=location.protocol.startsWith('http'),f=h('iframe',{referrerPolicy:'strict-origin-when-cross-origin',allow:'autoplay; encrypted-media; fullscreen; picture-in-picture',allowFullscreen:true});
   if(web)f.src='https://www.youtube.com/embed/'+v.yt+'?enablejsapi=1&playsinline=1&start='+Math.floor(t0)+'&origin='+encodeURIComponent(location.origin);
@@ -197,11 +197,12 @@ function video(v,start,opts={}){keepAwake();const t0=start??v.last??0;let time=t
   const cards=side(v,()=>Math.floor(time),seek);list();
   const pane=h('div',{className:'vpane'}),tabs=h('div',{className:'rptabs vt'}),body=h('div',{className:'vbody'}),notesBox=h('div',{className:'vnotes'},notes,h('small',{textContent:'Enter adds a timestamped line. Tap a time to jump there.'}),stamps);
   const showTab=t=>{PS('vtab',t);tabs.replaceChildren(...[['notes','NOTES'],['cards','CARDS']].map(([k,l])=>h('button',{className:t===k?'on':'',textContent:l,onclick:()=>showTab(k)})),h('span',{className:'sp'}),(x=>{x.classList.add('tx');return x})(I('x','Close',()=>closePane())));body.replaceChildren(t==='notes'?notesBox:cards);cards.hidden=false};
-  const closePane=()=>{if(th){pane.classList.add('shut');cb.classList.remove('go')}};
+  const closePane=()=>{if(th){pane.classList.add('shut');cb.classList.remove('go');catchSync()}};
   pane.append(tabs,body);showTab(PG('vtab','notes'));
-  const cb=I('panel','Notes and cards',()=>{if(th){pane.classList.toggle('shut');cb.classList.toggle('go',!pane.classList.contains('shut'))}else{pane.hidden=!pane.hidden;cb.classList.toggle('go',!pane.hidden)}}),outside=e=>{if(th&&!pane.classList.contains('shut')&&!pane.contains(e.target)&&!cb.contains(e.target)&&!e.target.closest?.('dialog'))closePane()};document.addEventListener('pointerdown',outside,true);cb.classList.add('go');
+  const cb=I('panel','Notes and cards',()=>{if(th){pane.classList.toggle('shut');cb.classList.toggle('go',!pane.classList.contains('shut'));catchSync()}else{pane.hidden=!pane.hidden;cb.classList.toggle('go',!pane.hidden)}}),outside=e=>{if(th&&!pane.classList.contains('shut')&&!pane.contains(e.target)&&!cb.contains(e.target)&&!e.target.closest?.('dialog'))closePane()};document.addEventListener('pointerdown',outside,true);cb.classList.add('go');
   const rates=[.75,1,1.25,1.5,2];let rate=1,loop=null,lt=null;
-  let th=false;const setTheater=on=>{th=on;document.body.classList.toggle('vtheater',on);thB.classList.toggle('go',on);if(on){pane.hidden=false;pane.classList.add('shut');cb.classList.remove('go');document.documentElement.requestFullscreen?.().catch(()=>{})}else{pane.classList.remove('shut');pane.hidden=false;cb.classList.add('go');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}},
+  let th=false;const vc=h('div',{className:'vcatch',hidden:true,onpointerdown:()=>closePane()});document.body.append(vc);const catchSync=()=>{vc.hidden=!(th&&!pane.classList.contains('shut'))};
+  const setTheater=on=>{th=on;document.body.classList.toggle('vtheater',on);thB.classList.toggle('go',on);if(on){pane.hidden=false;pane.classList.add('shut');cb.classList.remove('go');document.documentElement.requestFullscreen?.().catch(()=>{})}else{pane.classList.remove('shut');pane.hidden=false;cb.classList.add('go');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catchSync()},
     thB=I('maximize','Full screen',()=>setTheater(!th)),onFs=()=>{if(!document.fullscreenElement&&th)setTheater(false)};document.addEventListener('fullscreenchange',onFs);
   const head=tools(v,[I('plus','Card at this moment',()=>{cmd('pauseVideo');if(th)closePane();else{pane.hidden=false;cb.classList.add('go')}showTab('cards');cards.afterSave=()=>cmd('playVideo');cards.newCard('basic')}),cb,thB],()=>[
     {short:'Speed '+rate+'×',icon:'play',label:'Playback speed: '+rate+'×',fn:()=>{rate=rates[(rates.indexOf(rate)+1)%rates.length];cmd('setPlaybackRate',[rate])}},
@@ -210,7 +211,7 @@ function video(v,start,opts={}){keepAwake();const t0=start??v.last??0;let time=t
     {q:0,icon:'external',label:'Open on YouTube',fn:()=>window.open('https://www.youtube.com/watch?v='+v.yt,'_blank','noopener')}]);
   const poster=h('img',{src:'https://i.ytimg.com/vi/'+v.yt+'/hqdefault.jpg',alt:'',onerror:e=>e.target.remove()}),vf=h('div',{className:'vframe'},poster,h('i',{className:'vspin'}),f),prevLoad=f.onload;f.onload=()=>{prevLoad?.();setTimeout(()=>vf.classList.add('ready'),250)};setTimeout(()=>vf.classList.add('ready'),6000);
   show(head,h('div',{className:'split vsplit'},h('div',{className:'vmain'},h('h2',{textContent:v.title}),vf,warn),pane));
-  addEventListener('message',on);if(opts.theater)setTimeout(()=>setTheater(true),0);cleanup=()=>{removeEventListener('message',on);clearInterval(lt);document.removeEventListener('pointerdown',outside,true);document.removeEventListener('fullscreenchange',onFs);document.body.classList.remove('vtheater');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}}
+  addEventListener('message',on);if(opts.theater)setTimeout(()=>setTheater(true),0);cleanup=()=>{vc.remove();removeEventListener('message',on);clearInterval(lt);document.removeEventListener('pointerdown',outside,true);document.removeEventListener('fullscreenchange',onFs);document.body.classList.remove('vtheater');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}}
 // drag to draw boxes (stored as fractions); tap a box to remove it
 function boxes(wrap,list,on,changed){const paint=()=>{wrap.querySelectorAll('.box').forEach(x=>x.remove());list().forEach(r=>{const d=h('div',{className:'box',onpointerdown:e=>{if(!on())return;e.stopPropagation();if(confirm('Remove this box?')){changed(r,true);paint()}}});
   Object.assign(d.style,{left:r.x*100+'%',top:r.y*100+'%',width:r.w*100+'%',height:r.h*100+'%'});wrap.append(d)})};
@@ -308,8 +309,12 @@ async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'O
   const readPanel=async(tab='notes',o={})=>{const body=h('div',{className:'rpbody'}),close=()=>panel.replaceChildren(),go=n=>{close();jump(n)};
     const tabs=h('div',{className:'rptabs'},...[['marks','BOOKMARKS'],['notes','ANNOTATIONS'],['cards','CARDS']].map(([k,l])=>h('button',{className:tab===k?'on':'',onclick:()=>readPanel(k,{pop:o.pop}),textContent:l})),I('x','Close',close));
     panel.replaceChildren(h('div',{className:'rpanel'+(o.pop?' pop':'')},tabs,body));
-    if(o.pop||document.body.classList.contains('rfs')){const out=e=>{const r=panel.firstChild;if(!r||!r.isConnected){document.removeEventListener('pointerdown',out,true);return}
-      if(r.contains(e.target)||e.target.closest?.('#rfsbar,.top,dialog,#tray,#updbar'))return;document.removeEventListener('pointerdown',out,true);close()};setTimeout(()=>document.addEventListener('pointerdown',out,true),0)}
+    if(o.pop||document.body.classList.contains('rfs')){let t0=null;const stop=()=>{document.removeEventListener('pointerdown',dn,true);document.removeEventListener('pointerup',up,true)},
+      dn=e=>{t0=e.isPrimary?{x:e.clientX,y:e.clientY,t:Date.now(),el:e.target}:null},
+      up=e=>{const r=panel.firstChild;if(!r||!r.isConnected)return stop();const s=t0;t0=null;
+        if(!s||!e.isPrimary||Math.hypot(e.clientX-s.x,e.clientY-s.y)>10||Date.now()-s.t>600)return;
+        if(r.contains(s.el)||s.el.closest?.('#rfsbar,.top,dialog,#tray,#updbar'))return;stop();close()};
+      setTimeout(()=>{document.addEventListener('pointerdown',dn,true);document.addEventListener('pointerup',up,true)},0)}
     if(tab==='cards'){body.className='rpbody cards';body.append(side(p,()=>cur,go,o.pre,repaint,o.only,snap))}
     else if(tab==='marks'){const qs=[...p.marks].sort((a,b)=>a.p-b.p);
       body.replaceChildren(h('button',{className:'rpadd',onclick:()=>markDlg()},ico('bookmark',18),h('span',{textContent:'Add bookmark for page '+cur})),...(qs.length?qs.map(m=>h('div',{className:'rprow'},h('button',{className:'rpmain',onclick:()=>go(m.p)},h('span',{textContent:m.note||'Page '+m.p}),h('small',{textContent:'Page '+m.p})),
@@ -718,8 +723,12 @@ async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p'
   const readPanel=(tab='notes',o={})=>{const body=h('div',{className:'rpbody'}),close=()=>panel.replaceChildren(),go=pc=>{close();jump(pc)};
     const tabs=h('div',{className:'rptabs'},...[['marks','BOOKMARKS'],['notes','ANNOTATIONS'],['cards','CARDS']].map(([k,l])=>h('button',{className:tab===k?'on':'',onclick:()=>readPanel(k,{pop:o.pop}),textContent:l})),I('x','Close',close));
     panel.replaceChildren(h('div',{className:'rpanel'+(o.pop?' pop':'')},tabs,body));
-    if(o.pop||document.body.classList.contains('rfs')){const out=e=>{const r=panel.firstChild;if(!r||!r.isConnected){document.removeEventListener('pointerdown',out,true);return}
-      if(r.contains(e.target)||e.target.closest?.('#rfsbar,.top,dialog,#tray,#updbar'))return;document.removeEventListener('pointerdown',out,true);close()};setTimeout(()=>document.addEventListener('pointerdown',out,true),0)}
+    if(o.pop||document.body.classList.contains('rfs')){let t0=null;const stop=()=>{document.removeEventListener('pointerdown',dn,true);document.removeEventListener('pointerup',up,true)},
+      dn=e=>{t0=e.isPrimary?{x:e.clientX,y:e.clientY,t:Date.now(),el:e.target}:null},
+      up=e=>{const r=panel.firstChild;if(!r||!r.isConnected)return stop();const s=t0;t0=null;
+        if(!s||!e.isPrimary||Math.hypot(e.clientX-s.x,e.clientY-s.y)>10||Date.now()-s.t>600)return;
+        if(r.contains(s.el)||s.el.closest?.('#rfsbar,.top,dialog,#tray,#updbar'))return;stop();close()};
+      setTimeout(()=>{document.addEventListener('pointerdown',dn,true);document.addEventListener('pointerup',up,true)},0)}
     if(tab==='cards'){body.className='rpbody cards';body.append(side(p,pct,go,o.pre,repaint,o.only))}
     else if(tab==='marks'){const qs=[...p.marks].sort((a,b)=>a.p-b.p);
       body.replaceChildren(h('button',{className:'rpadd',onclick:()=>markDlg()},ico('bookmark',18),h('span',{textContent:'Add bookmark for '+lbl(pct()).toLowerCase()})),...(qs.length?qs.map(m=>h('div',{className:'rprow'},h('button',{className:'rpmain',onclick:()=>go(m.p)},h('span',{textContent:m.note||lbl(m.p)}),h('small',{textContent:lbl(m.p)})),
