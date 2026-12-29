@@ -225,6 +225,20 @@ nav .navsearch span{flex:1;display:inline}nav .navsearch kbd{font:inherit;font-s
 .hcard{display:flex;flex-direction:column;gap:6px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
 .hcard.tap{cursor:pointer}.hic{color:var(--acc)}.hbig{font-size:1.1rem;line-height:1.3}.hcard small{color:var(--mute)}.hcard button{margin-top:6px}
 .hrecent .rprow{border-radius:0}.hrecent .rprow>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* v50 */
+.selbar[hidden]{display:none!important}
+dialog.big.quick{width:min(94vw,560px);height:auto;max-height:90dvh}dialog.quick textarea{width:100%;margin:4px 0}
+.qopt{margin:6px 0}.qopt summary{color:var(--mute);cursor:pointer;padding:4px 0}
+.themebox h3{margin:20px 0 8px;font-size:.78rem;font-weight:600;color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
+.themebox .seg{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.themebox .seg button:not(.sw){border:1px solid var(--line);background:none;color:var(--ink);padding:8px 16px;border-radius:999px}
+.themebox .seg button.on:not(.sw){background:var(--acc);border-color:var(--acc);color:var(--on)}
+.themebox .sw{width:32px;height:32px;padding:0;border-radius:50%;border:2px solid transparent}.themebox .sw.on{border-color:var(--ink)}
+.linkb{background:none;border:0;color:var(--mute);padding:14px 0;text-decoration:underline}
+body:has(dialog.plain[open]) .dock{display:none!important}
+input[type=range],input[type=checkbox]{accent-color:var(--acc)}
+/* v51 */
+button.danger{color:#e5484d}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>

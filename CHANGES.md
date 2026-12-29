@@ -1,9 +1,32 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v49` → `kintsu-v50`) and name the zip with the same number.
+(e.g. `kintsu-v51` → `kintsu-v52`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v51 (2026-12-29)
+Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
+
+### Added
+- **Empty recycle bin** button (top right of the Recycle bin, asks to confirm). It permanently removes everything in the bin and frees the space; the removal also reaches your other devices on the next sync.
+
+### Removed
+- **"Mark as read" tick** on Library rows. The progress line already shows how far you are; the row now has just the star and ⋮.
+
+## v50 (2026-12-29)
+Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
+
+### Fixed
+- **The Copy / Highlight / Card bar showed all the time** in the PDF reader. It now appears only while text is selected.
+- **"Sync failed: Popup window closed".** This appeared when the Google sign-in window was closed or blocked (Google sign-in passes expire after about an hour, and some browsers stop them renewing quietly). Sign-in problems now just turn the sync dot orange ("tap to try again"); the red pop-up is kept only for real errors such as no internet.
+- Home icon missing from the sidebar until it was redrawn.
+
+### Changed
+- **Adding a card inside a PDF, web page or video is now a small form**: Front, Back, Save. Ctrl+Enter saves, the cursor starts in Front, the deck and timestamp options are tucked under "Deck", and the editor toolbar stays out of the way for basic cards. In a video, + pauses it and it resumes playing after you save or cancel. The full Anki-style Add screen is unchanged for cards made outside a file.
+- **⋮ menu cleaned up.** Tiles: Find and Read aloud (PDF/web), Speed and Loop (video), plus Favorite and Share. List: Rename, Move to folder, More… (Tags, Download, Exam date or FSRS), and Delete. Full screen is no longer in reader menus (it is in the sidebar). *Draw highlight boxes* moved into PDF settings.
+- **Web page reader** now has the same top bar as the PDF reader: a bookmark button (asks why) and a Reading settings sheet (Color mode, Text size) instead of eight menu entries.
+- **Appearance settings reduced to three choices:** Theme, Accent (7 colours) and Text size, with chips that follow the accent. Font, Card text size, Roundness, the custom colour picker and the preview were removed. Sliders and tick boxes now use the accent colour.
 
 ## v49 (2026-12-29)
 Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
