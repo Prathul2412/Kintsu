@@ -1,6 +1,6 @@
 // Kintsu service worker. The app files (cache V) are replaced on every release;
 // the big libraries (cache L) are kept between releases, so updates stay small.
-const V='kintsu-v37',L='kintsu-libs-1',
+const V='kintsu-v39',L='kintsu-libs-1',
   SHELL=['./','index.html','app.js','manifest.json','icon-192.png','icon-512.png'],
   LIBS=['sql-wasm.js','sql-wasm.wasm','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil((async()=>{

@@ -1,9 +1,32 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v37` → `kintsu-v38`) and name the zip with the same number.
+(e.g. `kintsu-v39` → `kintsu-v40`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v39 (2026-12-29)
+Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
+
+### Changed
+- **Papers are a plain Markdown editor, like Obsidian.** One text, stored exactly as you type it (nothing is turned into bullets). The eye button switches to the rendered page (headings, lists, `- [ ]` tasks you can tick, quotes, code blocks, pictures, `![[Drawing]]`). The outline view, the `Q >> A` / `Term <> Def` / `{{cloze}}` card lines, "card lines" counter and "Review this paper" are gone from papers. Old papers are converted once to Markdown (indented lines become `- ` lists). Existing cards you made elsewhere are not touched.
+- **Remove unlinked cards now lets you choose.** Cards are listed in two groups (file deleted / not linked to any file), then by deck, each with a checkbox. Tick a whole group, a whole deck or single cards, then *Remove N selected*. Cards whose file was deleted start ticked; cards in decks that were never linked start unticked. Removed cards go to the Recycle bin.
+
+### Notes
+- Selecting text in a paper still gives Copy, Link to card and Note (notes and linked cards panel). Tasks screen lists `- [ ]` lines from papers.
+
+## v38 (2026-12-29)
+Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
+
+### Added
+- **Remove unlinked cards**: Settings > Import and export > *Remove unlinked cards*. Two groups: cards whose PDF, web page or paper was deleted, and cards not linked to any file at all (typed by hand or imported from Anki). Each group has its own remove button. Removed cards go to the Recycle bin first.
+- **Drawing board now works like Excalidraw**: floating toolbar with Move canvas, Select, Rectangle, Diamond, Ellipse, Arrow, Line, Pen, Text, Sticky note and Eraser (keys V R D O A L P T N E H, Ctrl+Z). Select an object to move it, resize it from the round handle, change colour, line width or fill, duplicate, bring to front or delete it. Undo/redo covers moves and resizes. Handwriting-style text.
+- **Put your things on the board**: the + button adds sticky notes, tasks, papers, PDFs or web pages from your library, links and pictures. Tap a placed item twice (or press Open) to open it. Task cards show their done state live.
+- **Papers are now a Markdown editor first**: papers open in Markdown view. The button next to the eye switches to the old outline view and remembers your choice. Card lines (`Q >> A`, `Term <> Def`, `{{cloze}}`) and reviewing work as before.
+- **Tasks redesigned like a planner**: Inbox, Today, Upcoming and All tabs with counts; an Overdue section with *Move to today*; "Done 2 of 7 · 1 h 20 min left · 1 overdue" with a progress bar. Tap a task for date, time, duration, project, priority, labels, first step, subtasks, notes, Done and **Start focus** (a countdown timer for the task's duration that logs focused minutes).
+
+### Changed
+- Drawing no longer stays on the same tool after each shape; it returns to Select so you can move what you just drew.
 
 ## v37 (2026-12-29)
 Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
