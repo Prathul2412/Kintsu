@@ -1,9 +1,17 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v70` → `kintsu-v71`) and name the zip with the same number.
+(e.g. `kintsu-v72` → `kintsu-v73`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v72 — Full screen hides the toolbar
+- In reader full screen the top toolbar is hidden. A small floating pair at the top right opens Notes and cards or exits full screen.
+
+## v71 — PDF zoom, rotation, toolbar
+- Pinch zoom in the PDF zooms around your fingers and stays on the same page (it used to jump to the top of the page). Pinching outside the pages no longer zooms the whole app.
+- Turning the phone keeps the page you were on and redraws the pages for the new width.
+- Reader toolbar buttons are a little tighter on phones so Full screen and ⋮ always fit.
 
 ## v70 — Selection card pops up
 - Select text in a PDF, Word, PowerPoint or web page and tap Card (or Make a card on a highlight): the card form opens as a small top-right pop-up, not a full-page panel. The ⋮ bookmarks/annotations/cards panel is unchanged.
