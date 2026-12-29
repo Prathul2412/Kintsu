@@ -1,4 +1,4 @@
-const APP_VERSION=77;
+const APP_VERSION=78;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -308,6 +308,8 @@ async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'O
   const readPanel=async(tab='notes',o={})=>{const body=h('div',{className:'rpbody'}),close=()=>panel.replaceChildren(),go=n=>{close();jump(n)};
     const tabs=h('div',{className:'rptabs'},...[['marks','BOOKMARKS'],['notes','ANNOTATIONS'],['cards','CARDS']].map(([k,l])=>h('button',{className:tab===k?'on':'',onclick:()=>readPanel(k,{pop:o.pop}),textContent:l})),I('x','Close',close));
     panel.replaceChildren(h('div',{className:'rpanel'+(o.pop?' pop':'')},tabs,body));
+    if(o.pop||document.body.classList.contains('rfs')){const out=e=>{const r=panel.firstChild;if(!r||!r.isConnected){document.removeEventListener('pointerdown',out,true);return}
+      if(r.contains(e.target)||e.target.closest?.('#rfsbar,.top,dialog,#tray,#updbar'))return;document.removeEventListener('pointerdown',out,true);close()};setTimeout(()=>document.addEventListener('pointerdown',out,true),0)}
     if(tab==='cards'){body.className='rpbody cards';body.append(side(p,()=>cur,go,o.pre,repaint,o.only,snap))}
     else if(tab==='marks'){const qs=[...p.marks].sort((a,b)=>a.p-b.p);
       body.replaceChildren(h('button',{className:'rpadd',onclick:()=>markDlg()},ico('bookmark',18),h('span',{textContent:'Add bookmark for page '+cur})),...(qs.length?qs.map(m=>h('div',{className:'rprow'},h('button',{className:'rpmain',onclick:()=>go(m.p)},h('span',{textContent:m.note||'Page '+m.p}),h('small',{textContent:'Page '+m.p})),
@@ -716,6 +718,8 @@ async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p'
   const readPanel=(tab='notes',o={})=>{const body=h('div',{className:'rpbody'}),close=()=>panel.replaceChildren(),go=pc=>{close();jump(pc)};
     const tabs=h('div',{className:'rptabs'},...[['marks','BOOKMARKS'],['notes','ANNOTATIONS'],['cards','CARDS']].map(([k,l])=>h('button',{className:tab===k?'on':'',onclick:()=>readPanel(k,{pop:o.pop}),textContent:l})),I('x','Close',close));
     panel.replaceChildren(h('div',{className:'rpanel'+(o.pop?' pop':'')},tabs,body));
+    if(o.pop||document.body.classList.contains('rfs')){const out=e=>{const r=panel.firstChild;if(!r||!r.isConnected){document.removeEventListener('pointerdown',out,true);return}
+      if(r.contains(e.target)||e.target.closest?.('#rfsbar,.top,dialog,#tray,#updbar'))return;document.removeEventListener('pointerdown',out,true);close()};setTimeout(()=>document.addEventListener('pointerdown',out,true),0)}
     if(tab==='cards'){body.className='rpbody cards';body.append(side(p,pct,go,o.pre,repaint,o.only))}
     else if(tab==='marks'){const qs=[...p.marks].sort((a,b)=>a.p-b.p);
       body.replaceChildren(h('button',{className:'rpadd',onclick:()=>markDlg()},ico('bookmark',18),h('span',{textContent:'Add bookmark for '+lbl(pct()).toLowerCase()})),...(qs.length?qs.map(m=>h('div',{className:'rprow'},h('button',{className:'rpmain',onclick:()=>go(m.p)},h('span',{textContent:m.note||lbl(m.p)}),h('small',{textContent:lbl(m.p)})),

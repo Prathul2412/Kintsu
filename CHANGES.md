@@ -1,9 +1,12 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v77` → `kintsu-v78`) and name the zip with the same number.
+(e.g. `kintsu-v78` → `kintsu-v79`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v78 — Tap outside closes reader pop-ups
+- In PDF, Word, PowerPoint and web readers, tapping the page closes the Notes/Cards pop-up (in full screen and for the Card pop-up), like the video. Tapping inside it, on its tabs, or on the toolbar buttons keeps it.
 
 ## v77 — Updates install themselves
 - Updating now refreshes the browser's own copies of the app files first, then installs. If the new version does not take over within a few seconds it cleans up and restarts by itself, so Reinstall app files is no longer needed.
