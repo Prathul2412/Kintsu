@@ -1,9 +1,18 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v44` → `kintsu-v45`) and name the zip with the same number.
+(e.g. `kintsu-v45` → `kintsu-v46`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v45 (2026-12-29)
+Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
+
+### Changed
+- **PDF reader: one panel instead of two.** The side "Cards" panel and the Contents/Bookmarks/Quotes screen are merged into a single panel with three tabs: **CARDS**, **ANNOTATIONS**, **BOOKMARKS**. Cards (add, edit, suspend, delete) now live inside it; the separate sidebar button is gone. *Card* in the selection bar and tapping a highlight open the Cards tab on that passage. Annotations list your quotes with "My note" and show how many cards each has.
+- **Contents** moved to the bottom of the Bookmarks tab (shown only when the PDF has a contents list).
+- **Bookmarks can be named.** A bookmark button in the top bar (and "Add bookmark" in the panel) asks "Why are you bookmarking this?"; leave it blank for "Page N". Rename or remove from the ⋮ on each row.
+- **PDF settings in the ReadEra style** (sliders button in the top bar): Page flipping (Vertical / Horizontal swipe), Color mode (Day / Sepia / Night), Zoom − / +, Brightness, Page margins on/off. The ⋮ menu is now just Find, Highlight tool, Read aloud, Full screen and the file actions.
 
 ## v44 (2026-12-29)
 Files changed: `app.js`, `index.html`, `sw.js`, `CHANGES.md`
