@@ -1,9 +1,13 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v92` → `kintsu-v93`) and name the zip with the same number.
+(e.g. `kintsu-v93` → `kintsu-v94`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v93 — Typing toolbar no longer covers ✓ and ✕
+
+- In pop-up forms (card, cloze, notes) the ✓ / ✕ row now sits just above the typing toolbar, and the toolbar stays at the bottom of the form.
 
 ## v92 — Card source goes to the right place
 

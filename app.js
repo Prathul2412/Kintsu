@@ -1,4 +1,4 @@
-const APP_VERSION=92;
+const APP_VERSION=93;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -723,7 +723,7 @@ function buildDock(){if(dockBuilt)return;dockBuilt=1;let rec;
     ['help','Formatting help',I('ⓘ','Formatting help',()=>{const m=modal(h('h2',{textContent:'Formatting'}),h('pre',{textContent:'**bold**  *italic*  __underline__  ~~strike~~\n^sup^  ~sub~  `code`  ==highlight==\n{c:#e5484d|colour}  {h:#ffd54a|highlight colour}\n{abbr:text|full title}   [text](https://link)\n$x^2$  maths (needs internet once)\n- list      1. numbered list\n  two spaces indent\n[center] [left] [right] [justify]\n---  line      ```  code block  ```\n![](id)  picture    [audio:id]  sound\n\nType / for the insert menu, #word for a tag.'}),B('Close',()=>m.remove()))})]];
   DOCKLIST=defs.map(([id,label,el])=>({id,label,el}));layoutDock();dock.onpointerdown=e=>{if(!e.target.closest('input'))e.preventDefault()}}
 document.addEventListener('focusin',e=>{const ta=e.target;clearTimeout(dockTimer);
-  if(ta.classList?.contains('rt')){buildDock();czBox.replaceChildren(...(ta._cz||[]));(ta.closest('dialog')||document.body).append(dock);dock.hidden=false;document.body.classList.add('typing')}else if(!dock.contains(ta))hideDock()});
+  if(ta.classList?.contains('rt')){buildDock();czBox.replaceChildren(...(ta._cz||[]));(ta.closest('dialog')||document.body).append(dock);dock.hidden=false;document.body.classList.add('typing');ta.closest('dialog')?.style.setProperty('--dockh',dock.offsetHeight+'px')}else if(!dock.contains(ta))hideDock()});
 document.addEventListener('focusout',()=>{clearTimeout(dockTimer);dockTimer=setTimeout(()=>{const a=document.activeElement;if(!a?.classList?.contains('rt')&&!dock.contains(a))hideDock()},200)});
 setInterval(()=>{if(!document.hidden&&!dock.hidden&&(!dock.isConnected||!(document.activeElement?.classList?.contains('rt')||dock.contains(document.activeElement))))hideDock()},1000);
 const richBar=()=>null; // the toolbar is now the shared floating bar above; kept so older call sites still work

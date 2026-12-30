@@ -421,6 +421,12 @@ aside .hrow{display:flex;gap:8px;align-items:center}
 .pnotes aside>.meta>details[open]>summary{text-align:right}
 .pnotes aside>.meta>details[open]>div{position:static;display:grid;grid-template-columns:1fr 1fr;width:100%;box-shadow:none}
 .readview .found{outline:2px solid var(--acc);outline-offset:3px;border-radius:4px}
+/* in a pop-up form the toolbar and the tick/cross stack at the bottom: neither covers the other */
+dialog .dock{position:sticky;bottom:0;left:auto;right:auto;margin:6px 0 0}
+body.typing dialog{padding-bottom:8px}
+body.typing dialog>.bar:has(>.go){position:sticky;bottom:calc(var(--dockh,0px) + 4px);z-index:201;background:var(--bg);margin:0;padding:6px 0}
+body.typing.vtheater dialog>.bar:has(>.go),body.typing.rfs dialog>.bar:has(>.go){background:var(--card)}
+body.kb dialog.big.quick{max-height:calc(var(--vh,100dvh) - 8px)}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>
