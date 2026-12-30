@@ -1,4 +1,4 @@
-const APP_VERSION=84;
+const APP_VERSION=85;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -79,7 +79,9 @@ function note(p){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks=p.md
     backlinks.replaceChildren(...(hits.length?[h('details',{open:true,className:'bl'},h('summary',{textContent:hits.reduce((a,e)=>a+e.bs.length,0)+' linked references'}),hits.map(({x,bs})=>h('div',{className:'blp'},h('button',{className:'name',onclick:()=>note(x),textContent:x.title||'Untitled'}),bs.map(b=>h('div',{className:'blb',textContent:b.t.replace(/\[\[(.+?)\]\]/g,'$1')})))))]:[]))};
   // ---- editor: one plain Markdown text, like Obsidian's source mode; the eye switches to the rendered page
   const mdArea=h('textarea',{className:'mdarea',value:p.md,spellcheck:false,placeholder:'Start writing…  # Heading · **bold** · - list · - [ ] task · [[link]]'}),mdWrap=h('div',{className:'mdwrap'},enhance(mdArea,false)),readView=h('div',{className:'readview',hidden:true});
-  const changed=()=>{p.md=mdArea.value;sync();save(p);count();refs()};
+  const grow=()=>{if(!mdArea.offsetParent)return;mdArea.style.height='auto';mdArea.style.height=mdArea.scrollHeight+2+'px'};
+  const changed=()=>{p.md=mdArea.value;sync();save(p);count();refs();grow()};
+  addEventListener('resize',()=>grow());typeof ResizeObserver!=='undefined'&&new ResizeObserver(()=>{if(mdArea.offsetParent&&mdArea.clientWidth!==mdArea._w){mdArea._w=mdArea.clientWidth;grow()}}).observe(mdWrap);
   mdArea.oninput=changed;
   mdArea.onkeydown=e=>{const v=mdArea.value,a=mdArea.selectionStart,b=mdArea.selectionEnd,ls=v.lastIndexOf('\n',a-1)+1,nl=v.indexOf('\n',a),line=v.slice(ls,nl<0?v.length:nl);
     const put=(t,from=a,to=b,at)=>{mdArea.setRangeText(t,from,to,'end');if(at!=null)mdArea.setSelectionRange(at,at);changed()};
