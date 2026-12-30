@@ -1,9 +1,14 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v93` → `kintsu-v94`) and name the zip with the same number.
+(e.g. `kintsu-v94` → `kintsu-v95`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v94 — Cards window scrolls and follows your place
+
+- In a Paper the Cards window is about five rows tall and scrolls through every highlight (no more "Show all").
+- It opens at the highlights for the part of the document on screen, and follows as you scroll the Paper.
 
 ## v93 — Typing toolbar no longer covers ✓ and ✕
 

@@ -1,4 +1,4 @@
-const APP_VERSION=93;
+const APP_VERSION=94;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -103,7 +103,16 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
     flush();readView.replaceChildren(...out);paintMarks()};
   const sideBox=h('div',{className:'pnotes',hidden:true}),paintMarks=()=>{readView.querySelectorAll('mark.pann').forEach(m=>m.replaceWith(...m.childNodes));readView.normalize();
     p.ann.forEach(a=>{a.id||=crypto.randomUUID();const w=document.createTreeWalker(readView,NodeFilter.SHOW_TEXT);for(let n;n=w.nextNode();){if(n.parentElement.closest('mark,button'))continue;const i=n.data.indexOf(a.text);if(i<0)continue;const r=document.createRange();r.setStart(n,i);r.setEnd(n,i+a.text.length);const m=h('mark',{className:'pann',title:a.note||''});m.dataset.ann=a.id;r.surroundContents(m);break}})};
-  const repaintNotes=()=>{if(!readView.hidden)drawRead()},openSide=(pre,only)=>{sideBox.replaceChildren(side(p,()=>0,()=>{},pre,repaintNotes,only));const el=sideBox.firstChild;el.made=closeSide;sideBox.hidden=false;nb.classList.add('go')},closeSide=()=>{sideBox.hidden=true;nb.classList.remove('go')};
+  const repaintNotes=()=>{if(!readView.hidden)drawRead()},openSide=(pre,only)=>{sideBox.replaceChildren(side(p,()=>0,()=>{},pre,repaintNotes,only));const el=sideBox.firstChild;el.made=closeSide;sideBox.hidden=false;nb.classList.add('go');if(!pre&&!only)requestAnimationFrame(follow)},closeSide=()=>{sideBox.hidden=true;nb.classList.remove('go')};
+  const spot=a=>{if(!readView.hidden){const m=readView.querySelector('mark.pann[data-ann="'+a.id+'"]');if(m)return m.getBoundingClientRect().bottom;
+      const n=t=>String(t||'').replace(/[*_`#>|\[\]{}]/g,' ').replace(/\s+/g,' ').trim(),want=n(a.text).slice(0,40),el=want&&[...readView.querySelectorAll('div,li,td,blockquote,tr')].filter(e=>n(e.textContent).includes(want)).sort((x,y)=>x.textContent.length-y.textContent.length)[0];
+      return el?el.getBoundingClientRect().bottom:null}
+    const i=p.md.indexOf(a.text),r=mdArea.getBoundingClientRect();return i<0?null:r.top+r.height*i/Math.max(1,p.md.length)};
+  // first highlight at or below the top of the screen (the last one if you are past them all)
+  const follow=()=>{if(sideBox.hidden)return;const rows=[...sideBox.querySelectorAll('.hrow[data-ann]')];if(!rows.length)return;const top=main.getBoundingClientRect().top+16;
+    const at=(p.ann||[]).map(a=>({a,y:spot(a)})).filter(x=>x.y!=null).sort((x,y)=>x.y-y.y),now=at.find(x=>x.y>=top)||at[at.length-1];if(!now)return;
+    const row=rows.find(r=>r.dataset.ann===now.a.id),head=sideBox.querySelector('aside>.meta');if(row)sideBox.scrollTop+=row.getBoundingClientRect().top-sideBox.getBoundingClientRect().top-(head?head.offsetHeight:0)};
+  let ft;const onMain=()=>{clearTimeout(ft);ft=setTimeout(follow,120)};main.addEventListener('scroll',onMain,{passive:true});
   // a real tap outside (not a scroll or a selection) puts the pop-up away
   let tap=null;const tapDn=e=>{tap=e.isPrimary?{x:e.clientX,y:e.clientY,t:Date.now(),el:e.target}:null},tapUp=e=>{const s=tap;tap=null;if(sideBox.hidden||!s||!e.isPrimary||Math.hypot(e.clientX-s.x,e.clientY-s.y)>10||Date.now()-s.t>600)return;
     if(sideBox.contains(s.el)||s.el.closest?.('dialog,.selbar,.bar.top,#tray,#updbar,.dock'))return;closeSide()};
@@ -124,7 +133,7 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
     {icon:'paperclip',label:'Attach file',fn:()=>pick('',async x=>{add({type:'file',page:p.id,name:x.name,data:await read(x)});att()})}],[menuBtn(),I('search','Search',quickSwitch)]),
     h('div',{className:'sheet paper'},h('input',{className:'ptitle',value:p.title||'',placeholder:'Untitled',oninput:e=>{p.title=e.target.value;save(p)},onchange:refs}),mdWrap,readView,info,sideBox,backlinks,files,selbar));
   const head=document.querySelector('main > .bar.top');head?.classList.add('stick');const unhide=head&&autoHide(head,main);
-  cleanup=()=>{document.removeEventListener('selectionchange',picked);document.removeEventListener('pointerdown',tapDn,true);document.removeEventListener('pointerup',tapUp,true);unhide?.()};count();att();refs();setRead(PG('readDefault',false));
+  cleanup=()=>{clearTimeout(ft);main.removeEventListener('scroll',onMain);document.removeEventListener('selectionchange',picked);document.removeEventListener('pointerdown',tapDn,true);document.removeEventListener('pointerup',tapUp,true);unhide?.()};count();att();refs();setRead(PG('readDefault',false));
   if(from){ // show the very place the card was taken from
     setRead(true);const a=p.ann.find(x=>x.id===from.mark),norm=t=>String(t||'').replace(/[*_`#>|\[\]{}]/g,' ').replace(/\s+/g,' ').trim(),want=norm(a?.text||from.quote).slice(0,40);
     let el=a&&readView.querySelector('mark.pann[data-ann="'+a.id+'"]');
@@ -190,7 +199,7 @@ function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),vide
     return h('div',{className:'item'},h('div',{className:'meta'},c.at!=null&&src.type!=='page'&&B(posLabel(src,c.at),()=>jump(c.at)),c.mark&&src.ann?.some(a=>a.id===c.mark)&&B('highlight',()=>jump(src.ann.find(a=>a.id===c.mark).p),'cnt'),h('small',{textContent:kinds[c.kind]+(c.suspended?' · ⏸ suspended':'')}),
       dots(B('Edit',()=>{d={card:c,kind:c.kind,front:c.front,back:c.back,boxes:structuredClone(c.boxes||[]),img,folder:c.folder};draw()}),B('Reset progress',()=>{resetCards([{c,owner:c}],'this card')}),B(c.suspended?'Resume':'Suspend',()=>{c.suspended=!c.suspended;save(c,1);draw()}),B('Delete',()=>{if(confirm('Delete card?')){drop(c);draw()}}))),
       thumb,h('div',{},richNodes((c.front||'').replace(/\{\{c\d+::([\s\S]*?)(::[\s\S]*?)?\}\}/g,'{cl|[$1]}'))),c.back&&h('small',{textContent:stripMarks(c.back).replace(/^\* /gm,'✔ ').slice(0,120)}))};
-  let allA=false,allC=false;const opened=new Set,FEW=5;
+  const opened=new Set;
   const annRow=a=>{const n=a.id?live('card').filter(c=>c.ref===src.id&&c.mark===a.id).length:0,show=()=>{if(!n)return;only=a.id;pre=null;d=null;draw()},make=()=>{pre=a;d=null;draw()};return h('div',{className:'item hrow'},
     src.type!=='page'&&B(posLabel(src,a.p),()=>jump(a.p)),
     h('button',{className:'htext',onclick:n?show:make},h('span',{className:'clamp',textContent:a.text}),a.note&&h('small',{textContent:a.note})),
@@ -198,10 +207,8 @@ function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),vide
     dots(B('Make card',make),n>0&&B('Show cards',show),B('Delete',()=>{src.ann.splice(src.ann.indexOf(a),1);save(src,1);repaint();draw()})))};
   const cardRow=c=>opened.has(c.id)?preview(c):h('div',{className:'item crow'},c.at!=null&&src.type!=='page'&&B(posLabel(src,c.at),()=>jump(c.at)),h('button',{className:'cline',textContent:stripMarks(c.front||'').replace(/\s+/g,' ').slice(0,160)||'Image card',onclick:()=>{opened.add(c.id);draw()}}));
   const where=a=>{if(src.type!=='page')return a.p;const t=String(src.md||''),i=t.indexOf(a.text);if(i>=0)return i;const j=t.indexOf(String(a.text||'').split('\n')[0].slice(0,20));return j<0?t.length:j};
-  const summary=()=>{const anns=[...(src.ann||[])].sort((a,b)=>where(a)-where(b)),rest=mine().filter(c=>!(c.mark&&anns.some(a=>a.id===c.mark))),
-      more=(list,all,set)=>!all&&list.length>FEW&&h('div',{},B('Show all ('+list.length+')',()=>{set();draw()}));
-    return[...anns.slice(0,allA?anns.length:FEW).map(annRow),more(anns,allA,()=>allA=true),
-      anns.length&&rest.length&&h('b',{textContent:'Other cards'}),...rest.slice(0,allC?rest.length:FEW).map(cardRow),more(rest,allC,()=>allC=true)]};
+  const summary=()=>{const anns=[...(src.ann||[])].sort((a,b)=>where(a)-where(b)),rest=mine().filter(c=>!(c.mark&&anns.some(a=>a.id===c.mark)));
+    return[...anns.map(a=>{const r=annRow(a);r.dataset.ann=a.id;return r}),anns.length&&rest.length&&h('b',{textContent:'Other cards'}),...rest.map(cardRow)]};
   // the "Make a card from this part" chooser goes away when you tap the paper (a real tap, not a scroll or a selection)
   let unwatch=null;const watchTap=()=>{if(unwatch)return;const ds=[document,...(docs||[])];let t0=null;
     const dn=e=>{t0=e.isPrimary?{x:e.clientX,y:e.clientY,t:Date.now(),el:e.target}:null},

@@ -427,6 +427,10 @@ body.typing dialog{padding-bottom:8px}
 body.typing dialog>.bar:has(>.go){position:sticky;bottom:calc(var(--dockh,0px) + 4px);z-index:201;background:var(--bg);margin:0;padding:6px 0}
 body.typing.vtheater dialog>.bar:has(>.go),body.typing.rfs dialog>.bar:has(>.go){background:var(--card)}
 body.kb dialog.big.quick{max-height:calc(var(--vh,100dvh) - 8px)}
+/* about five rows tall; the heading stays while the list scrolls */
+.pnotes{max-height:min(400px,62dvh)}
+.pnotes aside{overflow:visible;max-height:none}
+.pnotes aside>.meta{position:sticky;top:0;z-index:3;background:var(--card)}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>
