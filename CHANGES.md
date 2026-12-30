@@ -1,9 +1,12 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v98` → `kintsu-v99`) and name the zip with the same number.
+(e.g. `kintsu-v99` → `kintsu-v100`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v99 — Change the card type while making it
+- In a new card's title, tap the type (for example "Cloze deletion") to switch it. What you wrote is kept.
 
 ## v98 — A card for a word inside a shaded sentence
 - Tapping the word opens its own card (PDF used to open the sentence's card).
