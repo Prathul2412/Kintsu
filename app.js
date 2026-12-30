@@ -1,4 +1,4 @@
-const APP_VERSION=96;
+const APP_VERSION=98;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -102,7 +102,7 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
       else seg.push(t.replace(/^(\s*)[*+] /,'$1- '))});
     flush();readView.replaceChildren(...out);paintMarks()};
   const sideBox=h('div',{className:'pnotes',hidden:true}),paintMarks=()=>{readView.querySelectorAll('mark.pann').forEach(m=>m.replaceWith(...m.childNodes));readView.normalize();
-    p.ann.forEach(a=>{a.id||=crypto.randomUUID();const w=document.createTreeWalker(readView,NodeFilter.SHOW_TEXT);for(let n;n=w.nextNode();){if(n.parentElement.closest('mark,button'))continue;const i=n.data.indexOf(a.text);if(i<0)continue;const r=document.createRange();r.setStart(n,i);r.setEnd(n,i+a.text.length);const m=h('mark',{className:'pann',title:a.note||''});m.dataset.ann=a.id;r.surroundContents(m);break}})};
+    p.ann.forEach(a=>a.id||=crypto.randomUUID());carded(p).forEach(a=>markText(readView,a))};
   const repaintNotes=()=>{if(!readView.hidden)drawRead()},openSide=(pre,only)=>{sideBox.replaceChildren(side(p,()=>0,()=>{},pre,repaintNotes,only));const el=sideBox.firstChild;el.made=closeSide;sideBox.hidden=false;nb.classList.add('go');if(!pre&&!only)requestAnimationFrame(follow)},closeSide=()=>{sideBox.hidden=true;nb.classList.remove('go')};
   const spot=a=>{if(!readView.hidden){const m=readView.querySelector('mark.pann[data-ann="'+a.id+'"]');if(m)return m.getBoundingClientRect().bottom;
       const n=t=>String(t||'').replace(/[*_`#>|\[\]{}]/g,' ').replace(/\s+/g,' ').trim(),want=n(a.text).slice(0,40),el=want&&[...readView.querySelectorAll('div,li,td,blockquote,tr')].filter(e=>n(e.textContent).includes(want)).sort((x,y)=>x.textContent.length-y.textContent.length)[0];
@@ -118,11 +118,16 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
     if(sideBox.contains(s.el)||s.el.closest?.('dialog,.selbar,.bar.top,#tray,#updbar,.dock'))return;closeSide()};
   document.addEventListener('pointerdown',tapDn,true);document.addEventListener('pointerup',tapUp,true);
   const nb=I('panel','Notes and linked cards',()=>{if(sideBox.hidden)openSide();else{sideBox.hidden=true;nb.classList.remove('go')}});
-  let sel=null;const selbar=h('div',{className:'bar selbar',hidden:true,onpointerdown:e=>e.preventDefault()},B('Copy',()=>{navigator.clipboard?.writeText(sel.text).catch(()=>{});selbar.hidden=true}),
-    B('Link to card',()=>{const x=sel;selbar.hidden=true;getSelection().removeAllRanges();openSide({p:0,text:x.text})},'go'),
-    B('Note',()=>{const x=sel,n=prompt('Note (optional)','');if(n===null)return;selbar.hidden=true;getSelection().removeAllRanges();p.ann.push({p:0,text:x.text,id:crypto.randomUUID(),note:n});save(p,1);repaintNotes();openSide()}));
+  let sel=null;const had=hadBtn(()=>{selbar.hidden=true;getSelection().removeAllRanges();openSide(null,had.ids)});
+  const selbar=h('div',{className:'bar selbar',hidden:true,onpointerdown:e=>e.preventDefault()},B('Copy',()=>{navigator.clipboard?.writeText(sel.text).catch(()=>{});selbar.hidden=true}),
+    B('Link to card',()=>{const x=sel;selbar.hidden=true;getSelection().removeAllRanges();openSide({p:0,text:x.text,pre:x.pre})},'go'),
+    had);
   const picked=()=>{const ae=document.activeElement;let text='';if(ae&&ae.tagName==='TEXTAREA'&&ae.closest('.paper'))text=ae.value.slice(ae.selectionStart,ae.selectionEnd).trim();else{const g=getSelection();if(g.rangeCount&&!g.isCollapsed&&readView.contains(g.anchorNode))text=g.toString().trim()}
-    text=text.replace(/\s+/g,' ');sel=text.length>1?{text}:null;selbar.hidden=!sel};
+    text=text.replace(/\s+/g,' ');sel=text.length>1?{text}:null;selbar.hidden=!sel;if(!sel)return;
+    if(ae&&ae.tagName==='TEXTAREA')sel.pre=bare(ae.value.slice(0,ae.selectionStart)).slice(-24);else{const x=getSelection().getRangeAt(0),b=document.createRange();b.setStart(readView,0);b.setEnd(x.startContainer,x.startOffset);sel.pre=bare(b.toString()).slice(-24)}
+    let ids;if(ae&&ae.tagName==='TEXTAREA'){const hay=bare(ae.value),from=bare(ae.value.slice(0,ae.selectionStart)).length,to=from+bare(text).length;ids=carded(p).filter(a=>{const f=mdPos(ae.value,a.text,hay);if(f>1)return false;const i=Math.round(f*Math.max(1,hay.length));return i<to&&i+bare(a.text).length>from})}
+    else{const r=getSelection().getRangeAt(0),hit=new Set([...readView.querySelectorAll('mark.pann')].filter(m=>touches(r,m)).map(m=>m.dataset.ann));ids=carded(p).filter(a=>hit.has(a.id))}
+    hadShow(had,p,ids.map(a=>a.id))};
   document.addEventListener('selectionchange',picked);
   readView.addEventListener('click',e=>{const m=e.target.closest?.('mark.pann');if(m){const a=p.ann.find(x=>x.id===m.dataset.ann);if(a)openSide(null,a.id)}});
   const readBtn=I('eye','Reading mode',()=>setRead(mdWrap.hidden===false));
@@ -174,8 +179,20 @@ const dots=(...k)=>h('details',{className:'dots'},h('summary',{textContent:'⋮'
 const bare=t=>String(t||'').replace(/\[(left|center|right|justify)\] ?/g,'').replace(/!?\[([^\[\]]*)\]\([^)]*\)/g,'$1').replace(/^[ \t]*\|[-:| \t]+\|[ \t]*$/gm,'').replace(/^[ \t]*(?:[-*+]|\d+\.)[ \t]+(?:\[[ xX]\][ \t]*)?/gm,'').replace(/\{\{c\d+::/g,'').replace(/[*_`~#>|\[\]{}•\s]/g,'').toLowerCase();
 // position as a fraction of the Paper, 0 to 1; 2 when the text is no longer there
 function mdPos(md,text,hay){hay??=bare(md);const n=bare(text);if(!n)return 2;let i=hay.indexOf(n);if(i<0&&n.length>24){i=hay.indexOf(n.slice(0,24));if(i<0){const j=hay.indexOf(n.slice(-24));if(j>=0)i=Math.max(0,j-n.length+24)}}return i<0?2:i/Math.max(1,hay.length)}
-function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),video=src.type==='video';
-  const mine=()=>live('card').filter(c=>c.ref===src.id&&(!only||c.mark===only)).sort((a,b)=>(a.at??1e9)-(b.at??1e9));
+// shading means one thing: a card was already made from this text
+const carded=src=>{const ids=new Set(live('card').filter(c=>c.ref===src.id&&c.mark).map(c=>c.mark));return(src.ann||[]).filter(a=>ids.has(a.id)).sort((x,y)=>String(y.text||'').length-String(x.text||'').length)};
+// the chip in the selection bar when the new selection overlaps a card
+const hadBtn=open=>h('button',{className:'had',hidden:true,onclick:()=>open()});
+const hadShow=(btn,src,ids)=>{const n=live('card').filter(c=>c.ref===src.id&&ids.includes(c.mark)).length;btn.hidden=!n;btn.textContent='Has '+n+(n>1?' cards':' card');btn.ids=ids.length>1?ids:ids[0]};
+const touches=(r,m)=>{if(!r.intersectsNode(m))return false;const x=r.cloneRange(),w=m.ownerDocument.createRange();w.selectNodeContents(m);if(x.compareBoundaryPoints(0,w)<0)x.setStart(w.startContainer,w.startOffset);if(x.compareBoundaryPoints(2,w)>0)x.setEnd(w.endContainer,w.endOffset);return!!x.toString().trim()};
+// wrap a highlight in the reading view, across bold, links, list items and lines
+function markText(root,a){const skip=/[*_`~#>|\[\]{}•\s]/,at=[];let hay='';const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  for(let n;n=w.nextNode();){if(n.parentElement.closest('button'))continue;for(let i=0;i<n.data.length;i++)if(!skip.test(n.data[i])){const c=n.data[i].toLowerCase()[0];hay+=c;at.push([n,i])}}
+  const want=bare(a.text),pre=a.pre||'',same=k=>{let n=0;while(n<pre.length&&n<k&&hay[k-1-n]===pre[pre.length-1-n])n++;return n};let i=-1,best=-1;
+  if(want)for(let k=hay.indexOf(want);k>=0;k=hay.indexOf(want,k+1)){const v=same(k);if(v>best){best=v;i=k}}if(i<0)return;const parts=new Map;for(let k=i;k<i+want.length;k++){const[n,o]=at[k],x=parts.get(n);if(x)x[1]=o+1;else parts.set(n,[o,o+1])}
+  parts.forEach(([s,e],n)=>{const r=document.createRange();r.setStart(n,s);r.setEnd(n,e);const m=h('mark',{className:'pann',title:a.note||''});m.dataset.ann=a.id;r.surroundContents(m)})}
+function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),video=src.type==='video';repaint||=()=>{};
+  const mine=()=>live('card').filter(c=>c.ref===src.id&&(!only||[].concat(only).includes(c.mark))).sort((a,b)=>(a.at??1e9)-(b.at??1e9));
   const flat=t=>String(t||'').replace(/([^\n])[ \t]*\r?\n(?!\r?\n)[ \t]*/g,'$1 '),blank=kind=>({kind,front:kind==='cloze'?flat(pre?.text):'',back:kind==='cloze'?'':flat(pre?.text),boxes:[],stamp:true,folder:src.deck||''});
   let d=null;const fin=()=>{const f=box.afterSave;box.afterSave=null;f?.()};
   // image occlusion of the marked part: crop the page around it and pre-draw the box
@@ -183,8 +200,8 @@ function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),vide
       const x=Math.min(...pre.rects.map(r=>r.x)),y=Math.min(...pre.rects.map(r=>r.y)),x2=Math.max(...pre.rects.map(r=>r.x+r.w)),y2=Math.max(...pre.rects.map(r=>r.y+r.h)),top=Math.max(0,y-.1),bottom=Math.min(1,y2+.1),img=new Image;img.src=page;await img.decode();
       const c=h('canvas',{width:img.width,height:(bottom-top)*img.height});c.getContext('2d').drawImage(img,0,-top*img.height);
       d.img=c.toDataURL('image/jpeg',.9);d.boxes=[{x,y:(y-top)/(bottom-top),w:x2-x,h:(y2-y)/(bottom-top)}];d.front='Page '+pre.p}draw()};
-  const create=o=>{const m=pre;if(m){m.id||=crypto.randomUUID();if(!m.box&&!src.ann.includes(m))src.ann.push(m);save(src,1);repaint()}
-    add({type:'card',back:'',boxes:[],s:{},folder:items.get(d?.folder||src.deck)?.deleted===undefined&&items.has(d?.folder||src.deck)?d?.folder||src.deck:deckFor(src),ref:src.id,quote:m?.text,rects:m?.rects,mark:m?.id||only,...o});pre=null};
+  const create=o=>{const m=pre;if(m){m.id||=crypto.randomUUID();if(!m.box&&!src.ann.includes(m))src.ann.push(m);save(src,1)}
+    add({type:'card',back:'',boxes:[],s:{},folder:items.get(d?.folder||src.deck)?.deleted===undefined&&items.has(d?.folder||src.deck)?d?.folder||src.deck:deckFor(src),ref:src.id,quote:m?.text,rects:m?.rects,mark:m?.id||(typeof only==='string'?only:undefined),...o});pre=null;repaint()};
   const picture=data=>add({type:'file',name:'card image',data}).id;
   const start=async kind=>{if(kind==='page'){const at=now(),img=await snap?.();
       create({kind,at,front:video?src.title+' · '+clock(at):src.name+' · '+posLabel(src,at),src:img&&picture(img)});return draw()}
@@ -201,8 +218,8 @@ function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),vide
       h('details',{className:'qopt'},h('summary',{textContent:'Deck'}),deckPick(d,nameOf(src))),
       bar(B('Save',submit,'go'),B('Cancel',()=>{d=pre=null;fin();draw()}),h('small',{className:'kbhint',textContent:'Ctrl+Enter saves'}))]};
   const preview=c=>{let thumb;const img=items.get(c.src)?.data;if(img){thumb=h('div',{className:'wrap occ'},h('img',{src:img}));boxes(thumb,()=>c.boxes||[],()=>0);thumb.onclick=()=>{const big=thumb.cloneNode(true);const m=modal(zoomBox(big).view,B('Close',()=>m.close()))}}
-    return h('div',{className:'item'},h('div',{className:'meta'},c.at!=null&&src.type!=='page'&&B(posLabel(src,c.at),()=>jump(c.at)),c.mark&&src.ann?.some(a=>a.id===c.mark)&&B('highlight',()=>jump(src.ann.find(a=>a.id===c.mark).p),'cnt'),h('small',{textContent:kinds[c.kind]+(c.suspended?' · ⏸ suspended':'')}),
-      dots(B('Edit',()=>{d={card:c,kind:c.kind,front:c.front,back:c.back,boxes:structuredClone(c.boxes||[]),img,folder:c.folder};draw()}),B('Reset progress',()=>{resetCards([{c,owner:c}],'this card')}),B(c.suspended?'Resume':'Suspend',()=>{c.suspended=!c.suspended;save(c,1);draw()}),B('Delete',()=>{if(confirm('Delete card?')){drop(c);draw()}}))),
+    return h('div',{className:'item'},h('div',{className:'meta'},c.at!=null&&src.type!=='page'&&B(posLabel(src,c.at),()=>jump(c.at)),c.mark&&src.ann?.some(a=>a.id===c.mark)&&B('source',()=>jump(src.ann.find(a=>a.id===c.mark).p),'cnt'),h('small',{textContent:kinds[c.kind]+(c.suspended?' · ⏸ suspended':'')}),
+      dots(B('Edit',()=>{d={card:c,kind:c.kind,front:c.front,back:c.back,boxes:structuredClone(c.boxes||[]),img,folder:c.folder};draw()}),B('Reset progress',()=>{resetCards([{c,owner:c}],'this card')}),B(c.suspended?'Resume':'Suspend',()=>{c.suspended=!c.suspended;save(c,1);draw()}),B('Delete',()=>{if(confirm('Delete card?')){drop(c);repaint();draw()}}))),
       thumb,h('div',{},richNodes((c.front||'').replace(/\{\{c\d+::([\s\S]*?)(::[\s\S]*?)?\}\}/g,'{cl|[$1]}'))),c.back&&h('small',{textContent:stripMarks(c.back).replace(/^\* /gm,'✔ ').slice(0,120)}))};
   const opened=new Set;
   const annRow=a=>{const n=a.id?live('card').filter(c=>c.ref===src.id&&c.mark===a.id).length:0,show=()=>{if(!n)return;only=a.id;pre=null;d=null;draw()},make=()=>{pre=a;d=null;draw()};return h('div',{className:'item hrow'},
@@ -355,13 +372,13 @@ async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'O
     c.width=v.width;c.height=v.height;w.style.aspectRatio=v.width+'/'+v.height;await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;
     const tv=pg.getViewport({scale:w.clientWidth/pg.getViewport({scale:1}).width}),t=h('div',{className:'textLayer'});t.style.setProperty('--scale-factor',tv.scale);w.append(t);
     pdfjsLib.renderTextLayer({textContentSource:await pg.getTextContent(),container:t,viewport:tv,textDivs:[]})};
-  const paint=w=>{w.querySelectorAll('.ann').forEach(x=>x.remove());[...p.ann,...(focus?.rects?[{p:focus.at,rects:focus.rects,flash:1}]:[])].filter(a=>a.p===w.n).forEach(a=>a.rects.forEach(r=>{const d=h('div',{className:'ann'+(a.flash?' flash':'')});Object.assign(d.style,{left:r.x*100+'%',top:r.y*100+'%',width:r.w*100+'%',height:r.h*100+'%'});w.append(d)}))},repaint=()=>wraps.forEach(paint);
+  const paint=w=>{w.querySelectorAll('.ann').forEach(x=>x.remove());[...carded(p),...(focus?.rects?[{p:focus.at,rects:focus.rects,flash:1}]:[])].filter(a=>a.p===w.n).forEach(a=>a.rects.forEach(r=>{const d=h('div',{className:'ann'+(a.flash?' flash':'')});Object.assign(d.style,{left:r.x*100+'%',top:r.y*100+'%',width:r.w*100+'%',height:r.h*100+'%'});w.append(d)}))},repaint=()=>wraps.forEach(paint);
   const rerender=()=>{wraps.forEach(w=>{w.querySelectorAll('canvas,.textLayer').forEach(x=>x.remove());obs.unobserve(w);obs.observe(w)})};
   const layout=()=>{obs?.disconnect();obs=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?render(e.target):e.target.querySelectorAll('canvas,.textLayer').forEach(x=>x.remove())),{root:pages,rootMargin:'800px'});
     wraps=Array.from({length:doc.numPages},(_,i)=>{const w=h('div',{className:'wrap'});w.n=i+1;w.style.aspectRatio=vp.width+'/'+vp.height;size(w);return w});
     pages.classList.toggle('horiz',p.flip==='h');pages.classList.toggle('z',zoom>1);pages.replaceChildren(...wraps);wraps.forEach(w=>{w.style.touchAction=marking?'none':'pan-x pan-y';paint(w);w.classList.toggle('marking',marking);w.onclick=e=>{if(marking||getSelection().toString())return;const q=w.getBoundingClientRect(),x=(e.clientX-q.left)/q.width,y=(e.clientY-q.top)/q.height,hit=r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
-      let m=p.ann.find(a=>a.p===w.n&&a.rects.some(hit));
-      if(m){m.id||=crypto.randomUUID();save(p,1);annMenu(m)}};obs.observe(w)});jump(cur)};
+      const size=a=>a.rects.reduce((t,r)=>t+r.w*r.h,0),m=carded(p).filter(a=>a.p===w.n&&a.rects?.some(hit)).sort((a,b)=>size(a)-size(b))[0];
+      if(m)openSide(null,m.id)};obs.observe(w)});jump(cur)};
   pages.onscroll=()=>{if(keep)return;cur=p.flip==='h'?wraps.reduce((b,w)=>{const d=x=>Math.abs(x.offsetLeft+x.offsetWidth/2-pages.scrollLeft-pages.clientWidth/2);return d(w)<d(b)?w:b},wraps[0]).n:wraps.findLast(w=>w.offsetTop<=pages.scrollTop+pages.clientHeight/3)?.n||1;num.textContent=cur+' / '+doc.numPages;if(p.last!==cur){p.last=cur;save(p)}};
   const text=async n=>(await(await doc.getPage(n)).getTextContent()).items.map(i=>i.str).join(' ');
   if(p.pages!==doc.numPages){p.pages=doc.numPages;save(p)}
@@ -391,7 +408,6 @@ async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'O
   const split=h('div',{className:'split fill'},pages);const themes=['','sepia','night'];const box=h('div',{className:'reader '+(p.theme||'')});
   const snap=async(n=cur)=>{const pg=await doc.getPage(n),v=pg.getViewport({scale:1800/pg.getViewport({scale:1}).width}),c=h('canvas',{width:v.width,height:v.height});await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;return c.toDataURL('image/jpeg',.85)};
   let sel;const openSide=(pre,only)=>readPanel('cards',{pre,only,pop:true});
-  const annMenu=a=>menuDialog('',[{icon:'pencil',label:a.note?'Edit note':'Add note',fn:()=>askText('Note',a.note||'',v=>{a.note=v;save(p,1);repaint()})},{icon:'cards',label:'Make a card',fn:()=>openSide(a,a.id)},{danger:1,icon:'trash',label:'Delete highlight',fn:()=>{p.ann.splice(p.ann.indexOf(a),1);save(p,1);repaint()}}]);
   const settings=()=>{const close=()=>panel.replaceChildren(),zl=h('b'),upd=()=>zl.textContent=Math.round(zoom*100)+'%';upd();
     const row=(l,c)=>h('div',{className:'rsrow'},h('span',{textContent:l}),c),opt=(v,l)=>h('option',{value:v,textContent:l});
     const sel=(v,list,fn)=>{const e=h('select',{onchange:()=>fn(e.value)},...list.map(([a,b])=>opt(a,b)));e.value=v;return e};
@@ -409,10 +425,13 @@ async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'O
   box.append(head,panel,split);autoHide(head,pages);pagePill(box,num);pages.style.filter='brightness('+(p.bright||100)/100+')';
   const act=fn=>()=>{const x=sel;getSelection().removeAllRanges();selbar.hidden=true;fn(x)};
   const sbi=(icon,label,fn)=>h('button',{className:'sbi',onclick:fn},ico(icon,20),h('span',{textContent:label}));
+  const had=hadBtn(()=>{const ids=had.ids;getSelection().removeAllRanges();selbar.hidden=true;openSide(null,ids)});
   const selbar=h('div',{className:'bar selbar readera',hidden:true,onpointerdown:e=>e.preventDefault()},sbi('copy','Copy',act(x=>navigator.clipboard.writeText(x.text).catch(()=>alert('Copy was blocked by the browser.')))),
-    sbi('highlighter','Highlight',act(x=>{p.ann.push({...x,note:''});save(p,1);repaint()})),sbi('cards','Card',act(openSide)));
+    sbi('cards','Card',act(openSide)),had);
   let pt;const picked=()=>{clearTimeout(pt);pt=setTimeout(pick1,70)},pick1=()=>{const g=getSelection(),text=g.toString().trim(),w=g.anchorNode?.parentElement?.closest('.pages .wrap');selbar.hidden=!(text&&w);if(selbar.hidden)return;
-    const q=w.getBoundingClientRect(),rects=[...g.getRangeAt(0).getClientRects()].filter(r=>r.width&&r.top>=q.top&&r.bottom<=q.bottom+2).map(r=>({x:(r.left-q.left)/q.width,y:(r.top-q.top)/q.height,w:r.width/q.width,h:r.height/q.height}));sel={p:w.n,text,rects}};
+    const q=w.getBoundingClientRect(),rects=[...g.getRangeAt(0).getClientRects()].filter(r=>r.width&&r.top>=q.top&&r.bottom<=q.bottom+2).map(r=>({x:(r.left-q.left)/q.width,y:(r.top-q.top)/q.height,w:r.width/q.width,h:r.height/q.height}));sel={p:w.n,text,rects};
+    const over=(a,b)=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>.005&&Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>.4*Math.min(a.h,b.h);
+    hadShow(had,p,carded(p).filter(a=>a.p===w.n&&a.rects?.some(o=>rects.some(r=>over(o,r)))).map(a=>a.id))};
   box.append(selbar);gestures(pages,(f,cx,cy)=>{const r=pages.getBoundingClientRect(),fx=(cx??r.left+r.width/2)-r.left,fy=(cy??r.top+r.height/2)-r.top,rx=(pages.scrollLeft+fx)/pages.scrollWidth,ry=(pages.scrollTop+fy)/pages.scrollHeight;
     zoom=Math.min(4,Math.max(.5,zoom*f));wraps.forEach(size);pages.classList.toggle('z',zoom>1);pages.scrollLeft=rx*pages.scrollWidth-fx;pages.scrollTop=ry*pages.scrollHeight-fy},()=>rerender(),true);document.addEventListener('selectionchange',picked);
   // turning the phone: keep the same page in view and sharpen the pages for the new width
@@ -786,7 +805,7 @@ async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p'
   const anchor=(a,ix)=>{const hits=[];for(let at=ix.full.indexOf(a.text);at>=0;at=ix.full.indexOf(a.text,at+1))hits.push(at);if(!hits.length)return;
     const st=hits.find(i=>!a.pre||ix.full.slice(Math.max(0,i-a.pre.length),i)===a.pre)??hits[0],en=st+a.text.length;
     ix.nodes.forEach((n,i)=>{const s=ix.starts[i],e=s+n.data.length;if(e<=st||s>=en)return;const r=doc.createRange();r.setStart(n,Math.max(0,st-s));r.setEnd(n,Math.min(n.data.length,en-s));const m=doc.createElement('mark');m.dataset.ann=a.id;r.surroundContents(m)})};
-  const repaint=()=>{doc.querySelectorAll('mark[data-ann]').forEach(m=>m.replaceWith(...m.childNodes));doc.body.normalize();p.ann.forEach(a=>{a.id||=crypto.randomUUID();anchor(a,index())})};
+  const repaint=()=>{doc.querySelectorAll('mark[data-ann]').forEach(m=>m.replaceWith(...m.childNodes));doc.body.normalize();p.ann.forEach(a=>a.id||=crypto.randomUUID());carded(p).forEach(a=>anchor(a,index()))};
   const slides=()=>[...doc.querySelectorAll('section.slide')],vh=()=>Math.max(1,doc.documentElement.clientHeight);
   const total=()=>p.fmt==='pptx'&&slides().length?slides().length:Math.max(1,Math.ceil(doc.scrollingElement.scrollHeight/vh()));
   const pageNow=()=>{if(p.fmt==='pptx'&&slides().length){let n=1;slides().forEach((x,k)=>{if(x.getBoundingClientRect().top<=vh()/3)n=k+1});return n}return Math.min(total(),Math.floor(doc.scrollingElement.scrollTop/vh())+1)};
@@ -796,7 +815,6 @@ async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p'
   const markDlg=m=>{const inp=h('input',{value:m?m.note:'',placeholder:'Why are you bookmarking this? (optional)'}),at=m?m.p:pct();
     const d=modal(h('h3',{textContent:(m?'Rename bookmark':'Add bookmark')+' · '+lbl(at).toLowerCase()}),inp,bar(B('Save',()=>{const v=inp.value.trim();d.close();if(m)m.note=v||lbl(m.p);else p.marks.push({p:at,note:v||lbl(at)});save(p,1);if(panel.firstChild?.className==='rpanel')readPanel('marks')},'go'),B('Cancel',()=>d.close())));setTimeout(()=>inp.focus(),50);inp.onkeydown=e=>{if(e.key==='Enter')d.querySelector('.go').click()}};
   const outline=()=>p.fmt==='pptx'?slides().map((x,k)=>({t:'Slide '+(k+1)+(x.querySelector('h2')?' · '+x.querySelector('h2').textContent.trim():''),el:x,dep:0})):[...doc.querySelectorAll('h1,h2,h3')].map(x=>({t:x.textContent.trim().slice(0,80)||'(untitled)',el:x,dep:+x.tagName[1]-1}));
-  const annMenu=a=>menuDialog('',[{icon:'pencil',label:a.note?'Edit note':'Add note',fn:()=>askText('Note',a.note||'',v=>{a.note=v;save(p,1);repaint()})},{icon:'cards',label:'Make a card',fn:()=>openSide(a,a.id)},{danger:1,icon:'trash',label:'Delete highlight',fn:()=>{p.ann.splice(p.ann.indexOf(a),1);save(p,1);repaint()}}]);
   const readPanel=(tab='notes',o={})=>{const body=h('div',{className:'rpbody'}),close=()=>panel.replaceChildren(),go=pc=>{close();jump(pc)};
     const tabs=h('div',{className:'rptabs'},...[['marks','BOOKMARKS'],['notes','ANNOTATIONS'],['cards','CARDS']].map(([k,l])=>h('button',{className:tab===k?'on':'',onclick:()=>readPanel(k,{pop:o.pop}),textContent:l})),I('x','Close',close));
     panel.replaceChildren(h('div',{className:'rpanel'+(o.pop?' pop':'')},tabs,body));
@@ -812,12 +830,14 @@ async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p'
         I('dots','More',()=>menuDialog('',[{icon:'pencil',label:'Rename',fn:()=>markDlg(m)},{icon:'trash',label:'Remove',fn:()=>{p.marks.splice(p.marks.indexOf(m),1);save(p,1);readPanel('marks')}}])))):[h('p',{className:'rpempty',textContent:'No bookmarks yet. Name each one so you remember why you saved it.'})]));
       const rows=outline();if(rows.length)body.append(h('h4',{className:'rph',textContent:'Contents'}),...rows.map(r=>{const b=h('button',{className:'rprow',onclick:()=>{close();r.el.scrollIntoView()}},h('span',{textContent:r.t}));b.style.paddingLeft=14+r.dep*16+'px';return b}))}
     else{const qs=[...p.ann].sort((a,b)=>a.p-b.p),nc=a=>live('card').filter(c=>c.ref===p.id&&c.mark===a.id).length;body.replaceChildren(...(qs.length?qs.map(a=>h('div',{className:'rpquote'},h('button',{className:'rpmain',onclick:()=>go(a.p)},h('span',{textContent:a.text}),a.note&&h('em',{textContent:'My note'}),a.note&&h('span',{className:'rpnote',textContent:a.note}),h('small',{textContent:lbl(a.p)+(nc(a)?' · '+nc(a)+' card'+(nc(a)>1?'s':''):'')})),
-        I('dots','More',()=>menuDialog('',[{icon:'pencil',label:a.note?'Edit note':'Add note',fn:()=>askText('Note',a.note||'',v=>{a.note=v;save(p,1);repaint();readPanel('notes')})},{icon:'cards',label:'Make a card',fn:()=>readPanel('cards',{pre:a,only:a.id})},{icon:'trash',label:'Delete annotation',fn:()=>{p.ann.splice(p.ann.indexOf(a),1);save(p,1);repaint();readPanel('notes')}}])))):[h('p',{className:'rpempty',textContent:'Select text and tap Highlight. Tap a highlight to add a note or make a card.'})]))}};
+        I('dots','More',()=>menuDialog('',[{icon:'pencil',label:a.note?'Edit note':'Add note',fn:()=>askText('Note',a.note||'',v=>{a.note=v;save(p,1);repaint();readPanel('notes')})},{icon:'cards',label:'Make a card',fn:()=>readPanel('cards',{pre:a,only:a.id})},{icon:'trash',label:'Delete annotation',fn:()=>{p.ann.splice(p.ann.indexOf(a),1);save(p,1);repaint();readPanel('notes')}}])))):[h('p',{className:'rpempty',textContent:'Select text and tap Card. Shaded text already has a card.'})]))}};
   const act=fn=>()=>{const x=makeSel();doc.getSelection().removeAllRanges();selbar.hidden=true;if(x)fn(x)};
   const sbi=(icon,label,fn)=>h('button',{className:'sbi',onclick:fn},ico(icon,20),h('span',{textContent:label}));
+  const had=hadBtn(()=>{const ids=had.ids;doc.getSelection().removeAllRanges();selbar.hidden=true;openSide(null,ids)});
   const selbar=h('div',{className:'bar selbar readera',hidden:true,onpointerdown:e=>e.preventDefault()},sbi('copy','Copy',act(x=>navigator.clipboard.writeText(x.text).catch(()=>alert('Copy was blocked by the browser.')))),
-    sbi('highlighter','Highlight',act(x=>{p.ann.push({...x,id:crypto.randomUUID(),note:''});save(p,1);repaint()})),sbi('cards','Card',act(openSide)));
-  let pt;const picked=()=>{clearTimeout(pt);pt=setTimeout(()=>{const g=doc?.getSelection();selbar.hidden=!(g&&g.rangeCount&&!g.isCollapsed&&g.toString().trim())},80)},
+    sbi('cards','Card',act(openSide)),had);
+  let pt;const picked=()=>{clearTimeout(pt);pt=setTimeout(()=>{const g=doc?.getSelection();selbar.hidden=!(g&&g.rangeCount&&!g.isCollapsed&&g.toString().trim());if(selbar.hidden)return;
+    const r=g.getRangeAt(0),hit=new Set([...doc.querySelectorAll('mark[data-ann]')].filter(m=>touches(r,m)).map(m=>m.dataset.ann));hadShow(had,p,carded(p).map(a=>a.id).filter(id=>hit.has(id)))},80)},
     makeSel=()=>{const g=doc.getSelection();if(!g.rangeCount||g.isCollapsed)return null;const r=g.getRangeAt(0),text=r.toString().trim();if(!text)return null;
       const ix=index(),i=ix.nodes.indexOf(r.startContainer),off=i>=0?ix.starts[i]+r.startOffset:0;return{p:pct(),text,pre:ix.full.slice(Math.max(0,off-24),off)}};
   const wset=()=>{const close=()=>panel.replaceChildren(),zl=h('b'),upd=()=>zl.textContent=Math.round(zoom*100)+'%';upd();
@@ -831,7 +851,7 @@ async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p'
   const split=h('div',{className:'split fill'},h('div',{className:'webwrap'},frame));box.append(head,panel,selbar,split);show(box);
   frame.onload=()=>{doc=frame.contentDocument;win=frame.contentWindow;style=doc.createElement('style');doc.head.append(style);skin();repaint();
     doc.addEventListener('selectionchange',picked);doc.addEventListener('scroll',()=>{const n=pct();num.textContent=pageText();if(p.last!==n){p.last=n;save(p)}},{passive:true});
-    doc.addEventListener('click',e=>{const m=e.target.closest?.('mark[data-ann]');if(m){e.preventDefault();const a=p.ann.find(x=>x.id===m.dataset.ann);if(a)return annMenu(a)}
+    doc.addEventListener('click',e=>{const m=e.target.closest?.('mark[data-ann]');if(m){e.preventDefault();const a=p.ann.find(x=>x.id===m.dataset.ann);if(a)return openSide(null,a.id)}
       const l=e.target.closest?.('a[href]');if(l){e.preventDefault();const href=l.getAttribute('href')||'';if(href.startsWith('#'))doc.getElementById(href.slice(1))?.scrollIntoView();else if(/^https?:/.test(l.href))window.open(l.href,'_blank','noopener')}});
     setTimeout(()=>{jump(focus?.at??p.last??0);if(focus?.sec!=null)doc.querySelectorAll('h1,h2,h3')[focus.sec]?.scrollIntoView();num.textContent=pageText()},80)};
   frame.srcdoc=html.replace(/<head[^>]*>/i,m=>m+'<meta http-equiv="Content-Security-Policy" content="script-src \'none\'">')}

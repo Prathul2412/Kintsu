@@ -1,9 +1,20 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v96` → `kintsu-v97`) and name the zip with the same number.
+(e.g. `kintsu-v98` → `kintsu-v99`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v98 — A card for a word inside a shaded sentence
+- Tapping the word opens its own card (PDF used to open the sentence's card).
+- Papers: a repeated word is shaded where you selected it, not at its first appearance.
+
+## v97
+- Removed the Highlight button (PDF, web, Word, PowerPoint) and the Note button (Papers).
+- Shading now means "a card was made from this". Delete the card and the shade goes. Older highlights without a card are kept in the list, unshaded.
+- Papers reading view shades across bold text and lines.
+- Selecting text that already has a card shows "Has 1 card"; tap it to see the card.
+- Tapping shaded text opens its card.
 
 ## v96 — Highlights in the right order
 

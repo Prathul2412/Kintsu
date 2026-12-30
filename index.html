@@ -457,6 +457,8 @@ body.kb dialog.big.quick{max-height:calc(var(--vh,100dvh) - 8px)}
 .vpane .item.now{box-shadow:inset 3px 0 0 var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
 /* the card pop-up is only as tall as what is in it */
 dialog.big.quick{height:fit-content}
+.selbar .had{background:none;border:0;border-left:1px solid var(--mute);border-radius:0;color:var(--acc);font-size:12px;padding:4px 10px;white-space:nowrap;align-self:center}
+.selbar .had[hidden]{display:none}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>
