@@ -409,6 +409,18 @@ aside .crow{display:flex;gap:8px;align-items:center}
 @media(pointer:coarse){.kbhint{display:none}}
 /* 2: the sidebar already has a search box */
 @media(min-width:701px){body:not(.nav-off):not(.focus):not(.rfs) button[title^="Quick switcher"],body:not(.nav-off):not(.focus):not(.rfs) button.ic[title="Search"]{display:none}}
+.pnotes{position:fixed;z-index:40;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));width:min(420px,calc(100vw - 20px));max-height:62dvh;overflow:auto;overscroll-behavior:contain;margin:0;background:var(--bg);border-radius:14px;box-shadow:0 14px 44px #000b}
+.pnotes[hidden]{display:none}
+.pnotes aside{margin:0;border-radius:14px}
+aside .hrow{display:flex;gap:8px;align-items:center}
+.hrow .htext{flex:1;min-width:0;text-align:left;background:none;border:0;border-left:3px solid var(--acc);border-radius:0;color:inherit;padding:2px 8px}
+.hrow .htext small{display:block;color:var(--mute)}
+.hrow .cnt{flex:none;min-width:36px}
+.pnotes aside>.meta{flex-wrap:wrap}
+.pnotes aside>.meta>details[open]{width:100%}
+.pnotes aside>.meta>details[open]>summary{text-align:right}
+.pnotes aside>.meta>details[open]>div{position:static;display:grid;grid-template-columns:1fr 1fr;width:100%;box-shadow:none}
+.readview .found{outline:2px solid var(--acc);outline-offset:3px;border-radius:4px}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>

@@ -1,9 +1,20 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v90` → `kintsu-v91`) and name the zip with the same number.
+(e.g. `kintsu-v92` → `kintsu-v93`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v92 — Card source goes to the right place
+
+- Fixed: the source button on a card made from a Paper showed "Invalid PDF structure". It now opens the Paper in reading view, scrolls to the text the card came from and outlines it briefly.
+- Highlights of a Paper are listed in the order they appear in the text.
+
+## v91 — Paper cards as a pop-up
+
+- In a Paper the Cards panel is now a pop-up at the bottom of the screen instead of a box under the note, so opening it no longer jumps to the end. Tap outside to close.
+- Saving a card made from marked text closes the pop-up and leaves you where you were reading.
+- One compact row per highlight: the text, a card count (or ＋) and ⋮.
 
 ## v90 — Six declutter changes
 
