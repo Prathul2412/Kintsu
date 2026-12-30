@@ -1,9 +1,14 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v83` → `kintsu-v84`) and name the zip with the same number.
+(e.g. `kintsu-v84` → `kintsu-v85`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v84 — Tap the paper to close the card pop-up
+
+- In a Paper, after Highlight/Link to card, the "Make a card from this part" chooser now closes when you tap the paper (a real tap; scrolling or selecting text does not close it).
+- The card form (Basic / Cloze …) closes when you tap outside it, as long as you haven't typed anything. Once you've typed, a tap outside keeps it so nothing is lost.
 
 ## v83 — Sync stays signed in longer
 - Kintsu remembers which Google account you use, so quiet renewals no longer need the account chooser.
