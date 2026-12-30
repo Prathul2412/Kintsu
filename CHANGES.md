@@ -1,9 +1,14 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v99` → `kintsu-v100`) and name the zip with the same number.
+(e.g. `kintsu-v100` → `kintsu-v101`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v100 — Cleaner new-card window
+- Lighter title: small grey "New ·" with the card type in an outlined pill.
+- Text boxes grow to fit what is in them (not in Firefox, which lacks this).
+- On touch screens, Deck is hidden while you type.
 
 ## v99 — Change the card type while making it
 - In a new card's title, tap the type (for example "Cloze deletion") to switch it. What you wrote is kept.

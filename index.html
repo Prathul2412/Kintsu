@@ -460,6 +460,10 @@ dialog.big.quick{height:fit-content}
 .selbar .had{background:none;border:0;border-left:1px solid var(--mute);border-radius:0;color:var(--acc);font-size:12px;padding:4px 10px;white-space:nowrap;align-self:center}
 .selbar .had[hidden]{display:none}
 select.kindsel{font:inherit;color:var(--acc);background:var(--card);border:0;padding:0 2px;margin:0;width:auto;max-width:100%}
+dialog.big.quick textarea.rt{field-sizing:content;height:auto;min-height:3.2em;max-height:9.5em}
+@media (pointer:coarse){body.typing dialog.big.quick .qopt{display:none}}
+dialog.big.quick h2:has(.kindsel){display:flex;align-items:center;gap:8px;font-size:14px;font-weight:400;color:var(--mute);margin:0 0 10px}
+dialog.big.quick h2 select.kindsel{font-size:14px;font-weight:500;color:inherit;background-color:transparent;border:1px solid #8884;border-radius:999px;padding:3px 10px;min-height:0}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>
