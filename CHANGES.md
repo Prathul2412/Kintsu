@@ -1,9 +1,15 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v94` → `kintsu-v95`) and name the zip with the same number.
+(e.g. `kintsu-v95` → `kintsu-v96`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v95 — Video page polish
+
+- Video notes are a timeline: tap a time to jump, and the portion now playing is highlighted with a progress line. "＋ Note at m:ss" adds a note; "Edit" opens the plain text (Enter still adds a timestamped line). The current card is highlighted on the Cards tab too.
+- Video bar: a labelled "Card" button, tools grouped on the right, a two-line title.
+- The typing toolbar now shows for Basic, reversed and type-answer cards as well, and card pop-ups are only as tall as their contents.
 
 ## v94 — Cards window scrolls and follows your place
 

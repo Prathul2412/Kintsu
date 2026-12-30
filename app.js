@@ -1,4 +1,4 @@
-const APP_VERSION=94;
+const APP_VERSION=95;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -205,7 +205,8 @@ function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),vide
     h('button',{className:'htext',onclick:n?show:make},h('span',{className:'clamp',textContent:a.text}),a.note&&h('small',{textContent:a.note})),
     h('button',{className:n?'cnt':'cnt none',title:n?n+(n>1?' cards':' card'):'Make card',textContent:n||'＋',onclick:n?show:make}),
     dots(B('Make card',make),n>0&&B('Show cards',show),B('Delete',()=>{src.ann.splice(src.ann.indexOf(a),1);save(src,1);repaint();draw()})))};
-  const cardRow=c=>opened.has(c.id)?preview(c):h('div',{className:'item crow'},c.at!=null&&src.type!=='page'&&B(posLabel(src,c.at),()=>jump(c.at)),h('button',{className:'cline',textContent:stripMarks(c.front||'').replace(/\s+/g,' ').slice(0,160)||'Image card',onclick:()=>{opened.add(c.id);draw()}}));
+  const cardRow=c=>opened.has(c.id)?timed(preview(c),c):timed(h('div',{className:'item crow'},c.at!=null&&src.type!=='page'&&B(posLabel(src,c.at),()=>jump(c.at)),h('button',{className:'cline',textContent:stripMarks(c.front||'').replace(/\s+/g,' ').slice(0,160)||'Image card',onclick:()=>{opened.add(c.id);draw()}})),c);
+  const timed=(el,c)=>{if(video&&c.at!=null)el.dataset.at=c.at;return el};
   const where=a=>{if(src.type!=='page')return a.p;const t=String(src.md||''),i=t.indexOf(a.text);if(i>=0)return i;const j=t.indexOf(String(a.text||'').split('\n')[0].slice(0,20));return j<0?t.length:j};
   const summary=()=>{const anns=[...(src.ann||[])].sort((a,b)=>where(a)-where(b)),rest=mine().filter(c=>!(c.mark&&anns.some(a=>a.id===c.mark)));
     return[...anns.map(a=>{const r=annRow(a);r.dataset.ann=a.id;return r}),anns.length&&rest.length&&h('b',{textContent:'Other cards'}),...rest.map(cardRow)]};
@@ -229,15 +230,31 @@ function video(v,start,opts={}){keepAwake();const t0=start??v.last??0;let time=t
   const warn=h('p',{textContent:web?'':'Videos cannot play when index.html is opened as a file. Start a local server (see README) or use HTTPS.'});
   
   const send=o=>f.contentWindow?.postMessage(JSON.stringify(o),'*'),cmd=(func,args=[])=>send({event:'command',func,args});
-  const on=e=>{if(e.source===f.contentWindow)try{const m=JSON.parse(e.data),t=m.info?.currentTime;if(t!=null)time=t;if(m.info?.duration&&Math.round(m.info.duration)!==v.dur){v.dur=Math.round(m.info.duration);save(v)}if(t!=null&&Math.abs(t-(v.last||0))>15){v.last=Math.floor(t);save(v)}if(m.event==='onError')warn.textContent='YouTube error '+m.info+([101,150].includes(m.info)?': the uploader has blocked embedding.':'.')}catch{}};
+  const on=e=>{if(e.source===f.contentWindow)try{const m=JSON.parse(e.data),t=m.info?.currentTime;if(t!=null){time=t;tick()}if(m.info?.duration&&Math.round(m.info.duration)!==v.dur){v.dur=Math.round(m.info.duration);save(v)}if(t!=null&&Math.abs(t-(v.last||0))>15){v.last=Math.floor(t);save(v)}if(m.event==='onError')warn.textContent='YouTube error '+m.info+([101,150].includes(m.info)?': the uploader has blocked embedding.':'.')}catch{}};
   f.onload=()=>{send({event:'listening',id:v.id});cmd('addEventListener',['onError'])};
-  const seek=t=>{cmd('seekTo',[t,true]);cmd('playVideo')},stamps=h('div',{className:'stamps'});
-  const list=()=>stamps.replaceChildren(...notes.value.split('\n').flatMap(l=>{const m=l.match(/\[((?:\d+:)?\d{1,2}:\d{2})\]\s*(.*)/);return m?[h('div',{className:'meta'},B('▶ '+m[1],()=>seek(m[1].split(':').reduce((a,x)=>a*60+ +x,0))),h('span',{textContent:m[2]}))]:[]}));
-  const notes=h('textarea',{rows:8,placeholder:'Notes. Enter starts a timestamped line',value:v.notes,oninput:()=>{v.notes=notes.value;save(v);list()},onkeydown:e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();stamp()}}});
+  const seek=t=>{time=t;cmd('seekTo',[t,true]);cmd('playVideo');tick()},stamps=h('div',{className:'stamps vline'});
+  // the notes as a timeline: one entry per [time], in playing order; lines without a time belong to the one above
+  const parse=()=>{const out=[];for(const l of String(notes.value||'').split('\n')){const m=l.match(/^\s*\[((?:\d+:)?\d{1,3}:\d{2})\]\s*(.*)/);
+      if(m)out.push({at:m[1].split(':').reduce((a,x)=>a*60+ +x,0),label:m[1],text:m[2]});else if(l.trim()){if(out.length)out[out.length-1].text+=(out[out.length-1].text?'\n':'')+l;else out.push({at:null,label:'',text:l})}}
+    return out.sort((a,b)=>(a.at??-1)-(b.at??-1))};
+  let nowAt,touched=0,editing=false;
+  const list=()=>{const rows=parse();nowAt=undefined;stamps.replaceChildren(...(rows.length?rows.map(r=>{const el=h('div',{className:'vrow',onclick:()=>{if(r.at!=null)seek(r.at)}},r.at!=null?B(r.label,()=>seek(r.at),'vtime'):h('span'),h('span',{className:'vtext',textContent:r.text||'—'}));if(r.at!=null)el.dataset.at=r.at;return el}):[h('small',{className:'vnone',textContent:'No notes yet.'})]));mark()};
+  // highlight the portion being played: the last note (and card) at or before the current moment
+  const mark=()=>{const t=Math.floor(time);for(const [wrap,sel] of [[stamps,'.vrow[data-at]'],[cards,'.item[data-at]']]){if(!wrap)continue;const rows=[...wrap.querySelectorAll(sel)];let on=null;rows.forEach(r=>{if(+r.dataset.at<=t&&(!on||+r.dataset.at>=+on.dataset.at))on=r});
+      rows.forEach(r=>r.classList.toggle('now',r===on));
+      if(wrap===stamps&&on){const next=rows.map(r=>+r.dataset.at).filter(a=>a>+on.dataset.at).sort((a,b)=>a-b)[0]??v.dur;on.style.setProperty('--p',next>+on.dataset.at?Math.min(100,(t-on.dataset.at)/(next-on.dataset.at)*100)+'%':'0%');
+        if(nowAt!==on.dataset.at&&Date.now()-touched>4000){nowAt=on.dataset.at;const a=on.getBoundingClientRect(),b=stamps.getBoundingClientRect();stamps.scrollTop+=a.top-b.top-(b.height-a.height)/2}}}};
+  stamps.onpointerdown=stamps.onwheel=()=>touched=Date.now();
+  const notes=h('textarea',{rows:10,placeholder:'Notes. Enter starts a timestamped line',value:v.notes,oninput:()=>{v.notes=notes.value;save(v);list()},onkeydown:e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();stamp()}}});
   const stamp=()=>{notes.setRangeText((notes.value?'\n':'')+'['+clock(time)+'] ',notes.selectionStart,notes.selectionEnd,'end');notes.oninput();notes.focus()};
-  const cards=side(v,()=>Math.floor(time),seek);list();
-  const pane=h('div',{className:'vpane'}),tabs=h('div',{className:'rptabs vt'}),body=h('div',{className:'vbody'}),notesBox=h('div',{className:'vnotes'},notes,h('small',{textContent:'Enter adds a timestamped line. Tap a time to jump there.'}),stamps);
-  const showTab=t=>{PS('vtab',t);tabs.replaceChildren(...[['notes','NOTES'],['cards','CARDS']].map(([k,l])=>h('button',{className:t===k?'on':'',textContent:l,onclick:()=>showTab(k)})),h('span',{className:'sp'}),(x=>{x.classList.add('tx');return x})(I('x','Close',()=>closePane())));body.replaceChildren(t==='notes'?notesBox:cards);cards.hidden=false};
+  const addBtn=B('',()=>{setEdit(true);notes.selectionStart=notes.selectionEnd=notes.value.length;stamp()},'go vadd'),editBtn=B('Edit',()=>setEdit(!editing),'vedit');
+  const setEdit=on=>{editing=on;notes.hidden=hint.hidden=!on;stamps.hidden=on;addBtn.hidden=on;editBtn.textContent=on?'Done':'Edit';if(!on)list()};
+  const hint=h('small',{textContent:'Enter adds a timestamped line.'});
+  const cards=side(v,()=>Math.floor(time),seek);
+  const tick=()=>{const l='＋ Note at '+clock(time);if(addBtn.textContent!==l)addBtn.textContent=l;mark()};
+  list();
+  const pane=h('div',{className:'vpane'}),tabs=h('div',{className:'rptabs vt'}),body=h('div',{className:'vbody'}),notesBox=h('div',{className:'vnotes'},stamps,notes,hint,h('div',{className:'vfoot'},addBtn,editBtn));setEdit(!v.notes?.trim());tick();
+  const showTab=t=>{PS('vtab',t);tabs.replaceChildren(...[['notes','NOTES'],['cards','CARDS']].map(([k,l])=>h('button',{className:t===k?'on':'',textContent:l,onclick:()=>showTab(k)})),h('span',{className:'sp'}),(x=>{x.classList.add('tx');return x})(I('x','Close',()=>closePane())));body.replaceChildren(t==='notes'?notesBox:cards);cards.hidden=false;mark()};
   const closePane=()=>{if(th){pane.classList.add('shut');cb.classList.remove('go');catchSync()}};
   pane.append(tabs,body);showTab(PG('vtab','notes'));
   const cb=I('panel','Notes and cards',()=>{if(th){pane.classList.toggle('shut');cb.classList.toggle('go',!pane.classList.contains('shut'));catchSync()}else{pane.hidden=!pane.hidden;cb.classList.toggle('go',!pane.hidden)}}),outside=e=>{if(th&&!pane.classList.contains('shut')&&!pane.contains(e.target)&&!cb.contains(e.target)&&!e.target.closest?.('dialog'))closePane()};document.addEventListener('pointerdown',outside,true);cb.classList.add('go');
@@ -245,12 +262,13 @@ function video(v,start,opts={}){keepAwake();const t0=start??v.last??0;let time=t
   let th=false;const vc=h('div',{className:'vcatch',hidden:true,onpointerdown:()=>closePane()});document.body.append(vc);const catchSync=()=>{vc.hidden=!(th&&!pane.classList.contains('shut'))};
   const setTheater=on=>{th=on;document.body.classList.toggle('vtheater',on);thB.classList.toggle('go',on);if(on){pane.hidden=false;pane.classList.add('shut');cb.classList.remove('go');document.documentElement.requestFullscreen?.().catch(()=>{})}else{pane.classList.remove('shut');pane.hidden=false;cb.classList.add('go');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catchSync()},
     thB=I('maximize','Full screen',()=>setTheater(!th)),onFs=()=>{if(!document.fullscreenElement&&th)setTheater(false)};document.addEventListener('fullscreenchange',onFs);
-  const head=tools(v,[I('plus','Card at this moment',()=>{cmd('pauseVideo');if(th)closePane();else{pane.hidden=false;cb.classList.add('go')}showTab('cards');cards.afterSave=()=>cmd('playVideo');cards.newCard('basic')}),cb,thB],()=>[
+  const head=tools(v,[(x=>{x.classList.add('vcard');x.append(h('span',{textContent:'Card'}));return x})(I('plus','Card at this moment',()=>{cmd('pauseVideo');if(th)closePane();else{pane.hidden=false;cb.classList.add('go')}showTab('cards');cards.afterSave=()=>cmd('playVideo');cards.newCard('basic')})),cb,thB],()=>[
     {short:'Speed '+rate+'×',icon:'play',label:'Playback speed: '+rate+'×',fn:()=>{rate=rates[(rates.indexOf(rate)+1)%rates.length];cmd('setPlaybackRate',[rate])}},
     {short:'Screen on',on:PG('keepOn',false),icon:'sun',label:'Keep screen on: '+(PG('keepOn',false)?'on':'off'),fn:()=>setAwake(!PG('keepOn',false))},
     {short:'Loop 10 s',on:!!loop,icon:'refresh',label:'Loop the last 10 seconds: '+(loop?'on':'off'),fn:()=>{if(loop){clearInterval(lt);loop=null;return}const b=time;loop={a:Math.max(0,b-10),b};seek(loop.a);lt=setInterval(()=>{if(time>=loop.b)seek(loop.a)},400)}},
     {q:0,icon:'external',label:'Open on YouTube',fn:()=>window.open('https://www.youtube.com/watch?v='+v.yt,'_blank','noopener')}]);
   const poster=h('img',{src:'https://i.ytimg.com/vi/'+v.yt+'/hqdefault.jpg',alt:'',onerror:e=>e.target.remove()}),vf=h('div',{className:'vframe'},poster,h('i',{className:'vspin'}),f),prevLoad=f.onload;f.onload=()=>{prevLoad?.();setTimeout(()=>vf.classList.add('ready'),250)};setTimeout(()=>vf.classList.add('ready'),6000);
+  head.classList.add('vhead');
   show(head,h('div',{className:'split vsplit'},h('div',{className:'vmain'},h('h2',{textContent:v.title}),vf,warn),pane));
   addEventListener('message',on);if(opts.theater)setTimeout(()=>setTheater(true),0);cleanup=()=>{vc.remove();removeEventListener('message',on);clearInterval(lt);document.removeEventListener('pointerdown',outside,true);document.removeEventListener('fullscreenchange',onFs);document.body.classList.remove('vtheater');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}}
 // drag to draw boxes (stored as fractions); tap a box to remove it
