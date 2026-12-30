@@ -1,4 +1,4 @@
-const APP_VERSION=95;
+const APP_VERSION=96;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -107,7 +107,7 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
   const spot=a=>{if(!readView.hidden){const m=readView.querySelector('mark.pann[data-ann="'+a.id+'"]');if(m)return m.getBoundingClientRect().bottom;
       const n=t=>String(t||'').replace(/[*_`#>|\[\]{}]/g,' ').replace(/\s+/g,' ').trim(),want=n(a.text).slice(0,40),el=want&&[...readView.querySelectorAll('div,li,td,blockquote,tr')].filter(e=>n(e.textContent).includes(want)).sort((x,y)=>x.textContent.length-y.textContent.length)[0];
       return el?el.getBoundingClientRect().bottom:null}
-    const i=p.md.indexOf(a.text),r=mdArea.getBoundingClientRect();return i<0?null:r.top+r.height*i/Math.max(1,p.md.length)};
+    const f=mdPos(p.md,a.text),r=mdArea.getBoundingClientRect();return f>1?null:r.top+r.height*f};
   // first highlight at or below the top of the screen (the last one if you are past them all)
   const follow=()=>{if(sideBox.hidden)return;const rows=[...sideBox.querySelectorAll('.hrow[data-ann]')];if(!rows.length)return;const top=main.getBoundingClientRect().top+16;
     const at=(p.ann||[]).map(a=>({a,y:spot(a)})).filter(x=>x.y!=null).sort((x,y)=>x.y-y.y),now=at.find(x=>x.y>=top)||at[at.length-1];if(!now)return;
@@ -169,6 +169,11 @@ function menuDialog(title,list){list=list.filter(Boolean);const go=m=>()=>{el.re
   el.onclick=e=>{if(e.target===el)el.remove()};el.onclose=()=>el.remove();document.body.append(el);el.showModal();document.activeElement?.blur?.();return el}
 const moreBtn=get=>I('dots','More',()=>menuDialog('',get()));
 const dots=(...k)=>h('details',{className:'dots'},h('summary',{textContent:'⋮',title:'Options'}),h('div',{},k));
+// Where a highlight sits in a Paper. Highlights hold the text as read, the Paper holds Markdown,
+// so both are stripped of formatting marks and spaces before looking.
+const bare=t=>String(t||'').replace(/\[(left|center|right|justify)\] ?/g,'').replace(/!?\[([^\[\]]*)\]\([^)]*\)/g,'$1').replace(/^[ \t]*\|[-:| \t]+\|[ \t]*$/gm,'').replace(/^[ \t]*(?:[-*+]|\d+\.)[ \t]+(?:\[[ xX]\][ \t]*)?/gm,'').replace(/\{\{c\d+::/g,'').replace(/[*_`~#>|\[\]{}•\s]/g,'').toLowerCase();
+// position as a fraction of the Paper, 0 to 1; 2 when the text is no longer there
+function mdPos(md,text,hay){hay??=bare(md);const n=bare(text);if(!n)return 2;let i=hay.indexOf(n);if(i<0&&n.length>24){i=hay.indexOf(n.slice(0,24));if(i<0){const j=hay.indexOf(n.slice(-24));if(j>=0)i=Math.max(0,j-n.length+24)}}return i<0?2:i/Math.max(1,hay.length)}
 function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),video=src.type==='video';
   const mine=()=>live('card').filter(c=>c.ref===src.id&&(!only||c.mark===only)).sort((a,b)=>(a.at??1e9)-(b.at??1e9));
   const flat=t=>String(t||'').replace(/([^\n])[ \t]*\r?\n(?!\r?\n)[ \t]*/g,'$1 '),blank=kind=>({kind,front:kind==='cloze'?flat(pre?.text):'',back:kind==='cloze'?'':flat(pre?.text),boxes:[],stamp:true,folder:src.deck||''});
@@ -207,8 +212,7 @@ function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),vide
     dots(B('Make card',make),n>0&&B('Show cards',show),B('Delete',()=>{src.ann.splice(src.ann.indexOf(a),1);save(src,1);repaint();draw()})))};
   const cardRow=c=>opened.has(c.id)?timed(preview(c),c):timed(h('div',{className:'item crow'},c.at!=null&&src.type!=='page'&&B(posLabel(src,c.at),()=>jump(c.at)),h('button',{className:'cline',textContent:stripMarks(c.front||'').replace(/\s+/g,' ').slice(0,160)||'Image card',onclick:()=>{opened.add(c.id);draw()}})),c);
   const timed=(el,c)=>{if(video&&c.at!=null)el.dataset.at=c.at;return el};
-  const where=a=>{if(src.type!=='page')return a.p;const t=String(src.md||''),i=t.indexOf(a.text);if(i>=0)return i;const j=t.indexOf(String(a.text||'').split('\n')[0].slice(0,20));return j<0?t.length:j};
-  const summary=()=>{const anns=[...(src.ann||[])].sort((a,b)=>where(a)-where(b)),rest=mine().filter(c=>!(c.mark&&anns.some(a=>a.id===c.mark)));
+  const summary=()=>{const hay=src.type==='page'?bare(src.md):'',where=a=>src.type==='page'?mdPos(src.md,a.text,hay):a.p;const anns=[...(src.ann||[])].sort((a,b)=>where(a)-where(b)),rest=mine().filter(c=>!(c.mark&&anns.some(a=>a.id===c.mark)));
     return[...anns.map(a=>{const r=annRow(a);r.dataset.ann=a.id;return r}),anns.length&&rest.length&&h('b',{textContent:'Other cards'}),...rest.map(cardRow)]};
   // the "Make a card from this part" chooser goes away when you tap the paper (a real tap, not a scroll or a selection)
   let unwatch=null;const watchTap=()=>{if(unwatch)return;const ds=[document,...(docs||[])];let t0=null;

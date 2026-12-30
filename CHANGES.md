@@ -1,9 +1,13 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v95` → `kintsu-v96`) and name the zip with the same number.
+(e.g. `kintsu-v96` → `kintsu-v97`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v96 — Highlights in the right order
+
+- Fixed: in a Paper, highlights containing bold, italics, list or table text were listed out of order. They now follow the order of the document.
 
 ## v95 — Video page polish
 
