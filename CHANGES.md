@@ -1,9 +1,23 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v88` → `kintsu-v89`) and name the zip with the same number.
+(e.g. `kintsu-v90` → `kintsu-v91`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v90 — Six declutter changes
+
+- Browse cards: removed the repeated title and back arrow (use the tabs); the 8 filter chips are now one "Show" picker.
+- The extra search icon is hidden wherever the sidebar search box is already on screen.
+- Papers no longer show a "Note" button on highlights and cards.
+- "Ctrl+Enter saves" is hidden on touch devices.
+- Add menu: PDF, Web page and Word/PowerPoint are one "Import file".
+- Sidebar: "Review" removed; use "Review all" on the Decks page.
+
+## v89 — Shorter Cards panel, tables in reading view
+
+- The Cards panel lists each highlight once (two lines, tap "1 card" to see its cards). Cards without a highlight show as one line each; tap to open. Long lists show 5, then "Show all".
+- Markdown tables now display as tables in reading view and on cards.
 
 ## v88 — One "Paper" entry, moves show at once
 

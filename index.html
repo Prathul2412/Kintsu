@@ -399,6 +399,16 @@ body.rfs #rfsbar button{background:none;border:0;color:#fff;min-width:36px;min-h
 main:has(>.bar.top.stick){padding-top:0}
 .bar.top.stick{transition:transform .2s,opacity .2s}
 .bar.top.stick.away{transform:translateY(-100%);opacity:0;pointer-events:none}
+.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+aside .crow{display:flex;gap:8px;align-items:center}
+.crow .cline{flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:none;border:0;color:inherit}
+.tblwrap{overflow-x:auto;margin:8px 0}
+.tblwrap table{border-collapse:collapse;min-width:100%}
+.tblwrap th,.tblwrap td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+.tblwrap th{background:var(--card)}
+@media(pointer:coarse){.kbhint{display:none}}
+/* 2: the sidebar already has a search box */
+@media(min-width:701px){body:not(.nav-off):not(.focus):not(.rfs) button[title^="Quick switcher"],body:not(.nav-off):not(.focus):not(.rfs) button.ic[title="Search"]{display:none}}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>
