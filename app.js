@@ -1,4 +1,4 @@
-const APP_VERSION=85;
+const APP_VERSION=86;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -47,7 +47,7 @@ function readFs(on){const d=document;if(on)rfsBar();d.body.classList.toggle('foc
 addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('rfs'))document.body.classList.remove('focus','rfs')});
 function tools(it,mid=[],extra=()=>[],lead){const fs=['pdf','web'].includes(it.type)?I('maximize','Full screen',()=>{const on=!document.body.classList.contains('rfs');document.body.classList.toggle('rfs',on);readFs(on)}):null;
   return h('div',{className:'bar tb top'},...(lead||[I('arrow-left','Back',()=>library(it.folder||''))]),...mid.filter(Boolean),h('span',{className:'sp'}),fs,moreBtn(()=>[...extra().filter(Boolean).map(m=>({q:1,...m})),...itemActions(it)]))}
-function addMenu(f){menuDialog('Add',[{icon:'file',label:'Paper',fn:()=>note(addTo(f,{type:'page',title:'Untitled',blocks:[{t:'',d:0}]}))},
+function addMenu(f){menuDialog('Add',[{icon:'file',label:'Paper',fn:()=>note(addTo(f,{type:'page',title:'Untitled',blocks:[{t:'',d:0}]}))},{icon:'upload',label:'Paper from text file',fn:()=>pick('.txt,.md,.markdown,text/plain,text/markdown',async x=>{const t=(await x.text()).replace(/\r\n?/g,'\n');note(addTo(f,{type:'page',title:x.name.replace(/\.[^.]+$/,''),md:t,blocks:t.split('\n').map(l=>({t:l,d:0}))}))})},
   {icon:'folder-plus',label:'Folder',fn:()=>{const n=prompt('Folder name');if(n){add({type:'folder',name:n,folder:f});library(f)}}},{icon:'book',label:'PDF',fn:()=>addPdf(f)},
   {icon:'play',label:'YouTube video',fn:()=>addVideo(f)},{icon:'globe',label:'Web page (.html)',fn:()=>addWeb(f)},{icon:'slides',label:'Word or PowerPoint',fn:()=>addOffice(f)},{icon:'pen',label:'Drawing',fn:()=>drawing(addTo(f,{type:'draw',name:'Untitled drawing',objs:[],view:{x:0,y:0,z:1}}))},{icon:'cards',label:'Flashcard',fn:()=>editCard(null,f)}])}
 function library(f=''){const dir=items.get(f),grid=h('div',{className:'grid'}),view=PG('libView','list');
@@ -111,6 +111,7 @@ function note(p){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks=p.md
   const readBtn=I('eye','Reading mode',()=>setRead(mdWrap.hidden===false));
   function setRead(on){mdWrap.hidden=on;readView.hidden=!on;info.hidden=on;readBtn.replaceChildren(ico(on?'pencil':'eye',19));readBtn.title=on?'Edit':'Reading mode';readBtn.classList.toggle('go',on);if(on){document.activeElement?.blur?.();drawRead()}}
   show(tools(p,[nb,readBtn],()=>[{icon:'pen',label:'Embed a drawing',fn:()=>menuDialog('Embed drawing',[...live('draw').map(d=>({icon:'pen',label:nameOf(d),fn:()=>ins('\n![['+nameOf(d)+']]\n')})),{icon:'plus',label:'New drawing',fn:()=>{const d=addTo(p.folder||'',{type:'draw',name:'Drawing '+(live('draw').length+1),objs:[],view:{x:0,y:0,z:1}});ins('\n![['+d.name+']]\n');save(p,1);drawing(d)}}])},
+    {icon:'upload',label:'Import text file',fn:()=>pick('.txt,.md,.markdown,text/plain,text/markdown',async x=>{const t=(await x.text()).replace(/\r\n?/g,'\n');setRead(false);mdArea.focus();const a=mdArea.selectionStart;mdArea.setRangeText((a?'\n':'')+t+'\n',a,mdArea.selectionEnd,'end');changed()})},
     {icon:'image',label:'Insert picture',fn:()=>pick('image/*',async x=>{ins('\n![picture]('+add({type:'file',name:x.name,data:await read(x)}).id+')\n')})},
     {icon:'paperclip',label:'Attach file',fn:()=>pick('',async x=>{add({type:'file',page:p.id,name:x.name,data:await read(x)});att()})}],[menuBtn(),I('search','Search',quickSwitch)]),
     h('div',{className:'sheet paper'},h('input',{className:'ptitle',value:p.title||'',placeholder:'Untitled',oninput:e=>{p.title=e.target.value;save(p)},onchange:refs}),mdWrap,readView,info,sideBox,backlinks,files,selbar));
@@ -906,7 +907,7 @@ function browser(init={}){let all=allCards();const f={q:'',st:'all',sort:'due',m
       if(f.st==='leech'?!s?.leech:f.st!=='all'&&st!==f.st)return false;if(!q)return true;if(q[0]==='#')return tagsOf(x.owner).has(q.slice(1));return hay(x).includes(q)});
     const due=({x})=>x.c.s[x.key]?.due||9e15;r.sort(f.sort==='az'?(a,b)=>plain(a.x.c).localeCompare(plain(b.x.c)):f.sort==='lapses'?(a,b)=>(b.x.c.s[b.x.key]?.lapses||0)-(a.x.c.s[a.x.key]?.lapses||0):f.sort==='new'?(a,b)=>(b.x.owner.rev||0)-(a.x.owner.rev||0):(a,b)=>due(a)-due(b));return r};
   const dueText=x=>{const s=x.c.s[x.key];if(!s?.due)return'new';if(!s.ivl)return'learning';const d=Math.round((s.due-day0())/864e5);return d<=0?'due':'in '+d+'d'};
-  const draw=()=>{const r=rows();list.replaceChildren(...r.slice(0,f.max).map(({x,i})=>{const s=x.c.s[x.key];return h('div',{className:'brow'+(x.c.suspended?' sus':'')},
+  const draw=()=>{const r=rows();((...a)=>list.replaceChildren(...a.filter(Boolean)))(...r.slice(0,f.max).map(({x,i})=>{const s=x.c.s[x.key];return h('div',{className:'brow'+(x.c.suspended?' sus':'')},
       h('input',{type:'checkbox',checked:sel.has(i),onchange:e=>{e.target.checked?sel.add(i):sel.delete(i);bulk()}}),
       h('button',{className:'bt',onclick:()=>editNow(x,()=>{all=allCards();draw()})},h('span',{textContent:plain(x.c).slice(0,90)||'Image card'}),h('small',{textContent:[cardDeck(x),stateOf(x,now),dueText(x),s?.lapses?s.lapses+' lapses':'',s?.leech?'leech':''].filter(Boolean).join(' · ')})))}),
       r.length>f.max&&B('Show more ('+(r.length-f.max)+')',()=>{f.max+=100;draw()}),!r.length&&h('small',{textContent:'No cards match.'}));cnt.textContent=r.length+' cards'};
@@ -921,7 +922,7 @@ function browser(init={}){let all=allCards();const f={q:'',st:'all',sort:'due',m
   const q=h('input',{placeholder:'Search text, deck or #tag',value:f.q,oninput:e=>{f.q=e.target.value;f.max=100;draw()}});
   const chips=h('div',{className:'bar tb chips'},['all','new','learning','due','young','mature','suspended','leech'].map(s=>B(s,e=>{f.st=s;f.max=100;chips.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===e.currentTarget));draw()},f.st===s?'on':'')));
   const sort=h('select',{onchange:e=>{f.sort=e.target.value;draw()}},[['due','Sort: due date'],['az','Sort: A to Z'],['lapses','Sort: most lapses'],['new','Sort: recently edited']].map(([value,textContent])=>h('option',{value,textContent})));sort.value=f.sort;
-  show(h('div',{className:'sheet wide'},h('div',{className:'bar top'},I('arrow-left','Back',decks),h('h2',{textContent:'Browse cards'}),h('span',{className:'sp'}),cnt),h('div',{className:'bar'},q,sort),chips,acts,list));draw();bulk()}
+  show(h('div',{className:'sheet wide'},h('div',{className:'bar top'},I('arrow-left','Back',decks),h('h2',{textContent:'Browse cards'}),h('span',{className:'sp'}),cnt,B('Unlinked cards',()=>cleanupCards())),h('div',{className:'bar'},q,sort),chips,acts,list));draw();bulk()}
 
 // ---- FSRS simulator: how many reviews a day does each target retention cost?
 function simulate(ret,o){let seed=12345;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -1147,7 +1148,7 @@ function exportCards(){const seen=new Set,rows=[];allCards().forEach(x=>{if(seen
   const esc=t=>String(t).replace(/\t/g,' ').replace(/\r?\n/g,'<br>'),text='#separator:tab\n#html:true\n#tags column:4\n'+rows.map(r=>r.map(esc).join('\t')).join('\n');
   h('a',{href:URL.createObjectURL(new Blob([text],{type:'text/plain'})),download:'kintsu-cards.txt'}).click();task('Export').done(rows.length+' cards exported')}
 const importPage=()=>[h('h2',{textContent:'Import'}),h('small',{textContent:'Anki: in Anki choose Export, format “Anki Deck Package (.apkg)”, and tick “Support older Anki versions”. Review history is imported too, which the FSRS optimizer can use.'}),
-  bar(B('Anki deck (.apkg)',()=>pick('.apkg',f=>importApkg(f)),'go'),B('Text or CSV',()=>pick('.txt,.csv,.tsv',f=>importText(f)))),h('h2',{textContent:'Export'}),bar(B('Cards as text (Anki can import this)',exportCards)),h('h2',{textContent:'Cleanup'}),bar(B('Remove unlinked cards',()=>cleanupCards()))];
+  bar(B('Anki deck (.apkg)',()=>pick('.apkg',f=>importApkg(f)),'go'),B('Text or CSV',()=>pick('.txt,.csv,.tsv',f=>importText(f)))),h('h2',{textContent:'Export'}),bar(B('Cards as text (Anki can import this)',exportCards))];
 document.body.append(h('div',{id:'scrim',onclick:closeDrawer}));
 SETTINGS.splice(5,0,{k:'import',label:'Import and export',icon:'upload',words:'anki apkg csv text export recycle bin deleted restore',page:importPage});
 drawNav();
@@ -1331,7 +1332,7 @@ SETTINGS.length=0;SETTINGS.push(
   {k:'appearance',label:'Appearance',icon:'palette',sub:'Theme · Colour · Font · Text size',words:'theme dark light amoled accent colour font text size card zoom roundness',page:themeSettings},
   {k:'editor',label:'Editor',icon:'pencil',sub:'Slash menu · Toolbar buttons',words:'toolbar buttons icons keyboard slash menu reading mode',page:editorSettings},
   {k:'keys',label:'Controls',icon:'keyboard',sub:'Gestures · Keyboard',words:'shortcuts keys swipe gestures',page:()=>[shortcutSettings()]},
-  {k:'import',label:'Import and export',icon:'upload',sub:'Anki · Text · Cleanup',words:'anki apkg csv text export cleanup unlinked cards',page:importPage},
+  {k:'import',label:'Import and export',icon:'upload',sub:'Anki · Text',words:'anki apkg csv text export',page:importPage},
   {k:'backup',label:'Backups',icon:'download',sub:'Folder · Restore',words:'backup restore folder export',page:backupSettings},
   {k:'about',label:'About',icon:'info',sub:'Version · Updates · What’s new',words:'about version update upgrade check reinstall cache storage changes',page:aboutSettings});
 function settingsHome(k){const sec=k&&SETTINGS.find(x=>x.k===k);

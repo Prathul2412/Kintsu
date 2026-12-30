@@ -1,9 +1,15 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v85` → `kintsu-v86`) and name the zip with the same number.
+(e.g. `kintsu-v86` → `kintsu-v87`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v86 — Import text into Papers, cleanup moved to Browse cards
+
+- Add menu → "Paper from text file" makes a new Paper from a .txt / .md file. A Paper's ⋮ menu → "Import text file" inserts a file at the cursor. Use these for text too big to paste.
+- "Unlinked cards" cleanup now lives in Browse cards (top right) instead of Settings → Import and export.
+- Browse cards no longer prints a stray "falsefalse" under the list.
 
 ## v85 — No blank space under a Paper
 
