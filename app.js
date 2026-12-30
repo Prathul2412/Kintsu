@@ -1,4 +1,4 @@
-const APP_VERSION=100;
+const APP_VERSION=101;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';

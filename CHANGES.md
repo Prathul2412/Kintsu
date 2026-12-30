@@ -1,9 +1,12 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v100` → `kintsu-v101`) and name the zip with the same number.
+(e.g. `kintsu-v101` → `kintsu-v102`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v101 — Lists stack again
+- Bulleted and numbered lists no longer sit side by side (cards and Papers).
 
 ## v100 — Cleaner new-card window
 - Lighter title: small grey "New ·" with the card type in an outlined pill.
