@@ -1,9 +1,19 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v86` → `kintsu-v87`) and name the zip with the same number.
+(e.g. `kintsu-v88` → `kintsu-v89`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v88 — One "Paper" entry, moves show at once
+
+- The Add menu has a single "Paper" entry. An empty Paper shows "Import from a text file" (the file name becomes the title); the Paper's ⋮ menu still has "Import text file".
+- "Move to folder" now updates the Library straight away.
+
+## v87 — Paper toolbar hides and shows with scrolling
+
+- In a Paper the top toolbar slides away as you scroll down and returns as soon as you scroll up.
+- Fixed a jump while typing in a long Paper (introduced in v85, when the box started growing with the text). The page now stays where it is.
 
 ## v86 — Import text into Papers, cleanup moved to Browse cards
 

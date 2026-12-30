@@ -395,6 +395,10 @@ body.rfs #rfsbar:hover,body.rfs #rfsbar:focus-within{opacity:1}
 body.rfs #rfsbar button{background:none;border:0;color:#fff;min-width:36px;min-height:36px;padding:4px}
 .vcatch{position:fixed;inset:0;z-index:440;background:transparent}
 .backlinks:empty{display:none}
+.bar.top.stick{position:sticky;top:0;z-index:6;background:var(--bg);padding-top:10px;padding-bottom:6px}
+main:has(>.bar.top.stick){padding-top:0}
+.bar.top.stick{transition:transform .2s,opacity .2s}
+.bar.top.stick.away{transform:translateY(-100%);opacity:0;pointer-events:none}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>
