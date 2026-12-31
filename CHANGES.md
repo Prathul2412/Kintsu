@@ -1,9 +1,28 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v108` → `kintsu-v109`) and name the zip with the same number.
+(e.g. `kintsu-v113` → `kintsu-v114`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v113 — Search bar instead of a timed highlight
+- Opening a search result (PDF, Word, web, slides, paper) shows a small bar with the word. The highlight follows what you type and goes when you erase it. Arrows move between matches; × closes. Nothing is saved.
+
+## v112 — Search highlight in PDFs
+- Opening a PDF result from search marks the word on the page for 6 seconds. Nothing is saved.
+
+## v111 — Search everything
+- The magnifier (Ctrl+K) now searches inside papers, flashcards, video notes, PDF pages, Word, web pages and slides, with a line of the matching text.
+- A result opens at the match: PDF page, video time, slide or place in the text.
+- PDF text is read once on each device and remembered there (not synced). Scanned PDFs have no text to search.
+
+## v110 — Presentation mode
+- PowerPoint: ⋮ > Present shows one slide at a time, full screen and sideways, starting at the slide on screen.
+- Swipe or tap the sides to move (arrow keys on PC). Tap the middle for Close, slide number and speaker notes.
+
+## v109 — Quieter PowerPoint pages
+- No "Slide N" labels, "Notes" heading or divider lines. Speaker notes are small text under each slide.
+- Applies to presentations already added.
 
 ## v108 — PowerPoint shown as slides
 - Importing a .pptx now keeps each slide's layout, background, colours, text sizes, shapes, pictures and tables, with speaker notes underneath. Text is still selectable for cards.

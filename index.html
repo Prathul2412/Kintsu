@@ -505,6 +505,22 @@ dialog.shot[open]{display:flex;flex-direction:column;gap:12px}
 .shotpen{display:flex;align-items:center;justify-content:center;gap:14px;min-height:34px}
 .shotpen .shotdots{gap:12px;align-items:center}
 .shotpen .shotsize{flex:1;max-width:130px}.shotpen .shotsize input{width:100%}
+dialog.present{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#000;color:#fff;overflow:hidden;touch-action:none;user-select:none;outline:0}
+dialog.present[open]{display:flex;align-items:center;justify-content:center}
+.pstage{flex:none}
+.presbar{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;align-items:center;transition:opacity .2s}
+.presbar.off{opacity:0;pointer-events:none}
+.presbar>*{background:#000b;color:#fff;border-radius:20px;padding:8px 12px}
+.presbar button[hidden]{display:block;visibility:hidden}
+.pnote{position:absolute;left:0;right:0;bottom:0;max-height:35%;overflow:auto;padding:10px 16px;background:#000d;font:.95rem/1.45 system-ui,sans-serif;white-space:pre-wrap;touch-action:pan-y}
+.qsw .qr{align-items:flex-start;text-align:left;height:auto;flex:none}
+.qsw .qt{flex:1;min-width:0}.qsw .qt>div{display:flex;gap:8px;align-items:baseline}.qsw .qt>div>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.qsw .qt>div>small{flex:none}
+.qsw .qt p{margin:2px 0 0;font-size:.82rem;color:var(--mute);line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}.qsw .qt p b{color:var(--acc)}
+.qstat{display:block;padding:4px 2px 0;color:var(--mute)}.qstat:empty{display:none}
+.findbar{position:fixed;z-index:45;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:520px;margin:auto;display:flex;align-items:center;gap:2px;padding:6px 8px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px #000a}
+.findbar input{flex:1;min-width:0;margin:0}.findbar small{color:var(--mute);white-space:nowrap;padding:0 4px}
+.sheet.paper:has(>.findbar){padding-bottom:45vh}
+:has(>.findbar) .pages{padding-bottom:90px}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>
