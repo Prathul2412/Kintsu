@@ -1,4 +1,4 @@
-const APP_VERSION=101;
+const APP_VERSION=102;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -92,7 +92,7 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
     if(e.key==='Tab'){e.preventDefault();if(e.shiftKey){if(line.startsWith('  '))put('',ls,ls+2,Math.max(ls,a-2))}else if(a===b)put('  ');else put('  ',ls,ls)}
     else if(e.key==='Enter'&&!e.shiftKey&&a===b){const m=line.match(/^(\s*)([-*+] (?:\[[ x]\] )?|\d+\. |> )(.*)$/);if(!m)return;e.preventDefault();if(!m[3].trim())put('',ls,ls+line.length,ls);else{const n=/^\d/.test(m[2])?(parseInt(m[2])+1)+'. ':m[2].replace('[x]','[ ]');put('\n'+m[1]+n)}}};
   const ins=t=>{setRead(false);mdArea.focus();const a=mdArea.selectionStart;mdArea.setRangeText(t,a,mdArea.selectionEnd,'end');changed()};
-  const drawRead=()=>{const out=[];let seg=[],fence=false;const flush=()=>{if(seg.length)out.push(...richNodes(seg.join('\n')));seg=[]};
+  let drawn=null;const drawRead=()=>{const key=JSON.stringify([p.md,carded(p).map(a=>a.id),live('draw').map(d=>[d.id,d.rev])]);if(key===drawn&&readView.firstChild)return;drawn=key;const out=[];let seg=[],fence=false;const flush=()=>{if(seg.length)out.push(...richNodes(seg.join('\n')));seg=[]};
     p.blocks.forEach(b=>{const t=b.t;if(/^\s*```/.test(t)){fence=!fence;seg.push(t.trim()==='```'||!fence?'```':'```');return}if(fence){seg.push(t);return}
       const hd=t.match(/^(#{1,6})\s+(.*)/),task=t.match(/^(\s*)[-*+]\s+\[( |x)\]\s?(.*)/i),bq=t.match(/^\s*>\s?(.*)/),emb=t.match(/^!\[\[(.+?)\]\]\s*$/);
       if(hd){flush();out.push(h('div',{className:'rh h'+Math.min(hd[1].length,3)},richNodes(hd[2])))}
@@ -102,7 +102,7 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
       else seg.push(t.replace(/^(\s*)[*+] /,'$1- '))});
     flush();readView.replaceChildren(...out);paintMarks()};
   const sideBox=h('div',{className:'pnotes',hidden:true}),paintMarks=()=>{readView.querySelectorAll('mark.pann').forEach(m=>m.replaceWith(...m.childNodes));readView.normalize();
-    p.ann.forEach(a=>a.id||=crypto.randomUUID());carded(p).forEach(a=>markText(readView,a))};
+    p.ann.forEach(a=>a.id||=crypto.randomUUID());markAll(readView,carded(p))};
   const repaintNotes=()=>{if(!readView.hidden)drawRead()},openSide=(pre,only)=>{sideBox.replaceChildren(side(p,()=>0,()=>{},pre,repaintNotes,only));const el=sideBox.firstChild;el.made=closeSide;sideBox.hidden=false;nb.classList.add('go');if(!pre&&!only)requestAnimationFrame(follow)},closeSide=()=>{sideBox.hidden=true;nb.classList.remove('go')};
   const spot=a=>{if(!readView.hidden){const m=readView.querySelector('mark.pann[data-ann="'+a.id+'"]');if(m)return m.getBoundingClientRect().bottom;
       const n=t=>String(t||'').replace(/[*_`#>|\[\]{}]/g,' ').replace(/\s+/g,' ').trim(),want=n(a.text).slice(0,40),el=want&&[...readView.querySelectorAll('div,li,td,blockquote,tr')].filter(e=>n(e.textContent).includes(want)).sort((x,y)=>x.textContent.length-y.textContent.length)[0];
@@ -185,12 +185,18 @@ const carded=src=>{const ids=new Set(live('card').filter(c=>c.ref===src.id&&c.ma
 const hadBtn=open=>h('button',{className:'had',hidden:true,onclick:()=>open()});
 const hadShow=(btn,src,ids)=>{const n=live('card').filter(c=>c.ref===src.id&&ids.includes(c.mark)).length;btn.hidden=!n;btn.textContent='Has '+n+(n>1?' cards':' card');btn.ids=ids.length>1?ids:ids[0]};
 const touches=(r,m)=>{if(!r.intersectsNode(m))return false;const x=r.cloneRange(),w=m.ownerDocument.createRange();w.selectNodeContents(m);if(x.compareBoundaryPoints(0,w)<0)x.setStart(w.startContainer,w.startOffset);if(x.compareBoundaryPoints(2,w)>0)x.setEnd(w.endContainer,w.endOffset);return!!x.toString().trim()};
-// wrap a highlight in the reading view, across bold, links, list items and lines
-function markText(root,a){const skip=/[*_`~#>|\[\]{}•\s]/,at=[];let hay='';const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
-  for(let n;n=w.nextNode();){if(n.parentElement.closest('button'))continue;for(let i=0;i<n.data.length;i++)if(!skip.test(n.data[i])){const c=n.data[i].toLowerCase()[0];hay+=c;at.push([n,i])}}
-  const want=bare(a.text),pre=a.pre||'',same=k=>{let n=0;while(n<pre.length&&n<k&&hay[k-1-n]===pre[pre.length-1-n])n++;return n};let i=-1,best=-1;
-  if(want)for(let k=hay.indexOf(want);k>=0;k=hay.indexOf(want,k+1)){const v=same(k);if(v>best){best=v;i=k}}if(i<0)return;const parts=new Map;for(let k=i;k<i+want.length;k++){const[n,o]=at[k],x=parts.get(n);if(x)x[1]=o+1;else parts.set(n,[o,o+1])}
-  parts.forEach(([s,e],n)=>{const r=document.createRange();r.setStart(n,s);r.setEnd(n,e);const m=h('mark',{className:'pann',title:a.note||''});m.dataset.ann=a.id;r.surroundContents(m)})}
+// shade parts of the reading view (longest first), across bold, links, list items and lines; the text is read only once
+function markAll(root,list){if(!list.length)return;const skip=/[*_`~#>|\[\]{}•\s]/,at=[];let hay='';const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  for(let n;n=w.nextNode();){if(n.parentElement.closest('button'))continue;const t=n.data;for(let i=0;i<t.length;i++)if(!skip.test(t[i])){hay+=t[i].toLowerCase()[0];at.push([n,i])}}
+  const todo=new Map;
+  for(const a of list){const want=bare(a.text),pre=a.pre||'',same=k=>{let n=0;while(n<pre.length&&n<k&&hay[k-1-n]===pre[pre.length-1-n])n++;return n};let i=-1,best=-1;
+    if(want)for(let k=hay.indexOf(want);k>=0;k=hay.indexOf(want,k+1)){const v=same(k);if(v>best){best=v;i=k}if(v===pre.length)break}if(i<0)continue;
+    const parts=new Map;for(let k=i;k<i+want.length;k++){const[n,o]=at[k],x=parts.get(n);if(x)x[1]=o+1;else parts.set(n,[o,o+1])}
+    parts.forEach(([s,e],n)=>{(todo.get(n)||todo.set(n,[]).get(n)).push({s,e,a})})}
+  todo.forEach((spans,n)=>{const t=n.data,cuts=[...new Set([0,t.length,...spans.flatMap(x=>[x.s,x.e])])].sort((x,y)=>x-y),out=document.createDocumentFragment();
+    for(let j=0;j<cuts.length-1;j++){const s=cuts[j],e=cuts[j+1];let node=document.createTextNode(t.slice(s,e));
+      spans.filter(x=>x.s<=s&&x.e>=e).reverse().forEach(x=>{const m=h('mark',{className:'pann',title:x.a.note||''},node);m.dataset.ann=x.a.id;node=m});out.append(node)}
+    n.replaceWith(out)})}
 function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),video=src.type==='video';repaint||=()=>{};
   const mine=()=>live('card').filter(c=>c.ref===src.id&&(!only||[].concat(only).includes(c.mark))).sort((a,b)=>(a.at??1e9)-(b.at??1e9));
   const flat=t=>String(t||'').replace(/([^\n])[ \t]*\r?\n(?!\r?\n)[ \t]*/g,'$1 '),blank=kind=>({kind,front:kind==='cloze'?flat(pre?.text):'',back:kind==='cloze'?'':flat(pre?.text),boxes:[],stamp:true,folder:src.deck||''});
@@ -329,13 +335,13 @@ function cardsIn(folder,paper){const under=i=>!folder||i&&(i.folder===folder||un
   return cs.filter(c=>!c.suspended).flatMap(c=>keysOf(c).map(key=>({c,key,owner:c.owner})))}
 function decks(){const now=Date.now(),rows=[h('div',{className:'deck'},h('b',{textContent:'Deck'}),h('b',{textContent:'New'}),h('b',{textContent:'Learn'}),h('b',{textContent:'Due'}),h('span'))];
   const walk=(parent,depth)=>live().filter(i=>['folder','page','pdf','video','web'].includes(i.type)&&!i.of&&(i.folder||'')===parent).sort((a,b)=>(b.type==='folder')-(a.type==='folder')||nameOf(a).localeCompare(nameOf(b))).forEach(f=>{const n=[0,0,0],dir=f.type==='folder';
-    const cs=dir?cardsIn(f.id):cardsIn('',f);cs.forEach(({c,key})=>{const s=c.s[key];if(!s?.due)n[0]++;else if(!s.ivl){if(s.due<=now+LEARN_AHEAD)n[1]++}else if(s.due<=now)n[2]++});
+    const cs=dir?cardsIn(f.id):cardsIn('',f);cs.forEach(({c,key})=>{const s=c.s[key];if(!s?.due)n[0]++;else if(!s.ivl){if(s.due<=now+LEARN_AHEAD)n[1]++}else if(!later(s,now))n[2]++});
     const name=h('span',{className:'node'},handle(f,decks),dir?B(f.closed?'▸':'▾',()=>{f.closed=!f.closed;save(f,1);decks()}):h('i'),h('button',{className:'nm',onclick:()=>open(f)},tico(f,15),h('span',{textContent:nameOf(f)})),(r=>r&&h('small',{className:'badge',title:(r.examName?r.examName+' · ':'Exam: ')+r.exam,textContent:'📅 '+daysLeft(r)+'d'}))(examRoot(deckOfItem(f)||f)));name.style.paddingLeft=depth*18+'px';
     const row=h('div',{className:'deck'},name,n.map((x,i)=>h('span',{textContent:x,className:'n'+i})),h('span',{className:'acts'},I('calendar','Exam date or FSRS',()=>examDialog(f)),I('play','Study',()=>dir?study(f.id):study('',false,f))));if(dir)row.dataset.drop=f.id;{const tot=cs.length||1;row.append(h('span',{className:'dbar'},...n.map((x,i)=>h('i',{className:'b'+i,style:'width:'+Math.round(x/tot*100)+'%'}))))}rows.push(row);if(dir&&!f.closed)walk(f.id,depth+1)});
   walk('',0);const top=h('span',{className:'top topdrop'});top.dataset.drop='';
   show(h('div',{className:'meta head1'},h('div',{className:'hl'},menuBtn(),h('h1',{textContent:'Decks'})),h('div',{className:'acts'},I('search','Quick switcher (Ctrl+K)',quickSwitch),B('Review all',()=>study(),'go'),moreBtn(()=>[{icon:'chart',label:'Statistics',fn:stats},{icon:'list',label:'Browse cards',fn:()=>browser()},{icon:'calendar',label:'Exams',fn:examList},{icon:'target',label:'Custom study',fn:()=>customStudy('')},
     {icon:'folder-plus',label:'New deck',fn:()=>{const n=prompt('Deck name (Parent::Child makes a subdeck)');if(!n)return;let at='';n.split('::').forEach(name=>at=(live('folder').find(f=>f.name===name&&(f.folder||'')===at)||add({type:'folder',name,folder:at})).id);decks()}}]))),top,rows)}
-function study(folder='',all,paper,gate){const out=(...k)=>gate?gate.el.replaceChildren(...k.filter(Boolean)):show(...k);const now=Date.now(),custom=typeof all==='function',q=cardsIn(folder,paper).filter(({c,key})=>{const v=c.s[key];return custom?all(v):!(v?.due>now)||(v.ivl===0&&v.due<=now+LEARN_AHEAD)});
+function study(folder='',all,paper,gate){const out=(...k)=>gate?gate.el.replaceChildren(...k.filter(Boolean)):show(...k);const now=Date.now(),custom=typeof all==='function',q=cardsIn(folder,paper).filter(({c,key})=>{const v=c.s[key];return custom?all(v):!later(v,now)||(v.ivl===0&&v.due<=now+LEARN_AHEAD)});
   if(!custom)newLimit(q);
   if(gate)q.splice(gate.n);
   keepAwake(true);let shown,shownAt=Date.now();const past=[],stitle=folder?items.get(folder)?.name||'Cards':paper?paper.title:'All cards';
@@ -474,7 +480,7 @@ function fsrs(old,g){const now=Date.now(),clampD=d=>Math.min(10,Math.max(1,d)),D
   return{S,D,ivl,last:now,due:now+(ivl?ivl*864e5:6e4)}}
 // Gatekeeper: every so often, answer a few due cards before carrying on
 function gatekeeper(){if(!opt('gate',0)||Date.now()<opt('gateAt',0)||$('dialog')||main.querySelector('.face'))return;
-  if(!cardsIn('').some(({c,key})=>!(c.s[key]?.due>Date.now())))return;
+  if(!cardsIn('').some(({c,key})=>!later(c.s[key])))return;
   localStorage.setItem('gateAt',Date.now()+opt('gateMin',30)*6e4);const el=h('dialog',{oncancel:e=>e.preventDefault()});document.body.append(el);el.showModal();study('',false,null,{el,n:opt('gateN',3)})}
 setInterval(()=>db&&!document.hidden&&gatekeeper(),3e4);
 function settings(){const num=(label,k,d,min,max)=>h('label',{},label+' ',h('input',{type:'number',min,max,value:opt(k,d),onchange:e=>{localStorage.setItem(k,Math.min(max,Math.max(min,+e.target.value||d)));localStorage.removeItem('gateAt')}}));
@@ -482,6 +488,7 @@ function settings(){const num=(label,k,d,min,max)=>h('label',{},label+' ',h('inp
   const act=h('select',{onchange:e=>localStorage.setItem('leechAct',e.target.value)},h('option',{value:'suspend',textContent:'Suspend it'}),h('option',{value:'tag',textContent:'Only mark it'}));act.value=localStorage.getItem('leechAct')||'suspend';
   return[h('h2',{textContent:'Scheduling (FSRS)'}),bar(num('Target retention %','retention',90,70,97)),
     h('h2',{textContent:'Learning steps'}),bar(txt('New cards','learnSteps','1m 10m'),txt('After forgetting','relearnSteps','10m')),h('small',{textContent:'How soon a new card, or one you forgot, comes back, until it graduates to FSRS. Use m, h or d, for example 1m 10m. Leave empty for no steps.'}),
+    h('h2',{textContent:'New day'}),bar(h('label',{},'Next day starts at ',(()=>{const x=h('select',{onchange:()=>localStorage.setItem('dayStart',x.value)},...[...Array(24).keys()].map(n=>h('option',{value:n,textContent:(n%12||12)+(n<12?' am':' pm')})));x.value=opt('dayStart',4);return x})())),h('small',{textContent:'Cards due on a day show from this time.'}),
     h('h2',{textContent:'Leeches'}),bar(num('Forgotten this many times (0 = off)','leechN',8,0,50),h('label',{},'Then ',act)),
     h('h2',{textContent:'Gatekeeper'}),
     bar(h('label',{},h('input',{type:'checkbox',checked:!!opt('gate',0),onchange:e=>{localStorage.setItem('gate',+e.target.checked);localStorage.setItem('gateAt',Date.now()+opt('gateMin',30)*6e4)}}),' Interrupt me with due cards')),bar(num('Every (minutes)','gateMin',30,1,480),num('Cards each time','gateN',3,1,50))]}
@@ -524,7 +531,7 @@ function handle(it,refresh){const g=h('span',{className:'grip',textContent:'⠿'
 function modal(...k){const el=h('dialog',{className:'big'},k.filter(Boolean));document.body.append(el);el.onclose=()=>el.remove();el.showModal();return el}
 function customStudy(folder,paper){const go=(test,preview)=>()=>{el.remove();test.preview=preview;study(folder,test,paper)},now=Date.now(),today=new Date().setHours(0,0,0,0);
   const days=h('input',{type:'number',min:1,value:1});
-  const el=modal(h('h2',{textContent:'Custom study'}),bar(h('label',{},'Days ahead ',days),B('Review ahead',()=>go(v=>v?.due>now&&v.due<=now+days.value*864e5)())),
+  const el=modal(h('h2',{textContent:'Custom study'}),bar(h('label',{},'Days ahead ',days),B('Review ahead',()=>go(v=>later(v,now)&&v.due<dayEnd(now)+days.value*864e5)())),
     bar(B('Forgotten today',go(v=>v?.forgot>=today)),B('New cards only',go(v=>!v?.due)),B('Cram all (schedule unchanged)',go(()=>true,true))),bar(B('Cancel',()=>el.remove())))}
 function editNow(x,done){const {c,key,owner}=x,line=owner.type==='page'&&owner.blocks.find(b=>b.s===c.s);
   const area=(value,rows=4)=>enhance(h('textarea',{value,rows})),front=area(line?line.t:c.front),back=!line&&(c.kind==='choice'?choiceEditor(c.back):area(c.back)),boxed=c.kind==='image'&&structuredClone(c.boxes);
@@ -659,7 +666,12 @@ function deleteNow(x,q,past,next){const {c,owner}=x;
 
 
 // Exam scheduler: a deck, subdeck, paper, PDF or video can aim at an exam date instead of plain FSRS
-const day0=()=>new Date().setHours(0,0,0,0);
+// the study day starts at a set hour (4am like Anki), not at midnight
+const day0=(t=Date.now())=>{const d=new Date(t),at=opt('dayStart',4);if(d.getHours()<at)d.setDate(d.getDate()-1);return d.setHours(at,0,0,0)};
+const dayEnd=now=>{const d=new Date(day0(now));d.setDate(d.getDate()+1);return d.getTime()};
+const studyDate=(o=0)=>{const d=new Date(day0());d.setDate(d.getDate()+o);return ymd(d)};
+// not due yet: reviews open when their study day starts, learning steps at their exact time
+const later=(v,now=Date.now())=>!!v?.due&&(v.ivl>0?v.due>=dayEnd(now):v.due>now);
 const daysLeft=f=>Math.round((Date.parse(f.exam+'T00:00:00')-day0())/864e5);
 const deckOfItem=i=>live('folder').find(f=>f.of===i.id);
 function examRoot(start){for(let f=start;f;f=items.get(f.folder))if(f.exam&&daysLeft(f)>=1)return f;return null}
@@ -966,14 +978,14 @@ function setSuspended(x,on){const {c,owner}=x;if(owner.type==='page'){const b=ow
 function leechCheck(x,ns,q,past){const th=opt('leechN',8);if(!th||ns.leech||ns.lapses<th)return false;ns.leech=true;save(x.owner,1);const act=localStorage.getItem('leechAct')||'suspend';
   task('Leech card').done(act==='suspend'?'Suspended after '+ns.lapses+' lapses':'Marked after '+ns.lapses+' lapses');if(act==='suspend'){setSuspended(x,true);leaveNote(x,q,past);return true}return false}
 // ---- review log: one small synced item per day
-function logReview(g,ms){const day=new Date().toLocaleDateString('en-CA'),id='stat:'+day;let s=items.get(id);if(!s||s.deleted)s={id,type:'stat',day,n:0,g:[0,0,0,0],ms:0};s.n++;s.g[g-1]++;s.ms+=Math.min(ms,6e4);save(s)}
+function logReview(g,ms){const day=studyDate(),id='stat:'+day;let s=items.get(id);if(!s||s.deleted)s={id,type:'stat',day,n:0,g:[0,0,0,0],ms:0};s.n++;s.g[g-1]++;s.ms+=Math.min(ms,6e4);save(s)}
 // every card with its state (suspended ones too)
 const allCards=()=>[...live('card').map(c=>({...c,owner:c})),...live('page').flatMap(lineCards)].flatMap(c=>keysOf(c).map(key=>({c,key,owner:c.owner})));
-const stateOf=(x,now=Date.now())=>{const s=x.c.s[x.key];if(x.c.suspended)return'suspended';if(!s?.due)return'new';if(!s.ivl)return'learning';return s.due<=now?'due':s.ivl>=21?'mature':'young'};
+const stateOf=(x,now=Date.now())=>{const s=x.c.s[x.key];if(x.c.suspended)return'suspended';if(!s?.due)return'new';if(!s.ivl)return'learning';return!later(s,now)?'due':s.ivl>=21?'mature':'young'};
 const cardDeck=x=>x.owner.type==='page'?x.owner.title:items.get(x.owner.folder)?.name||'';
 
 // ---- statistics
-function stats(){const dayStr=o=>new Date(Date.now()+o*864e5).toLocaleDateString('en-CA'),by=new Map(live('stat').map(s=>[s.day,s])),today=by.get(dayStr(0));
+function stats(){const dayStr=studyDate,by=new Map(live('stat').map(s=>[s.day,s])),today=by.get(dayStr(0));
   let streak=0;for(let i=0;i<4000;i++){if(by.get(dayStr(-i))?.n)streak++;else if(i)break}
   const total=live('stat').reduce((a,s)=>a+s.n,0),month=[...Array(30)].map((_,i)=>by.get(dayStr(-i))).filter(Boolean),mn=month.reduce((a,s)=>a+s.n,0),pass=mn?Math.round(100*(1-month.reduce((a,s)=>a+s.g[0],0)/mn)):null;
   const cs=allCards(),now=Date.now(),cnt={};cs.forEach(x=>{const k=stateOf(x,now);cnt[k]=(cnt[k]||0)+1;if(x.c.s[x.key]?.leech)cnt.leech=(cnt.leech||0)+1});
@@ -994,7 +1006,7 @@ function browser(init={}){let all=allCards();const f={q:'',st:'all',sort:'due',m
   const rows=()=>{const q=f.q.trim().toLowerCase();let r=all.map((x,i)=>({x,i})).filter(({x})=>{const st=stateOf(x,now),s=x.c.s[x.key];
       if(f.st==='leech'?!s?.leech:f.st!=='all'&&st!==f.st)return false;if(!q)return true;if(q[0]==='#')return tagsOf(x.owner).has(q.slice(1));return hay(x).includes(q)});
     const due=({x})=>x.c.s[x.key]?.due||9e15;r.sort(f.sort==='az'?(a,b)=>plain(a.x.c).localeCompare(plain(b.x.c)):f.sort==='lapses'?(a,b)=>(b.x.c.s[b.x.key]?.lapses||0)-(a.x.c.s[a.x.key]?.lapses||0):f.sort==='new'?(a,b)=>(b.x.owner.rev||0)-(a.x.owner.rev||0):(a,b)=>due(a)-due(b));return r};
-  const dueText=x=>{const s=x.c.s[x.key];if(!s?.due)return'new';if(!s.ivl)return'learning';const d=Math.round((s.due-day0())/864e5);return d<=0?'due':'in '+d+'d'};
+  const dueText=x=>{const s=x.c.s[x.key];if(!s?.due)return'new';if(!s.ivl)return'learning';const d=Math.floor((s.due-day0())/864e5);return d<=0?'due':'in '+d+'d'};
   const draw=()=>{const r=rows();((...a)=>list.replaceChildren(...a.filter(Boolean)))(...r.slice(0,f.max).map(({x,i})=>{const s=x.c.s[x.key];return h('div',{className:'brow'+(x.c.suspended?' sus':'')},
       h('input',{type:'checkbox',checked:sel.has(i),onchange:e=>{e.target.checked?sel.add(i):sel.delete(i);bulk()}}),
       h('button',{className:'bt',onclick:()=>editNow(x,()=>{all=allCards();draw()})},h('span',{textContent:plain(x.c).slice(0,90)||'Image card'}),h('small',{textContent:[cardDeck(x),stateOf(x,now),dueText(x),s?.lapses?s.lapses+' lapses':'',s?.leech?'leech':''].filter(Boolean).join(' · ')})))}),
@@ -1770,21 +1782,21 @@ function bookRow(i,refresh){const isV=i.type==='video',bytes=sizeOf(items.get(i.
   decks=wrap(decks,'decks');browser=wrap(browser,'browse');stats=wrap(stats,'stats')}
 
 // ---- v49: Home, sync dot
-function streakInfo(){const by=new Map(live('stat').map(x=>[x.day,x.n])),day=o=>ymd(new Date(Date.now()+o*864e5));let cur=0,i=by.get(day(0))>0?0:1;while(by.get(day(-i))>0){cur++;i++}
+function streakInfo(){const by=new Map(live('stat').map(x=>[x.day,x.n])),day=studyDate;let cur=0,i=by.get(day(0))>0?0:1;while(by.get(day(-i))>0){cur++;i++}
   const days=[...by.entries()].filter(([,n])=>n>0).map(([d])=>d).sort();let best=0,run=0,prev=null;for(const d of days){run=prev&&Math.round((Date.parse(d)-Date.parse(prev))/864e5)===1?run+1:1;best=Math.max(best,run);prev=d}
   return{cur,best:Math.max(best,cur),by,day}}
 const tmk=n=>{n=Math.floor(n||0);const m=Math.floor(n/60),sec=String(n%60).padStart(2,'0');return m>=60?Math.floor(m/60)+':'+String(m%60).padStart(2,'0')+':'+sec:m+':'+sec};
 function home(){let rowEl;const edge=d=>{const e=h('div',{className:'hedge '+(d<0?'l':'r')});let raf=0;const go=()=>{if(!rowEl)return;rowEl.scrollLeft+=d*7;raf=requestAnimationFrame(go)};
     e.hidden=true;(edge.all||=[]).push([d,e]);e.onmouseenter=()=>{rowEl.style.scrollBehavior='auto';rowEl.style.scrollSnapType='none';cancelAnimationFrame(raf);raf=requestAnimationFrame(go)};e.onmouseleave=()=>{cancelAnimationFrame(raf);rowEl.style.scrollBehavior='';rowEl.style.scrollSnapType=''};return e};const slide=d=>rowEl?.scrollBy({left:d*rowEl.clientWidth*.8,behavior:'smooth'}),now=Date.now(),td=ymd(new Date),hr=new Date().getHours(),greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening',
-    due=cardsIn('').filter(({c,key})=>{const v=c.s[key];return !(v?.due>now)||(v.ivl===0&&v.due<=now+LEARN_AHEAD)}).length,
+    due=cardsIn('').filter(({c,key})=>{const v=c.s[key];return !later(v,now)||(v.ivl===0&&v.due<=now+LEARN_AHEAD)}).length,
     todo=live('todo').filter(t=>!t.done&&t.due&&t.due<=td),recent=PG('recent',[]).map(id=>items.get(id)).filter(i=>i&&!i.deleted&&i.type!=='folder'&&look[i.type]);
   const where=i=>i.type==='pdf'&&i.pages?'Page '+(i.last||1)+' of '+i.pages:progOf(i)>0?Math.round(progOf(i)*100)+'% done':typeName(i);
   const cont=recent.find(i=>['pdf','video','web'].includes(i.type)),rest=recent.filter(i=>i!==cont),
     spot=i=>i.type==='video'?(i.last?tmk(i.last)+(i.dur?' of '+tmk(i.dur):''):'Not started'):i.type==='pdf'?(i.pages?'Page '+Math.max(1,i.last||1)+' of '+i.pages:'Page '+Math.max(1,i.last||1)):Math.round(i.last||0)+'% read',
     contCard=cont&&h('section',{className:'hsecw'},h('div',{className:'contcard'},thumbEl(cont,'contth'),h('div',{className:'contb'},h('small',{textContent:'Continue where you left off'}),h('b',{textContent:(nameOf(cont)||'Untitled').replace(/\.(pdf|docx|pptx)$/i,'').slice(0,80)}),h('small',{textContent:typeName(cont)+' · '+spot(cont)}),progOf(cont)>0&&h('div',{className:'pbar'},h('i',{style:'width:'+Math.round(progOf(cont)*100)+'%'}))),B('Continue',()=>open(cont),'go')));
   const sk=streakInfo(),weeks=17,cellsH=[];
-  {const wd=(new Date().getDay()+6)%7,first=-(weeks-1)*7-wd;for(let k=0;k<weeks*7;k++){const o=first+k;if(o>0){cellsH.push(h('i',{className:'hm0 off'}));continue}const d=sk.day(o),n=sk.by.get(d)||0,lv=n>=50?4:n>=25?3:n>=10?2:n>0?1:0;cellsH.push(h('i',{className:'hm'+lv+(o===0?' now':''),title:dshort(d)+': '+n+(n===1?' review':' reviews')}))}}
-  const act=h('section',{className:'hsecw'},h('b',{className:'hsec'},ico('chart',14),h('span',{textContent:'Activity'})),h('div',{className:'hact'},h('div',{className:'hstreak'},h('b',{textContent:sk.cur}),h('small',{textContent:sk.cur===1?'day streak':'day streak'}),h('small',{className:'hbest',textContent:'Best '+sk.best+(sk.by.get(td)?' · '+sk.by.get(td)+' today':'')})),h('div',{className:'heat'},...cellsH)));
+  {const wd=(new Date(day0()).getDay()+6)%7,first=-(weeks-1)*7-wd;for(let k=0;k<weeks*7;k++){const o=first+k;if(o>0){cellsH.push(h('i',{className:'hm0 off'}));continue}const d=sk.day(o),n=sk.by.get(d)||0,lv=n>=50?4:n>=25?3:n>=10?2:n>0?1:0;cellsH.push(h('i',{className:'hm'+lv+(o===0?' now':''),title:dshort(d)+': '+n+(n===1?' review':' reviews')}))}}
+  const act=h('section',{className:'hsecw'},h('b',{className:'hsec'},ico('chart',14),h('span',{textContent:'Activity'})),h('div',{className:'hact'},h('div',{className:'hstreak'},h('b',{textContent:sk.cur}),h('small',{textContent:sk.cur===1?'day streak':'day streak'}),h('small',{className:'hbest',textContent:'Best '+sk.best+(sk.by.get(studyDate())?' · '+sk.by.get(studyDate())+' today':'')})),h('div',{className:'heat'},...cellsH)));
   const rc=(i,n)=>h('button',{className:'rcard',style:'--i:'+n,onclick:()=>open(i)},thumbEl(i),h('div',{className:'rcb'},h('div',{className:'rct'},tico(i,15),h('b',{textContent:(nameOf(i)||'Untitled').replace(/\.(pdf|docx|pptx)$/i,'').slice(0,60)})),h('small',{textContent:where(i)})),progOf(i)>0&&h('div',{className:'pbar'},h('i',{style:'width:'+Math.round(progOf(i)*100)+'%'})));
   const card=(cls,ic,big,sub,btn,fn)=>h('div',{className:'hcard '+cls},h('div',{className:'hic'},ico(ic,22)),h('b',{className:'hbig',textContent:big}),h('small',{textContent:sub}),btn&&B(btn,fn,'go'));
   show(h('div',{className:'sheet home'},h('div',{className:'meta head1'},h('div',{className:'hl'},menuBtn()),h('div',{className:'acts'},I('search','Search',quickSwitch))),

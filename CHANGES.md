@@ -1,9 +1,14 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v101` → `kintsu-v102`) and name the zip with the same number.
+(e.g. `kintsu-v102` → `kintsu-v103`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v102 — Faster Papers, new day starts at 4 am
+- Switching between editing and reading a Paper is much faster when it has many cards.
+- Reviews due on a day all show from 4 am that day, like Anki. Change the hour in Settings, next to Learning steps. Learning steps (minutes) are unchanged.
+- Daily statistics and the streak use the same day boundary.
 
 ## v101 — Lists stack again
 - Bulleted and numbered lists no longer sit side by side (cards and Papers).
