@@ -1,4 +1,4 @@
-const APP_VERSION=115;
+const APP_VERSION=116;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -135,15 +135,21 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
       width:{now:parseInt(img.style.width)||100,preview:n=>img.style.width=n+'%',set:n=>write(p.md.replace(mine(),(_,alt)=>'!['+alt+(n<100?'|'+n:'')+']('+id+')'))},
       remove:()=>{if(!confirm('Remove this picture from the paper?'))return;write(p.md.replace(mine(),''));if(unusedFiles().some(f=>f.id===id))drop(file)}})};
   readView.addEventListener('click',e=>{const img=e.target.closest?.('img.rimg');if(img?.dataset.id)return picTap(img);const m=e.target.closest?.('mark.pann');if(m){const a=p.ann.find(x=>x.id===m.dataset.ann);if(a)openSide(null,a.id)}});
-  const readBtn=I('eye','Reading mode',()=>setRead(mdWrap.hidden===false));
-  function setRead(on){mdWrap.hidden=on;readView.hidden=!on;info.hidden=on;readBtn.replaceChildren(ico(on?'pencil':'eye',19));readBtn.title=on?'Edit':'Reading mode';readBtn.classList.toggle('go',on);if(on){document.activeElement?.blur?.();drawRead()}}
+  // each paper remembers, on this device, the place and whether it was being read or edited
+  let ready=false,peek=!!from;const keepSpot=()=>{if(!ready||peek||!mdWrap.isConnected)return;const all=PG('paperpos',{});all[p.id]={y:Math.round(main.scrollTop),read:mdWrap.hidden};PS('paperpos',all)};
+  const readBtn=I('eye','Reading mode',()=>{peek=false;setRead(mdWrap.hidden===false)});
+  function setRead(on){mdWrap.hidden=on;readView.hidden=!on;info.hidden=on;readBtn.replaceChildren(ico(on?'pencil':'eye',19));readBtn.title=on?'Edit':'Reading mode';readBtn.classList.toggle('go',on);if(on){document.activeElement?.blur?.();drawRead()};keepSpot()}
   show(tools(p,[nb,readBtn],()=>[{icon:'pen',label:'Embed a drawing',fn:()=>menuDialog('Embed drawing',[...live('draw').map(d=>({icon:'pen',label:nameOf(d),fn:()=>ins('\n![['+nameOf(d)+']]\n')})),{icon:'plus',label:'New drawing',fn:()=>{const d=addTo(p.folder||'',{type:'draw',name:'Drawing '+(live('draw').length+1),objs:[],view:{x:0,y:0,z:1}});ins('\n![['+d.name+']]\n');save(p,1);drawing(d)}}])},
     {icon:'upload',label:'Import text file',fn:()=>importTxt()},
     {icon:'image',label:'Insert picture',fn:()=>pickImage((data,x)=>ins('\n![picture]('+add({type:'file',name:x.name,data}).id+')\n'))},
     {icon:'paperclip',label:'Attach file',fn:()=>pick('',async x=>{add({type:'file',page:p.id,name:x.name,data:await read(x)});att()})}],[menuBtn(),I('search','Search',quickSwitch)]),
     h('div',{className:'sheet paper'},h('input',{className:'ptitle',value:p.title||'',placeholder:'Untitled',oninput:e=>{p.title=e.target.value;save(p)},onchange:refs}),mdWrap,readView,info,sideBox,backlinks,files,selbar));
   const head=document.querySelector('main > .bar.top');head?.classList.add('stick');const unhide=head&&autoHide(head,main);
-  cleanup=()=>{clearTimeout(ft);main.removeEventListener('scroll',onMain);document.removeEventListener('selectionchange',picked);document.removeEventListener('pointerdown',tapDn,true);document.removeEventListener('pointerup',tapUp,true);unhide?.()};count();att();refs();setRead(PG('readDefault',false));
+  cleanup=()=>{clearTimeout(ft);main.removeEventListener('scroll',onMain);document.removeEventListener('selectionchange',picked);document.removeEventListener('pointerdown',tapDn,true);document.removeEventListener('pointerup',tapUp,true);unhide?.();main.removeEventListener('scroll',keepSpot)};count();att();refs();
+  const was=PG('paperpos',{})[p.id];setRead(p.md.trim()?was?.read??PG('readDefault',false):false);
+  main.addEventListener('scroll',keepSpot,{passive:true});
+  // the second go is for pictures that change the height once they load
+  if(!from&&was?.y){let at=0;const back=()=>{if(mdWrap.isConnected&&Math.abs(main.scrollTop-at)<2){main.scrollTop=was.y;at=main.scrollTop}};setTimeout(back,60);setTimeout(()=>{back();ready=true},400)}else ready=true;
   if(from?.find){setRead(true);setTimeout(()=>findBar(readView.parentElement,from.find,{roots:()=>[readView],list:async q=>rangesIn(readView,q),show:async r=>r}),150)}else if(from){ // show the very place the card was taken from
     setRead(true);const a=p.ann.find(x=>x.id===from.mark),norm=t=>String(t||'').replace(/[*_`#>|\[\]{}]/g,' ').replace(/\s+/g,' ').trim(),want=norm(a?.text||from.quote).slice(0,40);
     let el=a&&readView.querySelector('mark.pann[data-ann="'+a.id+'"]');
@@ -2035,7 +2041,7 @@ function cleanupCards(){const gone=c=>c.ref&&(!items.get(c.ref)||items.get(c.ref
 Object.assign(ICONS,{grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'});
 
 // ---- settings follow you: every preference is saved as one synced item, so a new device (or a wiped browser) gets them back
-const PREF_SKIP=/^(cid|signed|syncedAt|recent|trayMin|gateAt|settingsTab|dtool|dcolor|dwid|dfill|dkeep|tfilter|libtab|outline|wbOn|prefsRev|ftimer|nav_.*)$/;
+const PREF_SKIP=/^(cid|signed|syncedAt|recent|trayMin|gateAt|settingsTab|dtool|dcolor|dwid|dfill|dkeep|tfilter|libtab|outline|wbOn|prefsRev|ftimer|paperpos|nav_.*)$/;
 const prefsNow=()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!PREF_SKIP.test(k))o[k]=localStorage.getItem(k)}return o};
 function savePrefs(){const o=prefsNow(),cur=items.get('prefs');if(cur&&!cur.deleted&&JSON.stringify(cur.vals)===JSON.stringify(o))return;
   const it=cur||{id:'prefs',type:'prefs'};it.vals=o;it.deleted=false;save(it,1);localStorage.setItem('prefsRev',it.rev)}

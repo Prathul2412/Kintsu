@@ -1,9 +1,13 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v115` → `kintsu-v116`) and name the zip with the same number.
+(e.g. `kintsu-v116` → `kintsu-v117`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v116 — Papers resume where you left
+- Each paper reopens at the same place and in the same mode (reading or editing). Empty papers open in edit mode.
+- Opening from search or a card's source does not change the remembered place or mode. Kept per device.
 
 ## v115 — Timer survives a refresh
 - After a refresh or reopening, the focus timer comes back with the same time left, paused or running, small or full. Time while the app is closed is not counted. Stays on this device (not synced).
