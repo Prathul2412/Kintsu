@@ -1,9 +1,17 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v102` → `kintsu-v103`) and name the zip with the same number.
+(e.g. `kintsu-v104` → `kintsu-v105`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v104 — Capture icon
+- On PC, screen capture is now a single icon beside the picture icon, with no menu.
+
+## v103 — Pictures in video notes
+- New camera button under the video notes. On phone and tablet, pick a screenshot; on PC you can also capture the screen.
+- Crop it and draw on it (icons for crop, pen, undo), then it sits under that time. Tap it to edit or delete.
+- Custom study's "Forgotten today" now uses the same new-day hour.
 
 ## v102 — Faster Papers, new day starts at 4 am
 - Switching between editing and reading a Paper is much faster when it has many cards.

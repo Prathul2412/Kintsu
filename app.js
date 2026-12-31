@@ -1,4 +1,4 @@
-const APP_VERSION=102;
+const APP_VERSION=104;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -260,6 +260,37 @@ function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),vide
     ...(only?mine().map(preview):summary())].filter(Boolean));
     if(d){let dirty=!!d.touched;const el=h('dialog',{className:'big quick'+(['basic','reverse','typed'].includes(d.kind)?' plain':''),oninput:()=>dirty=true,onchange:()=>dirty=true,onclick:e=>{if(e.target!==el)return;const r=el.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)return;const pop=document.body.classList.contains('vtheater')||document.body.classList.contains('rfs');if(pop||!dirty)el.dispatchEvent(new Event('cancel',{cancelable:true}))},oncancel:e=>{e.preventDefault();d=pre=null;fin();draw()}},form().filter(Boolean));box.append(el);queueMicrotask(()=>{if(!el.isConnected)return;el.showModal();if(!d.card||d.kind!=='image')el.querySelector('textarea')?.focus()})}};
   draw();box.newCard=start;return box}
+// ---- pictures for video notes: crop and draw, then keep
+Object.assign(ICONS,{camera:'M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',capture:'M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',crop:'M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2'});
+const canvasOf=(src,w,h_,sx=0,sy=0,sw=w,sh=h_)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h_));const x=c.getContext('2d');x?.drawImage(src,sx,sy,sw,sh,0,0,c.width,c.height);return c};
+const fitCanvas=(src,w,h_)=>{const k=Math.min(1,1600/Math.max(w,h_));return canvasOf(src,w*k,h_*k,0,0,w,h_)};
+function shotEditor(data,title,done,remove){const past=[],cv=h('canvas',{className:'shotcv'}),box=h('div',{className:'cropbox',hidden:true},...['nw','ne','sw','se'].map(k=>h('i',{className:k}))),stage=h('div',{className:'shotstage'},cv,box);
+  let mode='crop',colour='#e5484d',area={x:0,y:0,w:1,h:1},line=null,grip=null,dirty=false,ready=false;
+  const show_=c=>{cv.width=c.width;cv.height=c.height;cv.getContext('2d')?.drawImage(c,0,0)},keep=()=>{past.push(canvasOf(cv,cv.width,cv.height));if(past.length>15)past.shift()};
+  const place=()=>{box.hidden=mode!=='crop';Object.assign(box.style,{left:area.x*100+'%',top:area.y*100+'%',width:area.w*100+'%',height:area.h*100+'%'})},reset=()=>{area={x:0,y:0,w:1,h:1};place()};
+  const applyCrop=()=>{if(area.w>.995&&area.h>.995)return;keep();show_(canvasOf(cv,cv.width*area.w,cv.height*area.h,cv.width*area.x,cv.height*area.y,cv.width*area.w,cv.height*area.h));dirty=true;reset()};
+  const setMode=m=>{if(mode==='crop'&&m!=='crop')applyCrop();mode=m;cropB.classList.toggle('go',m==='crop');penB.classList.toggle('go',m==='pen');dots_.hidden=m!=='pen';place()};
+  const at=e=>{const q=cv.getBoundingClientRect();return[Math.min(1,Math.max(0,(e.clientX-q.left)/q.width)),Math.min(1,Math.max(0,(e.clientY-q.top)/q.height))]};
+  stage.onpointerdown=e=>{if(!e.isPrimary)return;e.preventDefault();stage.setPointerCapture?.(e.pointerId);const[x,y]=at(e);
+    if(mode==='pen'){keep();line=[x*cv.width,y*cv.height];dirty=true;draw_(line)}
+    else grip=[Math.abs(x-area.x)<Math.abs(x-area.x-area.w)?'l':'r',Math.abs(y-area.y)<Math.abs(y-area.y-area.h)?'t':'b']};
+  const draw_=to=>{const c=cv.getContext('2d');if(!c)return;c.strokeStyle=colour;c.lineCap=c.lineJoin='round';c.lineWidth=Math.max(3,cv.width/160);c.beginPath();c.moveTo(...line);c.lineTo(to[0]+.01,to[1]);c.stroke();line=to};
+  stage.onpointermove=e=>{if(!e.isPrimary)return;const[x,y]=at(e);if(line)draw_([x*cv.width,y*cv.height]);
+    else if(grip){let{x:l,y:t}=area,r=l+area.w,b=t+area.h;grip[0]==='l'?l=Math.min(x,r-.08):r=Math.max(x,l+.08);grip[1]==='t'?t=Math.min(y,b-.08):b=Math.max(y,t+.08);area={x:l,y:t,w:r-l,h:b-t};place()}};
+  stage.onpointerup=stage.onpointercancel=()=>{line=grip=null};
+  const cropB=I('crop','Crop',()=>setMode('crop')),penB=I('pen','Pen',()=>setMode('pen')),undoB=I('undo','Undo',()=>{const c=past.pop();if(c){show_(c);reset()}else reset()});
+  const dots_=h('div',{className:'shotdots'},...['#e5484d','#2383e2','#30a46c','#ffd60a','#111111'].map((c,i)=>{const b=h('button',{title:'Pen colour '+(i+1),className:i?'':'on',onclick:()=>{colour=c;[...dots_.children].forEach(x=>x.classList.toggle('on',x===b))}});b.style.background=c;return b}));
+  const close=()=>el.close(),leave=()=>{if(!dirty||confirm('Discard the changes to this picture?'))close()};
+  const ok=h('button',{className:'ic ok',title:'Save picture',textContent:'✓',onclick:()=>{if(!ready)return;if(mode==='crop')applyCrop();const out=cv.toDataURL('image/jpeg',.85);close();done(out,dirty)}});
+  const el=h('dialog',{className:'shot',oncancel:e=>{e.preventDefault();leave()},onclose:()=>el.remove()},
+    h('div',{className:'shothead'},h('button',{className:'ic no',title:'Cancel',textContent:'✕',onclick:leave}),h('b',{textContent:title}),remove&&I('trash','Delete picture',()=>{if(confirm('Delete this picture?')){close();remove()}}),ok),
+    stage,h('div',{className:'shottools'},cropB,penB,undoB),dots_);
+  document.body.append(el);el.showModal();setMode('crop');
+  const img=new Image;img.onload=()=>{show_(fitCanvas(img,img.naturalWidth,img.naturalHeight));ready=true};img.src=data;return el}
+// PC only: take one frame of the screen (the browser asks which tab or window)
+async function grabScreen(){const stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'browser'},preferCurrentTab:true,selfBrowserSurface:'include'});
+  try{const v=document.createElement('video');v.muted=true;v.srcObject=stream;await v.play();await new Promise(r=>setTimeout(r,350));return fitCanvas(v,v.videoWidth,v.videoHeight).toDataURL('image/jpeg',.9)}finally{stream.getTracks().forEach(t=>t.stop())}}
+const PICS=/!\[[^\]]*\]\(([\w-]+)\)/g;
 function video(v,start,opts={}){keepAwake();const t0=start??v.last??0;let time=t0;const web=location.protocol.startsWith('http'),f=h('iframe',{referrerPolicy:'strict-origin-when-cross-origin',allow:'autoplay; encrypted-media; fullscreen; picture-in-picture',allowFullscreen:true});
   if(web)f.src='https://www.youtube.com/embed/'+v.yt+'?enablejsapi=1&playsinline=1&start='+Math.floor(t0)+'&origin='+encodeURIComponent(location.origin);
   const warn=h('p',{textContent:web?'':'Videos cannot play when index.html is opened as a file. Start a local server (see README) or use HTTPS.'});
@@ -273,7 +304,19 @@ function video(v,start,opts={}){keepAwake();const t0=start??v.last??0;let time=t
       if(m)out.push({at:m[1].split(':').reduce((a,x)=>a*60+ +x,0),label:m[1],text:m[2]});else if(l.trim()){if(out.length)out[out.length-1].text+=(out[out.length-1].text?'\n':'')+l;else out.push({at:null,label:'',text:l})}}
     return out.sort((a,b)=>(a.at??-1)-(b.at??-1))};
   let nowAt,touched=0,editing=false;
-  const list=()=>{const rows=parse();nowAt=undefined;stamps.replaceChildren(...(rows.length?rows.map(r=>{const el=h('div',{className:'vrow',onclick:()=>{if(r.at!=null)seek(r.at)}},r.at!=null?B(r.label,()=>seek(r.at),'vtime'):h('span'),h('span',{className:'vtext',textContent:r.text||'—'}));if(r.at!=null)el.dataset.at=r.at;return el}):[h('small',{className:'vnone',textContent:'No notes yet.'})]));mark()};
+  const vtext=r=>{const ids=[...r.text.matchAll(PICS)].map(m=>m[1]).filter(id=>items.get(id)?.data),words=r.text.replace(PICS,'').trim();
+    return h('div',{className:'vtext'},(words||!ids.length)&&h('span',{textContent:words||'—'}),ids.map(id=>h('img',{className:'vshot',src:items.get(id).data,alt:'Picture at '+r.label,onclick:e=>{e.stopPropagation();editShot(id,r.label)}})))};
+  const setNotes=t=>{notes.value=t;v.notes=t;save(v,1);list()};
+  const editShot=(id,label)=>{cmd('pauseVideo');const f_=items.get(id);shotEditor(f_.data,label||'Picture',(out,changed)=>{if(changed){f_.data=out;save(f_,1);list()}},()=>{setNotes(notes.value.replace(new RegExp(' ?!\\[[^\\]]*\\]\\('+id+'\\)','g'),''));drop(f_)})};
+  // a picture goes on the note for that moment (or starts one)
+  const addShot=(data,when)=>shotEditor(data,clock(when),out=>{const id=add({type:'file',name:'video picture',data:out}).id,tag='['+clock(when)+']',lines=notes.value?notes.value.split('\n'):[],i=lines.findLastIndex(l=>l.trim().startsWith(tag));
+    if(i<0)lines.push(tag+' ![]('+id+')');else lines[i]+=' ![]('+id+')';setEdit(false);setNotes(lines.join('\n'))});
+  const choose=()=>{const when=Math.floor(time);cmd('pauseVideo');h('input',{type:'file',accept:'image/*',onchange:async e=>{const x=e.target.files[0];if(x)addShot(await read(x),when)}}).click()};
+  const capture=async()=>{const when=Math.floor(time);cmd('pauseVideo');try{addShot(await grabScreen(),when)}catch(e){if(e.name!=='NotAllowedError')alert('Could not capture the screen: '+e.message)}};
+  // PC: a capture icon beside the picture icon. Phones and tablets cannot capture, so they only pick a picture.
+  const canGrab=!!navigator.mediaDevices?.getDisplayMedia&&!matchMedia('(pointer:coarse)').matches;
+  const picBtns=[canGrab&&I('capture','Capture screen',capture),I(canGrab?'image':'camera','Add a picture at this moment',choose)].filter(Boolean);picBtns.forEach(x=>x.classList.add('vpic'));
+  const list=()=>{const rows=parse();nowAt=undefined;stamps.replaceChildren(...(rows.length?rows.map(r=>{const el=h('div',{className:'vrow',onclick:()=>{if(r.at!=null)seek(r.at)}},r.at!=null?B(r.label,()=>seek(r.at),'vtime'):h('span'),vtext(r));if(r.at!=null)el.dataset.at=r.at;return el}):[h('small',{className:'vnone',textContent:'No notes yet.'})]));mark()};
   // highlight the portion being played: the last note (and card) at or before the current moment
   const mark=()=>{const t=Math.floor(time);for(const [wrap,sel] of [[stamps,'.vrow[data-at]'],[cards,'.item[data-at]']]){if(!wrap)continue;const rows=[...wrap.querySelectorAll(sel)];let on=null;rows.forEach(r=>{if(+r.dataset.at<=t&&(!on||+r.dataset.at>=+on.dataset.at))on=r});
       rows.forEach(r=>r.classList.toggle('now',r===on));
@@ -288,7 +331,7 @@ function video(v,start,opts={}){keepAwake();const t0=start??v.last??0;let time=t
   const cards=side(v,()=>Math.floor(time),seek);
   const tick=()=>{const l='＋ Note at '+clock(time);if(addBtn.textContent!==l)addBtn.textContent=l;mark()};
   list();
-  const pane=h('div',{className:'vpane'}),tabs=h('div',{className:'rptabs vt'}),body=h('div',{className:'vbody'}),notesBox=h('div',{className:'vnotes'},stamps,notes,hint,h('div',{className:'vfoot'},addBtn,editBtn));setEdit(!v.notes?.trim());tick();
+  const pane=h('div',{className:'vpane'}),tabs=h('div',{className:'rptabs vt'}),body=h('div',{className:'vbody'}),notesBox=h('div',{className:'vnotes'},stamps,notes,hint,h('div',{className:'vfoot'},addBtn,...picBtns,editBtn));setEdit(!v.notes?.trim());tick();
   const showTab=t=>{PS('vtab',t);tabs.replaceChildren(...[['notes','NOTES'],['cards','CARDS']].map(([k,l])=>h('button',{className:t===k?'on':'',textContent:l,onclick:()=>showTab(k)})),h('span',{className:'sp'}),(x=>{x.classList.add('tx');return x})(I('x','Close',()=>closePane())));body.replaceChildren(t==='notes'?notesBox:cards);cards.hidden=false;mark()};
   const closePane=()=>{if(th){pane.classList.add('shut');cb.classList.remove('go');catchSync()}};
   pane.append(tabs,body);showTab(PG('vtab','notes'));
@@ -529,7 +572,7 @@ function handle(it,refresh){const g=h('span',{className:'grip',textContent:'⠿'
     it.folder=to;save(it,1);live('folder').filter(f=>f.of===it.id).forEach(f=>{f.folder=to;save(f,1)});refresh()};
   return g}
 function modal(...k){const el=h('dialog',{className:'big'},k.filter(Boolean));document.body.append(el);el.onclose=()=>el.remove();el.showModal();return el}
-function customStudy(folder,paper){const go=(test,preview)=>()=>{el.remove();test.preview=preview;study(folder,test,paper)},now=Date.now(),today=new Date().setHours(0,0,0,0);
+function customStudy(folder,paper){const go=(test,preview)=>()=>{el.remove();test.preview=preview;study(folder,test,paper)},now=Date.now(),today=day0();
   const days=h('input',{type:'number',min:1,value:1});
   const el=modal(h('h2',{textContent:'Custom study'}),bar(h('label',{},'Days ahead ',days),B('Review ahead',()=>go(v=>later(v,now)&&v.due<dayEnd(now)+days.value*864e5)())),
     bar(B('Forgotten today',go(v=>v?.forgot>=today)),B('New cards only',go(v=>!v?.due)),B('Cram all (schedule unchanged)',go(()=>true,true))),bar(B('Cancel',()=>el.remove())))}
