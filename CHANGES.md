@@ -1,9 +1,13 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v106` → `kintsu-v107`) and name the zip with the same number.
+(e.g. `kintsu-v107` → `kintsu-v108`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v107 — Image occlusion from the web page menu
+- Web, Word and PowerPoint: ⋮ > Image occlusion takes the biggest picture on screen.
+- If the picture cannot be read, you are offered "Use a screenshot" instead.
 
 ## v106 — Less clutter
 - Removed the zoom and hand buttons; pinch with two fingers (mouse wheel on PC).

@@ -1,4 +1,4 @@
-const APP_VERSION=106;
+const APP_VERSION=107;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -930,6 +930,12 @@ async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p'
   const pageText=()=>pageNow()+' / '+total(),lbl=pc=>unit+' '+(Math.round(pc/100*(total()-1))+1);
   const goPage=n=>{n=Math.min(total(),Math.max(1,n));if(p.fmt==='pptx'&&slides().length)slides()[n-1].scrollIntoView();else doc.scrollingElement.scrollTop=(n-1)*vh()};
   const openSide=(pre,only)=>readPanel('cards',{pre,only,pop:true});
+  const useShot=title=>menuDialog(title,[{icon:'image',label:'Use a screenshot',fn:()=>pickImage(data=>occlude({data,from:p,at:pct(),pic:'shot:'+Date.now(),front:nameOf(p)}))}]);
+  const occludeImg=async im=>{try{const src=im.tagName==='VIDEO'?im.poster:im.currentSrc||im.src;let data=src;if(!src.startsWith('data:')){const r=await fetch(src);if(!r.ok)throw 0;const blob=await r.blob();if(!blob.type.startsWith('image'))throw 0;data=await read(blob)}
+    occlude({data,from:p,at:pct(),pic:'doc:'+src.length+':'+src.slice(-60),front:nameOf(p)})}catch{useShot('This picture could not be read')}};
+  // the biggest picture now on screen
+  const occludeShown=()=>{const H=doc.documentElement.clientHeight,area=el=>{const r=el.getBoundingClientRect();return r.width>60?r.width*Math.max(0,Math.min(r.bottom,H)-Math.max(r.top,0)):0},
+    best=[...doc.querySelectorAll('img,video[poster]')].map(el=>[area(el),el]).filter(x=>x[0]>2000).sort((x,y)=>y[0]-x[0])[0];best?occludeImg(best[1]):useShot('No picture on screen')};
   const markDlg=m=>{const inp=h('input',{value:m?m.note:'',placeholder:'Why are you bookmarking this? (optional)'}),at=m?m.p:pct();
     const d=modal(h('h3',{textContent:(m?'Rename bookmark':'Add bookmark')+' · '+lbl(at).toLowerCase()}),inp,bar(B('Save',()=>{const v=inp.value.trim();d.close();if(m)m.note=v||lbl(m.p);else p.marks.push({p:at,note:v||lbl(at)});save(p,1);if(panel.firstChild?.className==='rpanel')readPanel('marks')},'go'),B('Cancel',()=>d.close())));setTimeout(()=>inp.focus(),50);inp.onkeydown=e=>{if(e.key==='Enter')d.querySelector('.go').click()}};
   const outline=()=>p.fmt==='pptx'?slides().map((x,k)=>({t:'Slide '+(k+1)+(x.querySelector('h2')?' · '+x.querySelector('h2').textContent.trim():''),el:x,dep:0})):[...doc.querySelectorAll('h1,h2,h3')].map(x=>({t:x.textContent.trim().slice(0,80)||'(untitled)',el:x,dep:+x.tagName[1]-1}));
@@ -965,13 +971,13 @@ async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p'
   const head=tools(p,[num,I('panel','Annotations, cards and bookmarks',()=>readPanel('notes')),I('bookmark','Add bookmark',()=>markDlg()),I('sliders','Reading settings',wset)],()=>[
     {icon:'search',short:'Find',label:'Find in page',fn:()=>{const q=prompt('Find in page');if(q&&!win.find(q))alert('Not found')}},
     {short:'Read aloud',icon:'volume',label:'Read aloud',fn:()=>{if(speechSynthesis.speaking)return speechSynthesis.cancel();const t=doc.getSelection().toString()||doc.body.innerText.slice(Math.floor(doc.body.innerText.length*pct()/100),Math.floor(doc.body.innerText.length*pct()/100)+4000);speechSynthesis.speak(new SpeechSynthesisUtterance(t))}},
+    {icon:'occlude',label:'Image occlusion',fn:()=>occludeShown()},
     p.url&&{q:0,icon:'external',label:'Open the original page',fn:()=>window.open(p.url,'_blank','noopener')}]);
   const split=h('div',{className:'split fill'},h('div',{className:'webwrap'},frame));box.append(head,panel,selbar,split);show(box);
   frame.onload=()=>{doc=frame.contentDocument;win=frame.contentWindow;style=doc.createElement('style');doc.head.append(style);skin();repaint();
     doc.addEventListener('selectionchange',picked);doc.addEventListener('scroll',()=>{const n=pct();num.textContent=pageText();if(p.last!==n){p.last=n;save(p)}},{passive:true});
     doc.addEventListener('click',e=>{const m=e.target.closest?.('mark[data-ann]');if(m){e.preventDefault();const a=p.ann.find(x=>x.id===m.dataset.ann);if(a)return openSide(null,a.id)}
-      const im=e.target.closest?.('img');if(im&&im.naturalWidth>60&&!panel.firstChild){e.preventDefault();return menuDialog('',[{icon:'occlude',label:'Image occlusion',fn:async()=>{try{const src=im.currentSrc||im.src;let data=src;
-          if(!src.startsWith('data:'))data=await read(await(await fetch(src)).blob());occlude({data,from:p,at:pct(),pic:'doc:'+src.length+':'+src.slice(-60),front:nameOf(p)})}catch{alert('This picture could not be read. Take a screenshot of it and add it as a flashcard.')}}}])}
+      const im=e.target.closest?.('img,video[poster]');if(im&&im.getBoundingClientRect().width>60&&!panel.firstChild){e.preventDefault();return menuDialog('',[{icon:'occlude',label:'Image occlusion',fn:()=>occludeImg(im)}])}
       const l=e.target.closest?.('a[href]');if(l){e.preventDefault();const href=l.getAttribute('href')||'';if(href.startsWith('#'))doc.getElementById(href.slice(1))?.scrollIntoView();else if(/^https?:/.test(l.href))window.open(l.href,'_blank','noopener')}});
     setTimeout(()=>{jump(focus?.at??p.last??0);if(focus?.sec!=null)doc.querySelectorAll('h1,h2,h3')[focus.sec]?.scrollIntoView();num.textContent=pageText()},80)};
   frame.srcdoc=html.replace(/<head[^>]*>/i,m=>m+'<meta http-equiv="Content-Security-Policy" content="script-src \'none\'">')}
