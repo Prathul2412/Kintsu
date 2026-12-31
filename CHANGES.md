@@ -1,9 +1,23 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v104` → `kintsu-v105`) and name the zip with the same number.
+(e.g. `kintsu-v106` → `kintsu-v107`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v106 — Less clutter
+- Removed the zoom and hand buttons; pinch with two fingers (mouse wheel on PC).
+- Group, ungroup and delete appear only when boxes are selected.
+- Title, extra and deck are folded under Details.
+- Pen colours and thickness share one row.
+
+## v105 — Pictures everywhere: edit, size, occlusion
+- Every uploaded picture opens the crop and draw screen (Papers, cards, drawings, video notes), with a pen thickness slider.
+- Papers, reading view: tap a picture for Image occlusion, Crop and draw, Size, or Remove.
+- PDF: tap a picture for Image occlusion. For scanned pages or drawn diagrams use ⋮ > Occlude, then crop.
+- Word, PowerPoint and web pages: tap a picture for Image occlusion. Video notes: tap a saved picture.
+- Image occlusion: group boxes into one card (select boxes, tap Group), ungroup, delete.
+- Tapping the same picture again reopens its boxes.
 
 ## v104 — Capture icon
 - On PC, screen capture is now a single icon beside the picture icon, with no menu.

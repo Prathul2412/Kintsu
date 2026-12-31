@@ -484,6 +484,27 @@ dialog.shot[open]{display:flex;flex-direction:column;gap:12px}
 .shotdots[hidden]{display:flex;visibility:hidden}
 .shotdots button{width:28px;height:28px;min-height:0;padding:0;border-radius:50%;border:1px solid #8886}
 .shotdots button.on{outline:2px solid currentColor;outline-offset:2px}
+.shotsize{display:flex;align-items:center;gap:10px;justify-content:center;color:var(--mute);min-height:28px}
+.shotsize input{width:55%}.shotsize[hidden]{display:flex;visibility:hidden}
+.occscreen{overflow:auto}
+.occscreen>*{flex:none}
+.occscreen .occholder .zoom{max-height:52dvh;overflow:auto}
+.occ.edit{touch-action:none}
+.occ.edit.pan{touch-action:auto}
+.occ.edit .box{pointer-events:auto!important;opacity:.85;box-sizing:border-box;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.occ.edit .box.sel{outline:3px solid var(--acc);outline-offset:-1px;opacity:.65}
+.occ.edit .box b{color:#000;font-size:.8rem}
+.occholder button:disabled{opacity:.3}
+.readview img.rimg{max-width:100%;cursor:pointer}
+.sizedlg input{width:240px;max-width:70vw}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--acc);color:#fff;padding:8px 14px;border-radius:999px;z-index:50;pointer-events:none}
+.occscreen label{display:flex;gap:10px;align-items:center}
+.occacts{display:flex;justify-content:center;gap:18px;min-height:44px;margin-top:8px}
+.occacts [hidden]{display:none!important}
+.occscreen details input{width:100%;margin:6px 0}
+.shotpen{display:flex;align-items:center;justify-content:center;gap:14px;min-height:34px}
+.shotpen .shotdots{gap:12px;align-items:center}
+.shotpen .shotsize{flex:1;max-width:130px}.shotpen .shotsize input{width:100%}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>
