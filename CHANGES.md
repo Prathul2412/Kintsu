@@ -1,9 +1,14 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v107` → `kintsu-v108`) and name the zip with the same number.
+(e.g. `kintsu-v108` → `kintsu-v109`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v108 — PowerPoint shown as slides
+- Importing a .pptx now keeps each slide's layout, background, colours, text sizes, shapes, pictures and tables, with speaker notes underneath. Text is still selectable for cards.
+- Charts and SmartArt are not drawn. Fonts that the device lacks are replaced.
+- Presentations added earlier must be added again to get the new look.
 
 ## v107 — Image occlusion from the web page menu
 - Web, Word and PowerPoint: ⋮ > Image occlusion takes the biggest picture on screen.

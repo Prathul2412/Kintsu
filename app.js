@@ -1,4 +1,4 @@
-const APP_VERSION=107;
+const APP_VERSION=108;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -938,7 +938,7 @@ async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p'
     best=[...doc.querySelectorAll('img,video[poster]')].map(el=>[area(el),el]).filter(x=>x[0]>2000).sort((x,y)=>y[0]-x[0])[0];best?occludeImg(best[1]):useShot('No picture on screen')};
   const markDlg=m=>{const inp=h('input',{value:m?m.note:'',placeholder:'Why are you bookmarking this? (optional)'}),at=m?m.p:pct();
     const d=modal(h('h3',{textContent:(m?'Rename bookmark':'Add bookmark')+' · '+lbl(at).toLowerCase()}),inp,bar(B('Save',()=>{const v=inp.value.trim();d.close();if(m)m.note=v||lbl(m.p);else p.marks.push({p:at,note:v||lbl(at)});save(p,1);if(panel.firstChild?.className==='rpanel')readPanel('marks')},'go'),B('Cancel',()=>d.close())));setTimeout(()=>inp.focus(),50);inp.onkeydown=e=>{if(e.key==='Enter')d.querySelector('.go').click()}};
-  const outline=()=>p.fmt==='pptx'?slides().map((x,k)=>({t:'Slide '+(k+1)+(x.querySelector('h2')?' · '+x.querySelector('h2').textContent.trim():''),el:x,dep:0})):[...doc.querySelectorAll('h1,h2,h3')].map(x=>({t:x.textContent.trim().slice(0,80)||'(untitled)',el:x,dep:+x.tagName[1]-1}));
+  const outline=()=>p.fmt==='pptx'?slides().map((x,k)=>({t:'Slide '+(k+1)+((t=>t?' · '+t:'')(x.dataset.t||x.querySelector('h2')?.textContent.trim())),el:x,dep:0})):[...doc.querySelectorAll('h1,h2,h3')].map(x=>({t:x.textContent.trim().slice(0,80)||'(untitled)',el:x,dep:+x.tagName[1]-1}));
   const readPanel=(tab='notes',o={})=>{const body=h('div',{className:'rpbody'}),close=()=>panel.replaceChildren(),go=pc=>{close();jump(pc)};
     const tabs=h('div',{className:'rptabs'},...[['marks','BOOKMARKS'],['notes','ANNOTATIONS'],['cards','CARDS']].map(([k,l])=>h('button',{className:tab===k?'on':'',onclick:()=>readPanel(k,{pop:o.pop}),textContent:l})),I('x','Close',close));
     panel.replaceChildren(h('div',{className:'rpanel'+(o.pop?' pop':'')},tabs,body));
@@ -1404,29 +1404,114 @@ async function importOffice(f,file){const ext=(file.name.match(/\.(\w+)$/)||[])[
     else{t.set(30,'Reading the slides…');body=await pptxToHtml(await nativeZip(file),p=>t.set(30+p*60))}
     t.set(93,'Saving…');await savePage(f,pageHtml(name,body),name,{fmt:ext});t.done('Added '+name)}
   catch(e){t.fail(e.message||String(e))}}
+// Slides are drawn as slides: every box keeps its place, colour and text size. Sizes are in cqw, so a slide scales with the screen.
+const SLIDE_CSS='<style>body{padding:.4rem}section.slide{margin:0 0 .8em;padding-bottom:.6em}.sl{position:relative;container-type:inline-size;overflow:hidden;background:#fff;color:#000;border:1px solid #8884;border-radius:6px;font:1px/1.2 system-ui,sans-serif;-webkit-text-size-adjust:none;text-size-adjust:none;text-align:left}.sl *{box-sizing:border-box}.sl>*,.sl .bx{position:absolute;margin:0;padding:0}.sl h2,.sl p{margin:0;font:inherit}.sl p{white-space:pre-wrap;overflow-wrap:break-word}.sl .nw p{white-space:pre}.sl .tx{display:flex;flex-direction:column}.sl img{width:100%;height:100%;max-width:none}.sl table{margin:0;width:100%;height:100%;table-layout:fixed}.sl .side{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;text-align:end;line-height:1;font-weight:600}.notes{font-size:.85em}</style>';
 async function pptxToHtml(zip,prog){
   const xml=async p=>{const x=zip.file(p);return x?new DOMParser().parseFromString(await x.async('string'),'application/xml'):null},
-    kids=(n,name)=>[...n.children].filter(c=>c.localName===name),all=(n,name)=>[...n.getElementsByTagName('*')].filter(c=>c.localName===name),
+    kids=(n,name)=>n?[...n.children].filter(c=>c.localName===name):[],kid=(n,...path)=>path.reduce((x,name)=>x&&kids(x,name)[0],n),all=(n,name)=>n?[...n.getElementsByTagName('*')].filter(c=>c.localName===name):[],
     relsOf=async p=>{const d=await xml(p.replace(/([^/]+)$/,'_rels/$1.rels')),m={};if(d)all(d.documentElement,'Relationship').forEach(r=>m[r.getAttribute('Id')]={target:r.getAttribute('Target'),type:r.getAttribute('Type')||''});return m},
     resolve=(base,t)=>{if(t.startsWith('/'))return t.slice(1);const parts=base.split('/').slice(0,-1);for(const seg of t.split('/')){if(seg==='..')parts.pop();else if(seg!=='.')parts.push(seg)}return parts.join('/')};
   const pres=await xml('ppt/presentation.xml');if(!pres)throw Error('This does not look like a PowerPoint (.pptx) file.');
   const prels=await relsOf('ppt/presentation.xml'),order=all(pres.documentElement,'sldId').map(s=>prels[s.getAttribute('r:id')]?.target).filter(Boolean).map(t=>resolve('ppt/presentation.xml',t));
   if(!order.length)throw Error('No slides found in this file.');
-  const text=p=>{let t='';for(const c of p.children){if(c.localName==='r'||c.localName==='fld'){const tt=kids(c,'t')[0];if(tt)t+=tt.textContent}else if(c.localName==='br')t+='\n'}return t};
-  const paras=(body,bulletDefault)=>kids(body,'p').map(p=>{const pr=kids(p,'pPr')[0];return{t:text(p).trim(),lvl:+(pr?.getAttribute('lvl')||0),bullet:!!(pr&&(kids(pr,'buChar').length||kids(pr,'buAutoNum').length))||(bulletDefault&&!(pr&&kids(pr,'buNone').length))}}).filter(p=>p.t);
-  const render=ps=>{let o='',open=false;for(const p of ps){const tx=escH(p.t).replace(/\n/g,'<br>');if(p.bullet){if(!open){o+='<ul>';open=true}o+='<li style="margin-left:'+p.lvl*1.4+'em">'+tx+'</li>'}else{if(open){o+='</ul>';open=false}o+='<p>'+tx+'</p>'}}return o+(open?'</ul>':'')};
-  const table=tbl=>'<table>'+all(tbl,'tr').map(tr=>'<tr>'+kids(tr,'tc').map(tc=>'<td>'+all(tc,'p').map(text).filter(Boolean).map(escH).join('<br>')+'</td>').join('')+'</tr>').join('')+'</table>';
+  const sz=all(pres.documentElement,'sldSz')[0],W=+sz?.getAttribute('cx')||12192000,H=+sz?.getAttribute('cy')||6858000,
+    num=v=>Math.round(v*1000)/1000,cqw=emu=>num(emu/W*100)+'cqw',px=v=>num(v/W*100)+'%',py=v=>num(v/H*100)+'%';
+  // a part (slide, layout, master) with its relations; layouts and masters are read once
+  const cache=new Map,part=async p=>{if(!p)return null;if(!cache.has(p)){const d=await xml(p);cache.set(p,d&&{path:p,el:d.documentElement,rels:await relsOf(p)})}return cache.get(p)},
+    linked=(x,type)=>{const r=x&&Object.values(x.rels).find(r=>r.type.endsWith('/'+type));return r?part(resolve(x.path,r.target)):null};
+  let theme={},fonts={};
+  const readTheme=async m=>{theme={};fonts={};const t=await linked(m,'theme');if(!t)return;const cs=all(t.el,'clrScheme')[0];if(cs)for(const c of cs.children){const v=c.firstElementChild;theme[c.localName]=v?.getAttribute('lastClr')||v?.getAttribute('val')}
+    fonts={'+mj-lt':kid(all(t.el,'majorFont')[0],'latin')?.getAttribute('typeface'),'+mn-lt':kid(all(t.el,'minorFont')[0],'latin')?.getAttribute('typeface')}};
+  // the colour inside a fill-like element, as CSS
+  const color=n=>{const c=n&&[...n.children].find(x=>/Clr$/.test(x.localName));if(!c)return'';let v=c.getAttribute('val');
+    if(c.localName==='sysClr')v=c.getAttribute('lastClr');else if(c.localName==='prstClr')v={black:'000000',white:'FFFFFF'}[v]||'808080';
+    else if(c.localName==='schemeClr')v=theme[{tx1:'dk1',bg1:'lt1',tx2:'dk2',bg2:'lt2'}[v]||v];if(!/^[0-9a-f]{6}$/i.test(v||''))return'';
+    let rgb=[0,2,4].map(i=>parseInt(v.slice(i,i+2),16));const mod=name=>{const e=kids(c,name)[0];return e?+e.getAttribute('val')/1e5:null},lm=mod('lumMod'),lo=mod('lumOff'),sh=mod('shade'),ti=mod('tint'),al=mod('alpha');
+    rgb=rgb.map(x=>{if(lm!=null)x=x*lm+255*(lo||0);if(sh!=null)x*=sh;if(ti!=null)x=255-(255-x)*ti;return Math.round(Math.min(255,Math.max(0,x)))});
+    return al!=null?'rgba('+rgb+','+num(al)+')':'#'+rgb.map(x=>x.toString(16).padStart(2,'0')).join('')};
+  const fill=pr=>{if(!pr||kids(pr,'noFill')[0])return'';const g=kid(pr,'gradFill','gsLst');if(g){const stops=kids(g,'gs').map(s=>color(s)).filter(Boolean);if(stops.length>1)return'linear-gradient('+stops+')'}return color(kids(pr,'solidFill')[0])};
+  const phOf=sp=>all(sp,'ph')[0],match=(x,ph)=>{if(!x||!ph)return null;const t=ph.getAttribute('type')||'body',i=ph.getAttribute('idx'),list=all(x.el,'sp').map(s=>[s,phOf(s)]).filter(p=>p[1]);
+    const same=v=>v==='ctrTitle'?'title':v==='subTitle'||v==='obj'?'body':v;return(list.find(p=>i&&p[1].getAttribute('idx')===i)||list.find(p=>same(p[1].getAttribute('type')||'body')===same(t)))?.[0]||null};
+  const xfrmOf=x=>{if(!x)return null;const o=kids(x,'off')[0],e=kids(x,'ext')[0];return o&&e?{x:+o.getAttribute('x'),y:+o.getAttribute('y'),w:+e.getAttribute('cx'),h:+e.getAttribute('cy'),rot:(+x.getAttribute('rot')||0)/60000,fh:x.getAttribute('flipH')==='1',fv:x.getAttribute('flipV')==='1'}:null};
+  const place=(r,g)=>'left:'+px(g.x+r.x*g.sx)+';top:'+py(g.y+r.y*g.sy)+';width:'+px(r.w*g.sx)+';height:'+py(r.h*g.sy)+(r.rot?';transform:rotate('+r.rot+'deg)':'');
+  const first=(list,f)=>{for(const x of list){if(!x)continue;const v=f(x);if(v!=null&&v!=='')return v}return null};
+  // text: each setting comes from the run, else the box, else its layout and master
+  const textHtml=(body,lists,defColor,scale)=>{let o='',auto=0;for(const p of kids(body,'p')){const pPr=kids(p,'pPr')[0],lvl=+(pPr?.getAttribute('lvl')||0),
+      levels=[pPr,...lists.map(l=>kid(l,'lvl'+(lvl+1)+'pPr'))],defs=levels.map(l=>kid(l,'defRPr')),attr=(els,a)=>first(els,e=>e.getAttribute(a)),
+      runs=[...p.children].filter(c=>['r','br','fld'].includes(c.localName));
+      let html='',big=0;
+      for(const r of runs){if(r.localName==='br'){html+='\n';continue}const rp=kids(r,'rPr')[0],chain=[rp,...defs],t=kids(r,'t')[0]?.textContent||'';if(!t)continue;
+        const size=(+attr(chain,'sz')||1800)*scale,face=first(chain,e=>kids(e,'latin')[0]?.getAttribute('typeface'))||'',font=fonts[face]||face,
+          col=first(chain,e=>color(kids(e,'solidFill')[0]))||defColor,spc=+attr(chain,'spc')||0,u=attr(chain,'u'),base=+attr(chain,'baseline')||0,
+          weight=attr(chain,'b')==='1'?700:/black|heavy/i.test(font)?900:/extra ?bold/i.test(font)?800:/semi ?bold/i.test(font)?600:/bold/i.test(font)?700:/medium/i.test(font)?500:400;
+        big=Math.max(big,size);
+        let st='font-size:'+cqw(size*127*(base?.65:1))+';font-weight:'+weight;if(col)st+=';color:'+col;
+        if(font)st+=";font-family:'"+font.replace(/['"<>;&\\]/g,'')+"','"+font.replace(/['"<>;&\\]/g,'').replace(/ (Extra ?Bold|Semi ?Bold|Bold|Medium|Black|Light)$/i,'')+"',system-ui,sans-serif";
+        if(spc)st+=';letter-spacing:'+cqw(spc*127);if(attr(chain,'i')==='1')st+=';font-style:italic';if(u&&u!=='none')st+=';text-decoration:underline';if(base)st+=';vertical-align:'+(base>0?'super':'sub');
+        if(attr(chain,'cap')==='all')st+=';text-transform:uppercase';html+='<span style="'+st+'">'+escH(t)+'</span>'}
+      const end=(+kids(p,'endParaRPr')[0]?.getAttribute('sz')||+attr(defs,'sz')||1800)*scale;big||=end;
+      const gap=name=>{const s=first(levels,l=>kids(l,name)[0]);if(!s)return'';const pts=kids(s,'spcPts')[0],pct=kids(s,'spcPct')[0];return pts?cqw(pts.getAttribute('val')*scale*127):pct?cqw(pct.getAttribute('val')/1e5*big*127*1.2):''};
+      const ln=first(levels,l=>kids(l,'lnSpc')[0]),lpts=kid(ln,'spcPts'),lpct=kid(ln,'spcPct'),
+        algn={ctr:'center',r:'right',just:'justify'}[attr(levels,'algn')],marL=+attr(levels,'marL')||0,indent=+attr(levels,'indent')||0;
+      let st='font-size:'+cqw(big*127)+';line-height:'+(lpts?cqw(lpts.getAttribute('val')*scale*127):num((lpct?lpct.getAttribute('val')/1e5:1)*1.2));
+      if(algn)st+=';text-align:'+algn;if(marL)st+=';padding-left:'+cqw(marL);if(indent)st+=';text-indent:'+cqw(indent);
+      const before=gap('spcBef'),after=gap('spcAft');if(before)st+=';margin-top:'+before;if(after)st+=';margin-bottom:'+after;
+      const bl=first(levels,l=>[...l.children].find(c=>/^bu(None|Char|AutoNum)$/.test(c.localName)));
+      if(html&&bl&&bl.localName!=='buNone'){const mark=bl.localName==='buChar'?bl.getAttribute('char'):(++auto)+'.';html='<span style="display:inline-block;min-width:'+cqw(Math.max(-indent,big*127*.8))+';text-indent:0">'+escH(mark)+'</span>'+html}else if(!bl||bl.localName!=='buAutoNum')auto=0;
+      o+='<p style="'+st+'">'+(html||'<br>')+'</p>'}return o};
+  const boxText=(body,bodyPrs,lists,defColor,tag)=>{if(!body||!all(body,'t').some(t=>t.textContent.trim()))return null;const at=a=>first(bodyPrs,b=>b.getAttribute(a)),ins=(a,d)=>cqw(+(at(a)??d)),
+      scale=(+first(bodyPrs,b=>kids(b,'normAutofit')[0]?.getAttribute('fontScale'))||1e5)/1e5,anchor={ctr:'center',b:'flex-end'}[at('anchor')];
+    return{cls:'tx'+(at('wrap')==='none'?' nw':''),style:';padding:'+ins('tIns',45720)+' '+ins('rIns',91440)+' '+ins('bIns',45720)+' '+ins('lIns',91440)+(anchor?';justify-content:'+anchor:''),html:'<'+tag+'>'+textHtml(body,lists,defColor,scale)+'</'+tag+'>'}};
+  const picture=async(c,x,r,g,style)=>{const blip=all(c,'blip')[0],rel=x.rels[blip?.getAttribute('r:embed')];if(!rel)return'';const path=resolve(x.path,rel.target),ext=path.split('.').pop().toLowerCase(),file=zip.file(path);
+    if(!file||!MIME[ext]?.startsWith('image'))return'<div class="bx" style="'+style+'"><p style="font-size:1.6cqw">(picture not shown)</p></div>';
+    const src='data:'+MIME[ext]+';base64,'+await file.async('base64'),cr=all(c,'srcRect')[0],[l,t,rr,b]=['l','t','r','b'].map(a=>(+cr?.getAttribute(a)||0)/1e5);
+    const crop=l||t||rr||b?' style="position:relative;width:'+num(100/(1-l-rr))+'%;height:'+num(100/(1-t-b))+'%;left:'+num(-l*100/(1-l-rr))+'%;top:'+num(-t*100/(1-t-b))+'%"':'';
+    return'<div style="'+style+(crop?';overflow:hidden':'')+'"><img src="'+src+'"'+crop+'></div>'};
+  const table=(tbl,style)=>{const cols=kids(kids(tbl,'tblGrid')[0],'gridCol').map(c=>+c.getAttribute('w')),total=cols.reduce((a,b)=>a+b,0)||1;
+    return'<div style="'+style+'"><table><colgroup>'+cols.map(w=>'<col style="width:'+num(w/total*100)+'%">').join('')+'</colgroup>'+kids(tbl,'tr').map(tr=>'<tr>'+kids(tr,'tc').map(tc=>{if(tc.getAttribute('hMerge')||tc.getAttribute('vMerge'))return'';
+      const bg=fill(kids(tc,'tcPr')[0]),cs=tc.getAttribute('gridSpan'),rs=tc.getAttribute('rowSpan');
+      return'<td'+(cs?' colspan="'+(+cs)+'"':'')+(rs?' rowspan="'+(+rs)+'"':'')+' style="padding:.4cqw .7cqw'+(bg?';background:'+bg:'')+'">'+textHtml(kids(tc,'txBody')[0],[kid(tc,'txBody','lstStyle')],'',1)+'</td>'}).join('')+'</tr>').join('')+'</table></div>'};
+  // one shape tree; `own` is false for the layout and master, which only add their decorations
+  const draw=async(node,x,ctx,g,own,found)=>{let o='';for(let c of node.children){if(c.localName==='AlternateContent'){const alt=kids(c,'Fallback')[0]||kids(c,'Choice')[0];if(alt)o+=await draw(alt,x,ctx,g,own,found);continue}
+    const kind=c.localName;if(!['sp','cxnSp','pic','graphicFrame','grpSp'].includes(kind))continue;if(all(kids(c,'nvSpPr')[0]||kids(c,'nvPicPr')[0],'cNvPr')[0]?.getAttribute('hidden')==='1')continue;
+    if(kind==='grpSp'){const xf=kid(c,'grpSpPr','xfrm'),r=xfrmOf(xf),co=kids(xf,'chOff')[0],ce=kids(xf,'chExt')[0];let ng=g;
+      if(r&&co&&ce){const sx=g.sx*(r.w/(+ce.getAttribute('cx')||r.w||1)),sy=g.sy*(r.h/(+ce.getAttribute('cy')||r.h||1));ng={x:g.x+r.x*g.sx-(+co.getAttribute('x'))*sx,y:g.y+r.y*g.sy-(+co.getAttribute('y'))*sy,sx,sy}}
+      o+=await draw(c,x,ctx,ng,own,found);continue}
+    const ph=phOf(c);if(ph&&!own)continue;const type=ph?.getAttribute('type')||'';if(['dt','ftr','hdr','sldNum'].includes(type))continue;
+    const lay=match(ctx.layout,ph),mas=match(ctx.master,ph),chain=[c,lay,mas].filter(Boolean),spPr=kids(c,'spPr')[0],
+      r=first(chain,s=>xfrmOf(kid(s,'spPr','xfrm')||kids(s,'xfrm')[0]))||(ph?{x:W*.07,y:H*(/title/i.test(type)?.08:.3),w:W*.86,h:H*(/title/i.test(type)?.18:.62)}:null);
+    if(!r)continue;const style=place(r,g);
+    if(kind==='pic'){o+=await picture(c,x,r,g,style);found.n++;continue}
+    if(kind==='graphicFrame'){const tbl=all(c,'tbl')[0];o+=tbl?table(tbl,style):'<div class="bx" style="'+style+';border:1px dashed #8888"><p style="font-size:1.6cqw;padding:1cqw">(chart or diagram not shown)</p></div>';found.n++;continue}
+    if(own&&r.h>r.w*4&&all(c,'spcPts').some(e=>+e.getAttribute('val')<0)){const words=all(c,'t').map(t=>t.textContent.trim()).filter(Boolean).join(' '),rp=all(c,'rPr')[0];
+      o+='<div class="side" style="'+style+';top:auto;height:auto;bottom:'+py(Math.max(H-(g.y+(r.y+r.h)*g.sy),H*.12))+';font-size:'+cqw((+rp?.getAttribute('sz')||800)*127)+';letter-spacing:'+cqw((+rp?.getAttribute('spc')||0)*127)+';color:'+(color(kids(rp,'solidFill')[0])||ctx.ink)+'">'+escH(words)+'</div>';continue}
+    const prs=chain.map(s=>kids(s,'spPr')[0]),bg=first(prs,p=>p&&kids(p,'noFill')[0]?'none':fill(p)||null)||color(kid(c,'style','fillRef')),
+      lnEl=first(prs,p=>kids(p,'ln')[0]),line=lnEl&&!kids(lnEl,'noFill')[0]?color(kids(lnEl,'solidFill')[0]):lnEl?'':color(kid(c,'style','lnRef')),lw=cqw(+lnEl?.getAttribute('w')||9525),
+      geom=kid(spPr,'prstGeom')?.getAttribute('prst')||'';
+    let box=style;
+    if(geom==='line'||kind==='cxnSp'){if(!line)continue;const edge='max(1px,'+lw+') solid '+line;
+      if(!r.h)o+='<div style="'+style+';border-top:'+edge+'"></div>';else if(!r.w)o+='<div style="'+style+';border-left:'+edge+'"></div>';
+      else o+='<svg style="'+style+'" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" y1="'+(r.fv?100:0)+'" x2="100" y2="'+(r.fv?0:100)+'" stroke="'+line+'" vector-effect="non-scaling-stroke"'+(r.fh?' transform="matrix(-1 0 0 1 100 0)"':'')+'/></svg>';continue}
+    if(bg&&bg!=='none')box+=';background:'+bg;if(line)box+=';border:max(1px,'+lw+') solid '+line;if(geom==='ellipse')box+=';border-radius:50%';else if(geom==='roundRect')box+=';border-radius:'+cqw(Math.min(r.w*g.sx,r.h*g.sy)*.16);
+    const isTitle=type==='title'||type==='ctrTitle',body=kids(c,'txBody')[0],mStyle=ctx.master&&kid(ctx.master.el,'txStyles',isTitle?'titleStyle':ph?'bodyStyle':'otherStyle'),
+      lists=[kids(body,'lstStyle')[0],...[lay,mas].map(s=>s&&kid(s,'txBody','lstStyle')),mStyle,ph?null:ctx.defaults],bodyPrs=chain.map(s=>kid(s,'txBody','bodyPr')).filter(Boolean),
+      t=own?boxText(body,bodyPrs,lists,color(kid(c,'style','fontRef'))||ctx.ink,isTitle?'h2':'div'):null;
+    if(t){o+='<div class="'+t.cls+'" style="'+box+t.style+'">'+t.html+'</div>';found.n++;
+      const words=all(body,'t').map(t=>t.textContent).join(' ').trim(),size=isTitle?1e9:Math.max(0,...all(body,'rPr').map(e=>+e.getAttribute('sz')||0));if(size>found.size&&words.length>2){found.size=size;found.title=words}}
+    else if(box!==style)o+='<div style="'+box+'"></div>'}return o};
   const out=[];let n=0,seen=0;
-  for(const sp of order){n++;prog?.(n/order.length);const d=await xml(sp);if(!d)continue;const sr=await relsOf(sp);let title='',html='',notes='';
-    const handle=async node=>{for(const c of node.children){const ln=c.localName;
-      if(ln==='sp'){const ph=all(c,'ph')[0],type=ph?.getAttribute('type')||'',body=kids(c,'txBody')[0];if(!body||['sldNum','dt','ftr','hdr'].includes(type))continue;
-        const ps=paras(body,type==='body'||(!!ph&&!type));if(type==='title'||type==='ctrTitle')title+=(title?' ':'')+ps.map(p=>p.t).join(' ');else html+=render(ps)}
-      else if(ln==='pic'){const id=all(c,'blip')[0]?.getAttribute('r:embed'),rel=sr[id];if(rel){const path=resolve(sp,rel.target),ext=path.split('.').pop().toLowerCase(),file=zip.file(path);if(file&&MIME[ext]&&MIME[ext].startsWith('image'))html+='<p><img src="data:'+MIME[ext]+';base64,'+await file.async('base64')+'"></p>';else html+='<p><i>(picture not shown)</i></p>'}}
-      else if(ln==='graphicFrame'){const tbl=all(c,'tbl')[0];if(tbl)html+=table(tbl)}else if(ln==='grpSp')await handle(c)}};
-    const tree=all(d.documentElement,'spTree')[0];if(tree)await handle(tree);
-    const nrel=Object.values(sr).find(r=>/notesSlide$/.test(r.type));if(nrel){const nd=await xml(resolve(sp,nrel.target));if(nd)notes=all(nd.documentElement,'sp').filter(s=>all(s,'ph')[0]?.getAttribute('type')==='body').map(s=>kids(s,'txBody')[0]).filter(Boolean).flatMap(b=>paras(b,false).map(p=>p.t)).join('\n')}
-    if(title||html||notes)seen++;out.push('<section class="slide"><p class="sn">Slide '+n+'</p>'+(title?'<h2>'+escH(title)+'</h2>':'')+html+(notes?'<div class="notes"><b>Notes</b><br>'+escH(notes).replace(/\n/g,'<br>')+'</div>':'')+'</section>')}
-  if(!seen)throw Error('No readable text or pictures were found in this presentation.');return out.join('')}
+  for(const sp of order){n++;prog?.(n/order.length);const x=await part(sp);if(!x)continue;cache.delete(sp);
+    const layout=await linked(x,'slideLayout'),master=await linked(layout,'slideMaster');await readTheme(master);
+    const bgEl=first([x,layout,master],p=>kid(p.el,'cSld','bg')),bg=fill(kid(bgEl,'bgPr'))||color(kids(bgEl,'bgRef')[0])||'#ffffff',
+      ctx={layout,master,defaults:kid(pres.documentElement,'defaultTextStyle'),ink:theme.dk1?'#'+theme.dk1:'#000000'},found={n:0,size:0,title:''},g={x:0,y:0,sx:1,sy:1};
+    let html='';const bgBlip=kid(bgEl,'bgPr','blipFill');if(bgBlip){const owner=[x,layout,master].find(p=>p&&kid(p.el,'cSld','bg')===bgEl);html+=await picture(bgBlip,owner,null,g,'left:0;top:0;width:100%;height:100%')}
+    const decor={n:0,size:0,title:''};
+    for(const p of [x.el.getAttribute('showMasterSp')==='0'||layout?.el.getAttribute('showMasterSp')==='0'?null:master,x.el.getAttribute('showMasterSp')==='0'?null:layout])if(p){const t=kid(p.el,'cSld','spTree');if(t)html+=await draw(t,p,ctx,g,false,decor)}
+    const tree=kid(x.el,'cSld','spTree');if(tree)html+=await draw(tree,x,ctx,g,true,found);
+    let notes='';const nd=await linked(x,'notesSlide');if(nd){notes=all(nd.el,'sp').filter(s=>phOf(s)?.getAttribute('type')==='body').flatMap(s=>kids(kids(s,'txBody')[0],'p')).map(p=>all(p,'t').map(t=>t.textContent).join('').trim()).filter(Boolean).join('\n')}
+    if(found.n||notes||bgBlip)seen++;
+    out.push('<section class="slide" data-t="'+escH(found.title.slice(0,80)).replace(/"/g,'&quot;')+'"><p class="sn">Slide '+n+'</p><div class="sl" style="aspect-ratio:'+W+'/'+H+';background:'+bg+'">'+html+'</div>'+(notes?'<div class="notes"><b>Notes</b><br>'+escH(notes).replace(/\n/g,'<br>')+'</div>':'')+'</section>')}
+  if(!seen)throw Error('No readable text or pictures were found in this presentation.');return SLIDE_CSS+out.join('')}
 
 // ================= v35: no downloads needed for Word, PowerPoint and Anki files =================
 // .docx / .pptx / .apkg are zip files: this reads them with the browser's own decompressor.
