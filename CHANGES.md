@@ -1,9 +1,13 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v113` → `kintsu-v114`) and name the zip with the same number.
+(e.g. `kintsu-v114` → `kintsu-v115`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v114 — Quieter focus timer
+- The minimised timer is a small faded pill in the corner showing minutes left (seconds only in the last minute). No task name or buttons.
+- Tap it for the full timer with Pause and Stop.
 
 ## v113 — Search bar instead of a timed highlight
 - Opening a search result (PDF, Word, web, slides, paper) shows a small bar with the word. The highlight follows what you type and goes when you erase it. Arrows move between matches; × closes. Nothing is saved.

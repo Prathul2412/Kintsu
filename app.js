@@ -1,4 +1,4 @@
-const APP_VERSION=113;
+const APP_VERSION=114;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -1909,12 +1909,14 @@ const hue=s=>{let n=0;for(const c of String(s||''))n=(n*31+c.charCodeAt(0))%360;
 const PRIO=['None','Low','Medium','High'];
 function focusTimer(t){keepAwake(true);const total=(t.dur||25)*60;let left=total,run=true,mini=false;const disp=h('div',{className:'fclock'}),pt=h('b'),
     clock_=()=>left>0?String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0'):'Time is up',
-    show_=()=>{disp.textContent=pt.textContent=clock_()},
+    // the small pill counts whole minutes, so nothing moves on screen until the last minute
+    short_=()=>left>60?Math.ceil(left/60)+'m':left>0?left+'s':'Time is up',
+    show_=()=>{disp.textContent=clock_();const v=short_();if(pt.textContent!==v)pt.textContent=v},
     log=()=>{const mins=Math.round((total-left)/60);if(mins>0){t.focus=(t.focus||0)+mins;save(t,1)}left=total};
   const ib=(icon,label,fn,cls)=>{const b=B('',fn,cls),sp=h('span',{textContent:label});b.append(ico(icon,16),sp);b.sp=sp;b.ic=()=>b.firstChild;return b};
-  const pb=ib('pause','Pause',()=>toggle()),pp=h('button',{className:'fpp',ariaLabel:'Pause or resume',onclick:e=>{e.stopPropagation();toggle()}},ico('pause',16)),
-    toggle=()=>{run=!run;pb.sp.textContent=run?'Pause':'Resume';pb.firstChild.replaceWith(ico(run?'pause':'play',16));pp.replaceChildren(ico(run?'pause':'play',16))};
-  const pill=h('div',{className:'fpill',title:'Tap to open the timer',onclick:()=>expand()},pt,h('small',{textContent:t.text}),pp,h('button',{ariaLabel:'Stop',onclick:e=>{e.stopPropagation();clearInterval(tm);log();pill.remove()}},ico('x',16)));
+  const pb=ib('pause','Pause',()=>toggle()),
+    toggle=()=>{run=!run;pb.sp.textContent=run?'Pause':'Resume';pb.firstChild.replaceWith(ico(run?'pause':'play',16));pill.classList.toggle('paused',!run)};
+  const pill=h('button',{className:'fpill',title:'Focus timer: '+t.text,ariaLabel:'Open the focus timer',onclick:()=>expand()},ico('pause',12),pt);
   show_();const tm=setInterval(()=>{if(!run||left<=0)return;left--;show_();if(left===0){navigator.vibrate?.([300,150,300]);disp.classList.add('end');pill.classList.add('end')}},1000);
   const minimize=()=>{mini=true;m.close();document.body.append(pill)},expand=()=>{mini=false;pill.remove();document.body.append(m);m.showModal()};
   const fill=h('i'),plab=h('small'),subsBox=h('div',{className:'fsubs'}),
