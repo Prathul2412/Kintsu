@@ -1,4 +1,4 @@
-const APP_VERSION=114;
+const APP_VERSION=115;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -553,7 +553,7 @@ async function restore(files){try{const sets=await Promise.all(files.map(async f
 $('#nl').onclick=()=>library();$('#nd').onclick=decks;$('#na').onclick=()=>study('',true);
 $('#nb').onclick=settingsHome;
 (async()=>{const o=indexedDB.open('leafline',1);o.onupgradeneeded=()=>{o.result.createObjectStore('items',{keyPath:'id'});o.result.createObjectStore('meta')};
-  db=await req(o);await new Promise((ok,no)=>{const r=store('items').openCursor();r.onsuccess=()=>{const c=r.result;if(!c)return ok();const i=trim(c.value);items.set(i.id,i);last=Math.max(last,i.rev||0);c.continue()};r.onerror=()=>no(r.error)});migrateClozeKinds();if(applyPrefs(true))return location.reload();if(!await meta('decked')){live('card').forEach(c=>{const r=items.get(c.ref);if(r&&!r.deleted&&(c.folder||'')===(r.folder||''))c.folder=deckFor(r);else if(!c.folder)c.folder=deckFor();else return;save(c,1)});await meta('decked',1)}applyWall();home();
+  db=await req(o);await new Promise((ok,no)=>{const r=store('items').openCursor();r.onsuccess=()=>{const c=r.result;if(!c)return ok();const i=trim(c.value);items.set(i.id,i);last=Math.max(last,i.rev||0);c.continue()};r.onerror=()=>no(r.error)});migrateClozeKinds();if(applyPrefs(true))return location.reload();if(!await meta('decked')){live('card').forEach(c=>{const r=items.get(c.ref);if(r&&!r.deleted&&(c.folder||'')===(r.folder||''))c.folder=deckFor(r);else if(!c.folder)c.folder=deckFor();else return;save(c,1)});await meta('decked',1)}applyWall();home();restoreTimer();
   navigator.storage?.persist?.();navigator.serviceWorker?.register('sw.js');
   setInterval(async()=>{const d=await meta('dir');if(d&&await d.queryPermission({mode:'readwrite'})==='granted')backup(false,true)},3e5)})();
 
@@ -1907,7 +1907,11 @@ const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const dshort=d=>d?new Date(d+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
 const hue=s=>{let n=0;for(const c of String(s||''))n=(n*31+c.charCodeAt(0))%360;return n};
 const PRIO=['None','Low','Medium','High'];
-function focusTimer(t){keepAwake(true);const total=(t.dur||25)*60;let left=total,run=true,mini=false;const disp=h('div',{className:'fclock'}),pt=h('b'),
+// the running timer is noted on this device, so a refresh carries on from the same place
+let dropTimer;
+function restoreTimer(){const v=PG('ftimer',null),t=v&&items.get(v.id);if(t&&!t.deleted)focusTimer(t,v);else localStorage.removeItem('ftimer')}
+function focusTimer(t,saved){dropTimer?.();keepAwake(true);const total=saved?.total||(t.dur||25)*60;let left=saved?.left??total,run=saved?.run??true,mini=false;
+  const keep=()=>PS('ftimer',{id:t.id,total,left,run,mini}),forget=()=>{clearInterval(tm);localStorage.removeItem('ftimer');dropTimer=null};const disp=h('div',{className:'fclock'}),pt=h('b'),
     clock_=()=>left>0?String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0'):'Time is up',
     // the small pill counts whole minutes, so nothing moves on screen until the last minute
     short_=()=>left>60?Math.ceil(left/60)+'m':left>0?left+'s':'Time is up',
@@ -1915,10 +1919,10 @@ function focusTimer(t){keepAwake(true);const total=(t.dur||25)*60;let left=total
     log=()=>{const mins=Math.round((total-left)/60);if(mins>0){t.focus=(t.focus||0)+mins;save(t,1)}left=total};
   const ib=(icon,label,fn,cls)=>{const b=B('',fn,cls),sp=h('span',{textContent:label});b.append(ico(icon,16),sp);b.sp=sp;b.ic=()=>b.firstChild;return b};
   const pb=ib('pause','Pause',()=>toggle()),
-    toggle=()=>{run=!run;pb.sp.textContent=run?'Pause':'Resume';pb.firstChild.replaceWith(ico(run?'pause':'play',16));pill.classList.toggle('paused',!run)};
+    toggle=()=>{run=!run;pb.sp.textContent=run?'Pause':'Resume';pb.firstChild.replaceWith(ico(run?'pause':'play',16));pill.classList.toggle('paused',!run);keep()};
   const pill=h('button',{className:'fpill',title:'Focus timer: '+t.text,ariaLabel:'Open the focus timer',onclick:()=>expand()},ico('pause',12),pt);
-  show_();const tm=setInterval(()=>{if(!run||left<=0)return;left--;show_();if(left===0){navigator.vibrate?.([300,150,300]);disp.classList.add('end');pill.classList.add('end')}},1000);
-  const minimize=()=>{mini=true;m.close();document.body.append(pill)},expand=()=>{mini=false;pill.remove();document.body.append(m);m.showModal()};
+  show_();const tm=setInterval(()=>{if(!run||left<=0)return;left--;show_();keep();if(left===0){navigator.vibrate?.([300,150,300]);disp.classList.add('end');pill.classList.add('end')}},1000);
+  const minimize=()=>{mini=true;keep();m.close();document.body.append(pill)},expand=()=>{mini=false;keep();pill.remove();document.body.append(m);m.showModal()};
   const fill=h('i'),plab=h('small'),subsBox=h('div',{className:'fsubs'}),
     pct=()=>{const tp=taskProg(t),sb=t.subs||[];return tp!=null?tp:sb.length?sb.filter(x=>x.done).length/sb.length:t.done?1:0},
     upd=()=>{const p=Math.round(pct()*100),sb=t.subs||[];fill.style.width=p+'%';plab.textContent=p+'% complete'+(sb.length?' · '+sb.filter(x=>x.done).length+'/'+sb.length+' subtasks':'')},
@@ -1931,7 +1935,9 @@ function focusTimer(t){keepAwake(true);const total=(t.dur||25)*60;let left=total
     h('div',{className:'pbar fprog'},fill),plab,bar(pb,ib('minimize','Minimize',minimize),ib('stop','Stop',()=>m.close())),
     (t.subs||[]).length?h('div',{className:'fsec'},h('b',{textContent:'Subtasks'}),subsBox):null,h('div',{className:'fsec'},h('b',{textContent:'Notes'}),notes));
   m.addEventListener('cancel',e=>{e.preventDefault();minimize()});
-  m.addEventListener('close',()=>{if(mini)return;clearInterval(tm);log();pill.remove()});return m}
+  m.addEventListener('close',()=>{if(mini)return;forget();log();pill.remove()});
+  dropTimer=()=>{forget();log();mini=false;pill.remove();if(m.open)m.close()};
+  if(saved){if(!run){pb.sp.textContent='Resume';pb.firstChild.replaceWith(ico('play',16));pill.classList.add('paused')}if(left<=0){disp.classList.add('end');pill.classList.add('end')}if(saved.mini)minimize()}keep();return m}
 // ---------- task resources: files, pages and videos attached to a task, with progress
 const progOf=i=>!i||i.deleted?0:i.type==='pdf'?(i.pages&&i.last?Math.min(1,i.last/i.pages):0):i.type==='video'?(i.dur&&i.last?Math.min(1,i.last/i.dur):0):Math.min(1,(i.last||0)/100);
 const taskProg=t=>{const r=(t.res||[]).map(id=>items.get(id)).filter(i=>i&&!i.deleted);return r.length?r.reduce((a,i)=>a+progOf(i),0)/r.length:null};
@@ -2029,7 +2035,7 @@ function cleanupCards(){const gone=c=>c.ref&&(!items.get(c.ref)||items.get(c.ref
 Object.assign(ICONS,{grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'});
 
 // ---- settings follow you: every preference is saved as one synced item, so a new device (or a wiped browser) gets them back
-const PREF_SKIP=/^(cid|signed|syncedAt|recent|trayMin|gateAt|settingsTab|dtool|dcolor|dwid|dfill|dkeep|tfilter|libtab|outline|wbOn|prefsRev|nav_.*)$/;
+const PREF_SKIP=/^(cid|signed|syncedAt|recent|trayMin|gateAt|settingsTab|dtool|dcolor|dwid|dfill|dkeep|tfilter|libtab|outline|wbOn|prefsRev|ftimer|nav_.*)$/;
 const prefsNow=()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!PREF_SKIP.test(k))o[k]=localStorage.getItem(k)}return o};
 function savePrefs(){const o=prefsNow(),cur=items.get('prefs');if(cur&&!cur.deleted&&JSON.stringify(cur.vals)===JSON.stringify(o))return;
   const it=cur||{id:'prefs',type:'prefs'};it.vals=o;it.deleted=false;save(it,1);localStorage.setItem('prefsRev',it.rev)}

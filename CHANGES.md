@@ -1,9 +1,12 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v114` → `kintsu-v115`) and name the zip with the same number.
+(e.g. `kintsu-v115` → `kintsu-v116`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v115 — Timer survives a refresh
+- After a refresh or reopening, the focus timer comes back with the same time left, paused or running, small or full. Time while the app is closed is not counted. Stays on this device (not synced).
 
 ## v114 — Quieter focus timer
 - The minimised timer is a small faded pill in the corner showing minutes left (seconds only in the last minute). No task name or buttons.
