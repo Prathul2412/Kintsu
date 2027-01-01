@@ -1,9 +1,19 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v181` → `kintsu-v182`) and name the zip with the same number.
+(e.g. `kintsu-v183` → `kintsu-v184`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v183
+- PDF ⋮ menu: the separate Occlude tile is removed. Use Cards > Add > Image occlusion (or tap a picture on the page).
+
+## v182
+- Card windows with an occlusion picture (including a page taken from a file) now have a Crop button.
+- Zooming a picture stays where you point and the view grows wider; drag with the middle or right button to move.
+- PDF page: Cards > Add > Image occlusion opens the same crop and occlusion screens as the page menu.
+- Crops from a PDF page are sharp.
+- A part of a PDF page with an occlusion card is shaded; tap it to see its cards.
 
 ## v181
 - Image occlusion: drag a box to move it, drag a corner of a selected box to resize it.
