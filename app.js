@@ -1,4 +1,4 @@
-const APP_VERSION=164;
+const APP_VERSION=169;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -264,10 +264,12 @@ function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),vide
     if(was==='cloze'){d.front=d.front.replace(/\{\{c\d+::([\s\S]*?)(::[\s\S]*?)?\}\}/g,'$1');if(pre?.text&&!d.back&&k!=='image'){d.back=d.front;d.front=''}}
     else if(k==='cloze'&&!d.front.trim()){d.front=d.back;d.back=''}
     if(k==='image'&&!d.img){if(pre?.rects?.length){const front=d.front,back=d.back;await fromMark('image');if(d){d.front=front||d.front;d.back=back;d.touched=true;draw()}return}d.img=await snap?.()}
-    draw()};
+    draw();
+    // on a video, choosing image occlusion goes straight to capturing the frame (PC only)
+    if(video&&k==='image'&&!d.img)setTimeout(()=>[...box.querySelectorAll('dialog.quick button')].find(b=>b.textContent.includes('Screenshot'))?.click(),60)};
   const form=()=>{const field=(k,placeholder)=>{const t=enhance(h('textarea',{rows:k==='front'?3:2,placeholder,value:d[k],oninput:e=>d[k]=e.target.value}));t.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();submit()}});return t};
     const front=field('front',d.kind==='cloze'?'Type the text, select words, then tap New cloze':d.kind==='image'?'Title':'Front');
-    const types=['basic','reverse','cloze','typed','choice',...(d.kind==='image'||(snap&&pre?.rects?.length)?['image']:[])];
+    const types=['basic','reverse','cloze','typed','choice',...(d.kind==='image'||video||(snap&&pre?.rects?.length)?['image']:[])];
     const pickKind=()=>{const sel=h('select',{className:'kindsel',title:'Card type',onchange:e=>retype(e.target.value)},...types.map(k=>h('option',{value:k,textContent:kinds[k]})));sel.value=d.kind;return sel};
     return[d.card?h('h2',{},'Edit · ',d.kind==='image'?kinds.image:typeSelect(d.kind,retype)):h('h2',{},pickKind()),
       d.kind==='image'&&bar(B('Choose image',()=>pickImage(data=>{d.img=data;d.boxes=[];draw()})),shotButton(out=>{if(!d)return;d.img=out;d.boxes=[];draw()}),h('small',{textContent:'Drag to hide labels'})),d.kind==='image'&&d.img&&occluder(d.img,()=>d.boxes),
@@ -523,7 +525,7 @@ function study(folder='',all,paper,gate){let view;const out=(...k)=>{view=k[0];g
         const open_=()=>{if(r.type==='video')return video(r,see.at);if(r.type==='page')return note(r,see);if(r.type==='draw')return drawing(r);if(r.type==='web'){r.last=see.at??r.last;return webreader(r,see)}r.last=see.at||r.last;reader(r,see)};
         const jb=h('button',{className:'srcchip',title:'Show in '+name+(at?' · '+at:''),ariaLabel:'Open the source',onclick:()=>{const stack=navStack.slice(),pop=gate?.el;
           setBack(r.id,()=>{navStack.splice(0,navStack.length,...stack);if(pop){pop.removeAttribute('open');document.body.append(pop);pop.showModal()}if(x.owner.deleted)return next();if(x.c!==x.owner)Object.assign(x.c,x.owner,{owner:x.owner});q.unshift(x);next();showNow()});
-          pop?.remove();open_()}},!gate&&h('span',{className:'sn',textContent:name+(at?' · '+at:'')}),h('span',{className:'arr',textContent:'↗'}));
+          pop?.remove();open_()}},h('span',{className:'arr',textContent:'↗'}));
         const host=[...extra.querySelectorAll(':scope>.face')].filter(f=>!f.hidden).pop()||(k!=='image'&&face);
         if(host){host.classList.add('hasjump');host.append(jb)}else extra.append(h('div',{className:'srcline'},jb))}
       act.replaceChildren(...(all?.preview?[B('Again',()=>{past.push({x,again:true});q.push(x);next()}),B('Next',()=>{past.push({x});next()},'go')]:[rate('Again',1),rate('Hard',2),rate('Good',3),rate('Easy',4)]))};

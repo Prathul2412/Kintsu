@@ -1,9 +1,24 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v164` → `kintsu-v165`) and name the zip with the same number.
+(e.g. `kintsu-v169` → `kintsu-v170`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v169
+- Video card window: Image occlusion is now in the card type list. On PC it captures the screen for you to crop.
+
+## v168
+- Fixed: the round + button could stay hidden after typing in a card window.
+
+## v167
+- Fixed: the Cards list in the PDF panel did not scroll with the mouse wheel or a swipe.
+
+## v166
+- Fixed: the book was cut off, with an empty band below, while typing in the card window.
+
+## v165
+- Deck review shows only the arrow in the card's corner, without the file name.
 
 ## v164
 - The source link is now a small arrow in the card's bottom-right corner (with the file name in deck review).
