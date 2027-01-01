@@ -637,6 +637,27 @@ body.vtheater.showui .vdot{visibility:hidden}
 pre code{background:none;padding:0;border-radius:0}
 .readview .rh[hidden]{display:none}
 a.hl{color:var(--acc);text-decoration:none;border-bottom:1px dotted currentColor}
+[data-item]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+[data-item] img{-webkit-user-drag:none}
+.fmsel{background:color-mix(in srgb,var(--acc) 18%,transparent)!important;outline:1px solid var(--acc);outline-offset:-1px;border-radius:10px}
+.fmover{outline:2px dashed var(--acc)!important;outline-offset:-2px;border-radius:10px;background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.dragghost{position:fixed;left:0;top:0;z-index:600;pointer-events:none;background:var(--card);border:1px solid var(--acc);border-radius:10px;padding:6px 12px;font-size:.85rem;box-shadow:0 6px 20px #0006;white-space:nowrap}
+.selacts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:6px;white-space:nowrap;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 16px;box-shadow:0 4px 18px #0005}
+.selacts button{min-height:34px;border-radius:999px}
+@media(max-width:700px){.selacts{bottom:calc(80px + env(safe-area-inset-bottom))}}
+dialog.menu input.mfind{width:100%;margin:2px 0 6px;position:sticky;top:0;z-index:2}
+dialog.menu button.mi[hidden]{display:none}
+dialog.menu button.mi.sel{background:color-mix(in srgb,var(--acc) 20%,transparent)}
+.nomatch{display:block;padding:8px 12px;color:var(--mute)}
+.nomatch[hidden]{display:none}
+.occ.edit .box{cursor:move}
+.occ.edit .box.sel{overflow:visible}
+.occ.edit .box .rz{position:absolute;width:11px;height:11px;background:#fff;border:2px solid var(--acc);border-radius:3px;box-sizing:border-box}
+.occ.edit .box .rz::after{content:'';position:absolute;inset:-9px}
+.occ.edit .box .rz.nw{left:-7px;top:-7px;cursor:nwse-resize}
+.occ.edit .box .rz.se{right:-7px;bottom:-7px;cursor:nwse-resize}
+.occ.edit .box .rz.ne{right:-7px;top:-7px;cursor:nesw-resize}
+.occ.edit .box .rz.sw{left:-7px;bottom:-7px;cursor:nesw-resize}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>

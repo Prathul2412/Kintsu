@@ -1,9 +1,22 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v178` → `kintsu-v179`) and name the zip with the same number.
+(e.g. `kintsu-v181` → `kintsu-v182`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v181
+- Image occlusion: drag a box to move it, drag a corner of a selected box to resize it.
+- Keys: Delete or Backspace removes, arrows move, Shift+arrows resize, Ctrl+A selects all.
+
+## v180
+- Move to folder has a search box: type, use the arrows, press Enter.
+
+## v179
+- Library works like a file manager: drag any item onto a folder (list and grid), with Undo. On touch, hold then drag.
+- Select several (Ctrl/Shift click, or hold), then Move or Delete. Keys: Ctrl+A, Ctrl+X, Ctrl+V, Delete, F2, Esc.
+- Right-click an item for its menu. Folder, Paper and drawing rows have a ⋮ menu instead of the drag handle.
+- Drop files or whole folders from the computer onto a folder; .md and .txt become Papers.
 
 ## v178
 - Papers: when you reword a sentence that has a card or note link, the link follows it. Heavily rewritten or deleted sentences are left alone.
