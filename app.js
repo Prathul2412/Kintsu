@@ -1,4 +1,4 @@
-const APP_VERSION=147;
+const APP_VERSION=152;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -24,6 +24,10 @@ function drop(it){it.deleted=true;const src=it.src;delete it.data;delete it.off;
   if(it.type==='folder')kids(it.id).forEach(drop);
   if(it.type==='page')live('file').filter(f=>f.page===it.id).forEach(detach);
   const s=items.get(src);if(s&&!s.page&&!live().some(i=>i.src===src))drop(s)}
+const cardIcons=(edit,del)=>[Object.assign(I('pencil','Edit card',edit),{className:'ic qed'}),del&&Object.assign(I('trash','Delete card',del),{className:'ic qdel'})].filter(Boolean);
+// one tap removes a card; Undo brings it back with its progress, and its picture is only cleared away afterwards
+function trashCard(c,refresh,back=refresh,said='Card deleted'){c.deleted=true;save(c,1);refresh();let undone=false;
+  actBar(said,[['Undo',()=>{undone=true;c.deleted=false;save(c,1);back()}]]);setTimeout(()=>{if(!undone&&c.deleted)drop(c)},15000)}
 function detach(f){if(live().some(i=>i.src===f.id)){f.page='';save(f,1)}else drop(f)}
 function show(...k){redraw=null;if(document.body.classList.contains('rfs')&&!k.flat().some(x=>x?.querySelector?.('.pages,.webframe')))document.body.classList.remove('rfs','focus'),document.fullscreenElement&&document.exitFullscreen().catch(()=>{});cleanup?.();cleanup=null;speechSynthesis?.cancel();main.replaceChildren(...k.flat().filter(Boolean));main.scrollTop=0;main.classList.remove('pgin');void main.offsetWidth;main.classList.add('pgin')}
 const read=f=>{const t=f.size>2e5?task(f.name):null;return new Promise((ok,no)=>{const r=new FileReader;
@@ -32,7 +36,7 @@ const read=f=>{const t=f.size>2e5?task(f.name):null;return new Promise((ok,no)=>
 const pick=(accept,fn)=>h('input',{type:'file',accept,multiple:true,onchange:async e=>{for(const f of e.target.files)await fn(f)}}).click();
 const nameOf=i=>i.title||i.name||stripMarks(i.front)||'Image card';
 const look={folder:['📁','#d99a2b','Folder'],page:['📝','#1f8a6d','Paper'],pdf:['📕','#c4493d','PDF'],video:['▶️','#7a56c2','Video'],card:['🃏','#2f74c0','Card'],web:['🌐','#2a9d8f','Web page'],draw:['✏️','#c77d2e','Drawing']};
-const open=i=>(pushRecent(i),{folder:x=>library(x.id),page:note,pdf:reader,video,web:webreader,draw:drawing,card:editCard})[i.type](i);
+const open=i=>(chipOff=null,pushRecent(i),{folder:x=>library(x.id),page:x=>note(x),pdf:x=>reader(x),video,web:x=>webreader(x),draw:drawing,card:editCard})[i.type](i);
 function itemActions(it){const sa=shareActions(it);
   return[{q:1,on:it.fav,short:it.fav?'Favorited':'Favorite',icon:'star',label:it.fav?'Remove from favorites':'Add to favorites',fn:()=>{it.fav=!it.fav;save(it,1);drawNav()}},sa[0],
     {icon:'pencil',label:'Rename',fn:()=>{const n=prompt('New name',nameOf(it));if(n){it[it.type==='page'||it.type==='video'?'title':it.type==='card'?'front':'name']=n;save(it,1);open(it)}}},
@@ -116,11 +120,11 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
   let ft;const onMain=()=>{clearTimeout(ft);ft=setTimeout(follow,120)};main.addEventListener('scroll',onMain,{passive:true});
   // a real tap outside (not a scroll or a selection) puts the pop-up away
   let tap=null;const tapDn=e=>{tap=e.isPrimary?{x:e.clientX,y:e.clientY,t:Date.now(),el:e.target}:null},tapUp=e=>{const s=tap;tap=null;if(sideBox.hidden||!s||!e.isPrimary||Math.hypot(e.clientX-s.x,e.clientY-s.y)>10||Date.now()-s.t>600)return;
-    if(sideBox.contains(s.el)||s.el.closest?.('dialog,.selbar,.bar.top,#tray,#updbar,.dock'))return;closeSide()};
+    if(sideBox.contains(s.el)||s.el.closest?.('dialog,.selbar,.bar.top,#tray,#updbar,.dock,.actbar'))return;closeSide()};
   document.addEventListener('pointerdown',tapDn,true);document.addEventListener('pointerup',tapUp,true);
   const nb=I('panel','Notes and linked cards',()=>{if(sideBox.hidden)openSide();else{sideBox.hidden=true;nb.classList.remove('go')}});
   let sel=null;const had=hadBtn(()=>{selbar.hidden=true;getSelection().removeAllRanges();openSide(null,had.ids)});
-  const selbar=h('div',{className:'bar selbar',hidden:true,onpointerdown:e=>e.preventDefault()},B('Copy',()=>{navigator.clipboard?.writeText(sel.text).catch(()=>{});selbar.hidden=true}),
+  const selbar=h('div',{className:'bar selbar',hidden:true,onpointerdown:e=>e.preventDefault()},B('Copy',()=>{navigator.clipboard?.writeText(sel.raw||sel.text).catch(()=>{});selbar.hidden=true}),
     B('Link to card',()=>{const x=sel;selbar.hidden=true;getSelection().removeAllRanges();openSide({p:0,text:x.text,pre:x.pre})},'go tocard'),
     B('Cloze',()=>{const x=sel,parts=selParts(),el=document.activeElement;selbar.hidden=true;getSelection().removeAllRanges();if(el===mdArea)el.setSelectionRange(el.selectionEnd,el.selectionEnd);instantCloze(p,{p:0,text:x.text,pre:x.pre},parts,repaintNotes)},'toblank'),
     Object.assign(I('link','Link to a note',()=>{const x=sel;selbar.hidden=true;getSelection().removeAllRanges();linkNote(p,{p:0,text:x.text,pre:x.pre},repaintNotes)}),{className:'ic tonote'}),
@@ -128,10 +132,10 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
   // the selection with the rest of its line or paragraph, for the instant cloze
   const selParts=()=>{if(document.activeElement===mdArea){const v=mdArea.value,a=mdArea.selectionStart,b=mdArea.selectionEnd,ls=v.lastIndexOf('\n',a-1)+1,nl=v.indexOf('\n',b),clean=t=>t.replace(/\*+|__|==|~~|`/g,'');
       return[clean(v.slice(ls,a).replace(/^\s*(?:#{1,6}\s+|>\s?|[-*+]\s+|\d+\\?\.\s+)+/,'')),clean(v.slice(a,b)),clean(v.slice(b,nl<0?v.length:nl))]}
-    const g=getSelection();return g.rangeCount?around(blockOf(g.getRangeAt(0)),g.getRangeAt(0)):null};
-  const picked=()=>{const ae=document.activeElement;let text='';if(ae&&ae.tagName==='TEXTAREA'&&ae.closest('.paper'))text=ae.value.slice(ae.selectionStart,ae.selectionEnd).trim();else{const g=getSelection();if(g.rangeCount&&!g.isCollapsed&&readView.contains(g.anchorNode))text=g.toString().trim()}
-    text=text.replace(/\s+/g,' ');sel=text.length>1?{text}:null;selbar.hidden=!sel;if(!sel)return;keyHint(selbar.querySelector('.tocard'),ae?.tagName==='TEXTAREA');keyHint(selbar.querySelector('.toblank'),ae?.tagName==='TEXTAREA','quick');
-    if(ae&&ae.tagName==='TEXTAREA')sel.pre=bare(ae.value.slice(0,ae.selectionStart)).slice(-24);else{const x=getSelection().getRangeAt(0),b=document.createRange();b.setStart(readView,0);b.setEnd(x.startContainer,x.startOffset);sel.pre=bare(b.toString()).slice(-24)}
+    const g=getSelection(),r=g.rangeCount&&wholeWords(g.getRangeAt(0)).range;return r?around(blockOf(r),r):null};
+  const picked=()=>{const ae=document.activeElement;let text='',raw='';if(ae&&ae.tagName==='TEXTAREA'&&ae.closest('.paper'))text=ae.value.slice(ae.selectionStart,ae.selectionEnd).trim();else{const g=getSelection();if(g.rangeCount&&!g.isCollapsed&&readView.contains(g.anchorNode)){const w=wholeWords(g.getRangeAt(0));raw=g.toString().trim();text=(w.head+g.toString()+w.tail).trim()}}
+    text=text.replace(/\s+/g,' ');sel=text.length>1?{text,raw}:null;selbar.hidden=!sel;if(!sel)return;keyHint(selbar.querySelector('.tocard'),ae?.tagName==='TEXTAREA');keyHint(selbar.querySelector('.toblank'),ae?.tagName==='TEXTAREA','quick');
+    if(ae&&ae.tagName==='TEXTAREA')sel.pre=bare(ae.value.slice(0,ae.selectionStart)).slice(-24);else{const x=wholeWords(getSelection().getRangeAt(0)).range,b=document.createRange();b.setStart(readView,0);b.setEnd(x.startContainer,x.startOffset);sel.pre=bare(b.toString()).slice(-24)}
     let ids;if(ae&&ae.tagName==='TEXTAREA'){const hay=bare(ae.value),from=bare(ae.value.slice(0,ae.selectionStart)).length,to=from+bare(text).length;ids=carded(p).filter(a=>{const f=mdPos(ae.value,a.text,hay);if(f>1)return false;const i=Math.round(f*Math.max(1,hay.length));return i<to&&i+bare(a.text).length>from})}
     else{const r=getSelection().getRangeAt(0),hit=new Set([...readView.querySelectorAll('mark.pann')].filter(m=>touches(r,m)).map(m=>m.dataset.ann));ids=carded(p).filter(a=>hit.has(a.id))}
     hadShow(had,p,ids.map(a=>a.id))};
@@ -260,13 +264,14 @@ function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),vide
     const types=['basic','reverse','cloze','typed','choice',...(d.kind==='image'||(snap&&pre?.rects?.length)?['image']:[])];
     const pickKind=()=>{const sel=h('select',{className:'kindsel',title:'Card type',onchange:e=>retype(e.target.value)},...types.map(k=>h('option',{value:k,textContent:kinds[k]})));sel.value=d.kind;return sel};
     return[d.card?h('h2',{textContent:'Edit · '+kinds[d.kind]}):h('h2',{},pickKind()),
-      d.kind==='image'&&bar(B('Choose image',()=>pickImage(data=>{d.img=data;d.boxes=[];draw()})),h('small',{textContent:'Drag to hide labels'})),d.kind==='image'&&d.img&&occluder(d.img,()=>d.boxes),
+      d.kind==='image'&&bar(B('Choose image',()=>pickImage(data=>{d.img=data;d.boxes=[];draw()})),shotButton(out=>{if(!d)return;d.img=out;d.boxes=[];draw()}),h('small',{textContent:'Drag to hide labels'})),d.kind==='image'&&d.img&&occluder(d.img,()=>d.boxes),
       richBar(d.kind==='cloze'&&clozeBar(front,v=>d.front=v)),front,d.kind==='choice'?choiceEditor(d.back,v=>d.back=v):field('back',d.kind==='cloze'||d.kind==='image'?'Extra (optional)':'Back'),
       h('details',{className:'qopt'},h('summary',{textContent:'Deck'}),deckPick(d,nameOf(src))),
       bar(B('Save',submit,'go'),B('Cancel',()=>{d=pre=null;fin();draw()}),h('small',{className:'kbhint',textContent:'Ctrl+Enter saves'}))]};
   const preview=c=>{let thumb;const img=items.get(c.src)?.data;if(img){thumb=h('div',{className:'wrap occ'},h('img',{src:img}));boxes(thumb,()=>c.boxes||[],()=>0);thumb.onclick=()=>{const big=thumb.cloneNode(true);const m=modal(zoomBox(big).view,B('Close',()=>m.close()))}}
-    return h('div',{className:'item'},h('div',{className:'meta'},c.at!=null&&src.type!=='page'&&B(posLabel(src,c.at),()=>jump(c.at)),c.mark&&src.ann?.some(a=>a.id===c.mark)&&B('source',()=>jump(src.ann.find(a=>a.id===c.mark).p),'cnt'),h('small',{textContent:kinds[c.kind]+(c.suspended?' · ⏸ suspended':'')}),
-      dots(B('Edit',()=>{d={card:c,kind:c.kind,front:c.front,back:c.back,boxes:structuredClone(c.boxes||[]),img,folder:c.folder};draw()}),B('Reset progress',()=>{resetCards([{c,owner:c}],'this card')}),B(c.suspended?'Resume':'Suspend',()=>{c.suspended=!c.suspended;save(c,1);draw()}),B('Delete',()=>{if(confirm('Delete card?')){drop(c);repaint();draw()}}))),
+    return h('div',{className:'item'},h('div',{className:'meta'},c.at!=null&&src.type!=='page'&&B(posLabel(src,c.at),()=>jump(c.at)),c.mark&&src.ann?.some(a=>a.id===c.mark)&&B('source',()=>jump(src.ann.find(a=>a.id===c.mark).p),'cnt'),h('small',{textContent:kinds[c.kind||'basic']+(c.suspended?' · ⏸ suspended':'')}),
+      ...cardIcons(()=>{d={card:c,kind:c.kind,front:c.front,back:c.back,boxes:structuredClone(c.boxes||[]),img,folder:c.folder};draw()},()=>trashCard(c,()=>{repaint();draw()})),
+      dots(B('Reset progress',()=>{resetCards([{c,owner:c}],'this card')}),B(c.suspended?'Resume':'Suspend',()=>{c.suspended=!c.suspended;save(c,1);draw()}))),
       thumb,h('div',{},richNodes((c.front||'').replace(/\{\{c\d+::([\s\S]*?)(::[\s\S]*?)?\}\}/g,'{cl|[$1]}'))),c.back&&h('small',{textContent:stripMarks(c.back).replace(/^\* /gm,'✔ ').slice(0,120)}))};
   const opened=new Set;
   const annRow=a=>{const n=a.id?live('card').filter(c=>c.ref===src.id&&c.mark===a.id).length:0,show=()=>{if(!n)return;only=a.id;pre=null;d=null;draw()},make=()=>{pre=a;d=null;draw()};return h('div',{className:'item hrow'},
@@ -284,7 +289,7 @@ function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),vide
       stop=()=>{ds.forEach(x=>{x.removeEventListener('pointerdown',dn,true);x.removeEventListener('pointerup',up,true)});unwatch=null},
       up=e=>{const s=t0;t0=null;if(!box.isConnected||!(pre&&!d))return stop();
         if(!s||!e.isPrimary||Math.hypot(e.clientX-s.x,e.clientY-s.y)>10||Date.now()-s.t>600)return;
-        if(box.contains(s.el)||s.el.closest?.('dialog,.selbar,#tray,#rfsbar,.top,.rpanel'))return;stop();pre=only=null;draw()};
+        if(box.contains(s.el)||s.el.closest?.('dialog,.selbar,#tray,#rfsbar,.top,.rpanel,.actbar'))return;stop();pre=only=null;draw()};
     ds.forEach(x=>{x.addEventListener('pointerdown',dn,true);x.addEventListener('pointerup',up,true)});unwatch=()=>0;unwatch=stop};
   const draw=()=>{if(pre&&!d)queueMicrotask(watchTap);box.replaceChildren(...[
     h('div',{className:'meta'},h('b',{textContent:'Cards'}),h('details',{className:'dots'},h('summary',{textContent:'＋ Add'}),h('div',{},
@@ -347,6 +352,12 @@ function shotEditor(data,title,done,remove){const past=[],cv=h('canvas',{classNa
 // PC only: take one frame of the screen (the browser asks which tab or window)
 async function grabScreen(){const stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'browser'},preferCurrentTab:true,selfBrowserSurface:'include'});
   try{const v=document.createElement('video');v.muted=true;v.srcObject=stream;await v.play();await new Promise(r=>setTimeout(r,350));return fitCanvas(v,v.videoWidth,v.videoHeight).toDataURL('image/jpeg',.9)}finally{stream.getTracks().forEach(t=>t.stop())}}
+// image occlusion from a screenshot (computers only): the card window steps aside for the shot, then the picture is cropped
+function shotButton(done){if(!navigator.mediaDevices?.getDisplayMedia||matchMedia('(pointer:coarse)').matches)return null;
+  return B('Screenshot',async e=>{const b=e.currentTarget,win=b.closest('dialog')||b.closest('aside')?.parentElement;
+    document.querySelectorAll('iframe').forEach(f=>f.contentWindow?.postMessage(JSON.stringify({event:'command',func:'pauseVideo',args:[]}),'*'));document.querySelectorAll('video').forEach(v=>v.pause?.());
+    const grab=grabScreen;if(win)win.style.visibility='hidden';
+    try{const data=await grab();if(win)win.style.visibility='';shotEditor(data,'Crop the screenshot',done)}catch(err){if(err.name!=='NotAllowedError')alert('Could not capture the screen: '+err.message)}finally{if(win)win.style.visibility=''}})}
 const PICS=/!\[[^\]]*\]\(([\w-]+)\)/g;
 function video(v,start,opts={}){keepAwake();const t0=start??v.last??0;let time=t0,playing=false;const web=location.protocol.startsWith('http'),f=h('iframe',{referrerPolicy:'strict-origin-when-cross-origin',allow:'autoplay; encrypted-media; fullscreen; picture-in-picture',allowFullscreen:true});
   if(web)f.src='https://www.youtube.com/embed/'+v.yt+'?enablejsapi=1&playsinline=1&start='+Math.floor(t0)+'&origin='+encodeURIComponent(location.origin);
@@ -441,7 +452,7 @@ function editCard(c,folder='',img,more={}){const d=c?structuredClone(c):{type:'c
   const tagIn=h('input',{className:'edtags',placeholder:'Tags, separated by spaces',value:(d.tags||[]).join(' '),oninput:e=>{d.tags=e.target.value.split(/\s+/).filter(Boolean)}});
   function draw(){const k=d.kind;if(k!=='image'){const front=field('front',k==='cloze'?'Type the text, select words, then tap New cloze':'');
       return body.replaceChildren(...[richBar(k==='cloze'&&clozeBar(front,v=>d.front=v)),sec(k==='cloze'?'Text':k==='reverse'?'Front (and back)':'Front',front),sec(k==='cloze'||k==='image'?'Extra':'Back',k==='choice'?choiceEditor(d.back,v=>d.back=v):field('back','')),sec('Tags',tagIn)].filter(Boolean))}
-    const src=pic||items.get(d.src)?.data;body.replaceChildren(...[sec('Image',bar(B('Choose image',()=>pickImage(data=>{pic=data;d.boxes=[];draw()})),h('small',{textContent:'Drag over each label to hide it'})),src&&occluder(src,()=>d.boxes)),sec('Title',field('front','Question or title')),sec('Tags',tagIn)].filter(Boolean))}
+    const src=pic||items.get(d.src)?.data;body.replaceChildren(...[sec('Image',bar(B('Choose image',()=>pickImage(data=>{pic=data;d.boxes=[];draw()})),shotButton(out=>{pic=out;d.boxes=[];draw()}),h('small',{textContent:'Drag over each label to hide it'})),src&&occluder(src,()=>d.boxes)),sec('Title',field('front','Question or title')),sec('Tags',tagIn)].filter(Boolean))}
   const done=add_=>{if(d.kind==='choice'&&!choiceOk(d.back))return;if(d.kind==='image'?!d.boxes.length||!(pic||d.src):!d.front.trim())return alert('Add the front, or an image with at least one box.');
     if(d.kind==='image'&&pic)d.src=add({type:'file',name:'card image',data:pic}).id;d.folder||=deckFor();
     if(c){save(d,1);return cardList(d.folder)}
@@ -462,7 +473,7 @@ function decks(){const now=Date.now(),rows=[h('div',{className:'deck'},h('b',{te
   walk('',0);const top=h('span',{className:'top topdrop'});top.dataset.drop='';
   show(h('div',{className:'meta head1'},h('div',{className:'hl'},menuBtn(),h('h1',{textContent:'Decks'})),h('div',{className:'acts'},I('search','Quick switcher (Ctrl+K)',quickSwitch),B('Review all',()=>study(),'go'),moreBtn(()=>[{icon:'chart',label:'Statistics',fn:stats},{icon:'list',label:'Browse cards',fn:()=>browser()},{icon:'calendar',label:'Exams',fn:examList},{icon:'target',label:'Custom study',fn:()=>customStudy('')},
     {icon:'folder-plus',label:'New deck',fn:()=>{const n=prompt('Deck name (Parent::Child makes a subdeck)');if(!n)return;let at='';n.split('::').forEach(name=>at=(live('folder').find(f=>f.name===name&&(f.folder||'')===at)||add({type:'folder',name,folder:at})).id);decks()}}]))),top,rows)}
-function study(folder='',all,paper,gate){const out=(...k)=>gate?gate.el.replaceChildren(...k.filter(Boolean)):show(...k);const now=Date.now(),custom=typeof all==='function',q=cardsIn(folder,paper).filter(({c,key})=>{const v=c.s[key];return custom?all(v):!later(v,now)||(v.ivl===0&&v.due<=now+LEARN_AHEAD)});
+function study(folder='',all,paper,gate){let view;const out=(...k)=>{view=k[0];gate?gate.el.replaceChildren(...k.filter(Boolean)):show(...k)};const now=Date.now(),custom=typeof all==='function',q=(paper?.queue||cardsIn(folder,paper)).filter(({c,key})=>{const v=c.s[key];return custom?all(v):!later(v,now)||(v.ivl===0&&v.due<=now+LEARN_AHEAD)});
   if(!custom)newLimit(q);
   if(gate)q.splice(gate.n);
   keepAwake(true);let shown,shownAt=Date.now();const past=[],stitle=folder?items.get(folder)?.name||'Cards':paper?paper.title:'All cards';
@@ -490,11 +501,14 @@ function study(folder='',all,paper,gate){const out=(...k)=>gate?gate.el.replaceC
       act.append(...[...o].sort(()=>Math.random()-.5).map((x,i)=>B((i+1)+'. '+x.t,e=>{if(!multi)return reveal(verdict(x.ok));e.currentTarget.classList.toggle('go')?chosen.add(x):chosen.delete(x)})));
       if(multi)act.append(B('Check',()=>reveal(verdict(chosen.size===right.length&&right.every(x=>chosen.has(x)))),'go check'))}
     else act.append(B('Show answer',()=>reveal(typed&&(typed.value.trim().toLowerCase()===c.back.trim().toLowerCase()?'✅ Correct\n':'❌ You typed: '+typed.value+'\n')),'go'));
-    rv={act,done:false,undo,edit:()=>edit.click(),suspend:()=>suspendNow(x,q,past,next),remove:()=>deleteNow(x,q,past,next)};const rs=rootOfCard(x),title=gate?'Quick review':folder?items.get(folder)?.name||'Cards':paper?paper.title:'All cards';
+    rv={act,done:false,undo,edit:()=>edit.click(),suspend:()=>suspendNow(x,q,past,next),remove:()=>bin()};
+    // a separate card goes at once, with Undo; a line inside a paper still asks, because the paper changes
+    const bin=()=>{if(owner.type==='page')return deleteNow(x,q,past,next);const also=q.filter(y=>y.c.s===c.s);
+      trashCard(owner,()=>{leaveNote(x,q,past);next()},()=>{if(!view?.isConnected)return;if(shown)q.unshift(shown);q.unshift(x,...also);next()})};const rs=rootOfCard(x),title=gate?gate.title||'Quick review':folder?items.get(folder)?.name||'Cards':paper?paper.title:'All cards';
     const wbBtn=I('board','Whiteboard: draw on the card',()=>{wbOn=!wbOn;PS('wbOn',wbOn);wbBtn.classList.toggle('go',wbOn);if(wbOn)sheet.append(whiteboard());else sheet.querySelector('.wbwrap')?.remove()});wbBtn.classList.toggle('go',wbOn);
-    const head=h('div',{className:'bar top rvh'},gate?B('Skip',()=>gate.el.remove()):I('arrow-left','Back',()=>goBack(()=>decks())),h('b',{className:'rvt',textContent:title}),h('span',{className:'sp'}),h('small',{textContent:q.length+1+' left'}),wbBtn,edit,
+    const head=h('div',{className:'bar top rvh'},gate?B(gate.title?'Close':'Skip',()=>gate.el.remove()):I('arrow-left','Back',()=>goBack(()=>decks())),h('b',{className:'rvt',textContent:title}),h('span',{className:'sp'}),h('small',{textContent:q.length+1+' left'}),wbBtn,edit,Object.assign(I('trash','Delete card ('+'Ctrl+Delete'+')',()=>bin()),{className:'ic qdel'}),
       moreBtn(()=>[past.length>0&&{icon:'undo',label:'Undo last rating',fn:undo},{icon:'pause',label:'Suspend this card',fn:()=>suspendNow(x,q,past,next)},
-        {icon:'refresh',label:'Reset this card’s progress',fn:()=>{if(!resetCards([x],'this card'))return;for(let i=past.length;i--;)if(past[i].x.c.s===c.s)past.splice(i,1);q.unshift(x);next()}},{icon:'trash',label:'Delete this card',fn:()=>deleteNow(x,q,past,next)}]));
+        {icon:'refresh',label:'Reset this card’s progress',fn:()=>{if(!resetCards([x],'this card'))return;for(let i=past.length;i--;)if(past[i].x.c.s===c.s)past.splice(i,1);q.unshift(x);next()}}]));
     const sheet=h('div',{className:'sheet review'},h('div',{className:'crumb'},h('small',{textContent:c.ctx||cardDeck(x)}),rs&&(d=>h('span',{className:'examchip'+(d<=3?' hot':d<=7?' soon':''),title:(rs.examName?rs.examName+' · ':'Exam: ')+rs.exam},ico('calendar',13),h('span',{textContent:(rs.examName||'Exam')+(d<0?' passed':d===0?' today':d===1?' tomorrow':' in '+d+' days')})))(daysLeft(rs))),face,c.img&&zoomBox(h('div',{className:'wrap'},h('img',{src:items.get(c.img)?.data}))).view,extra,act,wbOn&&whiteboard());out(head,sheet);swipes(act.parentElement)};next()}
 async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'Opening…'}));let doc;
   try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -545,7 +559,7 @@ async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'O
       dn=e=>{t0=e.isPrimary?{x:e.clientX,y:e.clientY,t:Date.now(),el:e.target}:null},
       up=e=>{const r=panel.firstChild;if(!r||!r.isConnected)return stop();const s=t0;t0=null;
         if(!s||!e.isPrimary||Math.hypot(e.clientX-s.x,e.clientY-s.y)>10||Date.now()-s.t>600)return;
-        if(r.contains(s.el)||s.el.closest?.('#rfsbar,.top,dialog,#tray,#updbar'))return;stop();close()};
+        if(r.contains(s.el)||s.el.closest?.('#rfsbar,.top,dialog,#tray,#updbar,.actbar'))return;stop();close()};
       setTimeout(()=>ds.forEach(d=>{d.addEventListener('pointerdown',dn,true);d.addEventListener('pointerup',up,true)}),0)}
     if(tab==='cards'){body.className='rpbody cards';body.append(side(p,()=>cur,go,o.pre,repaint,o.only,snap))}
     else if(tab==='marks'){const qs=[...p.marks].sort((a,b)=>a.p-b.p);
@@ -578,12 +592,12 @@ async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'O
   const act=fn=>()=>{const x=sel;getSelection().removeAllRanges();selbar.hidden=true;fn(x)};
   const sbi=(icon,label,fn)=>h('button',{className:'sbi',onclick:fn},ico(icon,20),h('span',{textContent:label}));
   const had=hadBtn(()=>{const ids=had.ids;getSelection().removeAllRanges();selbar.hidden=true;openSide(null,ids)});
-  const selbar=h('div',{className:'bar selbar readera',hidden:true,onpointerdown:e=>e.preventDefault()},sbi('copy','Copy',act(x=>navigator.clipboard.writeText(x.text).catch(()=>alert('Copy was blocked by the browser.')))),
+  const selbar=h('div',{className:'bar selbar readera',hidden:true,onpointerdown:e=>e.preventDefault()},sbi('copy','Copy',act(x=>navigator.clipboard.writeText(x.raw||x.text).catch(()=>alert('Copy was blocked by the browser.')))),
     Object.assign(sbi('cards','Card',act(openSide)),{className:'sbi tocard'}),
     Object.assign(sbi('pencil','Cloze',()=>{const x=sel,w=wraps[x.p-1],layer=w?.querySelector('.textLayer'),parts=layer&&around(layer,x.range);getSelection().removeAllRanges();selbar.hidden=true;instantCloze(p,{p:x.p,text:x.text,rects:x.rects},parts,repaint)}),{className:'sbi toblank'}),
     Object.assign(sbi('link','Note',act(x=>linkNote(p,{p:x.p,text:x.text,rects:x.rects},repaint))),{className:'sbi tonote'}),had);
-  let pt;const picked=()=>{clearTimeout(pt);pt=setTimeout(pick1,70)},pick1=()=>{const g=getSelection(),text=g.toString().trim(),w=g.anchorNode?.parentElement?.closest('.pages .wrap');selbar.hidden=!(text&&w);if(selbar.hidden)return;keyHint(selbar.querySelector('.tocard'));
-    const q=w.getBoundingClientRect(),rects=[...g.getRangeAt(0).getClientRects()].filter(r=>r.width&&r.top>=q.top&&r.bottom<=q.bottom+2).map(r=>({x:(r.left-q.left)/q.width,y:(r.top-q.top)/q.height,w:r.width/q.width,h:r.height/q.height}));sel={p:w.n,text,rects,range:g.getRangeAt(0).cloneRange()};keyHint(selbar.querySelector('.toblank'),false,'quick');
+  let pt;const picked=()=>{clearTimeout(pt);pt=setTimeout(pick1,70)},pick1=()=>{const g=getSelection(),raw=g.toString().trim(),ww=g.rangeCount&&wholeWords(g.getRangeAt(0)),text=ww?(ww.head+g.toString()+ww.tail).trim():raw,w=g.anchorNode?.parentElement?.closest('.pages .wrap');selbar.hidden=!(text&&w);if(selbar.hidden)return;keyHint(selbar.querySelector('.tocard'));
+    const q=w.getBoundingClientRect(),rects=[...ww.range.getClientRects()].filter(r=>r.width&&r.top>=q.top&&r.bottom<=q.bottom+2).map(r=>({x:(r.left-q.left)/q.width,y:(r.top-q.top)/q.height,w:r.width/q.width,h:r.height/q.height}));sel={p:w.n,text,raw,rects,range:ww.range};keyHint(selbar.querySelector('.toblank'),false,'quick');
     const over=(a,b)=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>.005&&Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>.4*Math.min(a.h,b.h);
     hadShow(had,p,carded(p).filter(a=>a.p===w.n&&a.rects?.some(o=>rects.some(r=>over(o,r)))).map(a=>a.id))};
   box.append(selbar);gestures(pages,(f,cx,cy)=>{const r=pages.getBoundingClientRect(),fx=(cx??r.left+r.width/2)-r.left,fy=(cy??r.top+r.height/2)-r.top,rx=(pages.scrollLeft+fx)/pages.scrollWidth,ry=(pages.scrollTop+fy)/pages.scrollHeight;
@@ -669,7 +683,7 @@ function occluder(src,list,changed=()=>{}){const sel=new Set,wrap=h('div',{class
   z.view.append(h('div',{className:'occacts'},gB,uB,dB));paint();return z.view}
 function cardsUnder(f){const under=i=>!f||!!i&&(i.folder===f||under(items.get(i.folder)));return live('card').filter(under)}
 function cardList(f){const cs=cardsUnder(f),groups=[...new Set(cs.map(c=>c.folder||''))];show(h('div',{className:'sheet'},h('h2',{textContent:(items.get(f)?.name||'Library')+' · '+cs.length+' cards'}),bar(I('←','Back',()=>library(f)),B('🔄 Reset progress',()=>{resetCards(cardsIn(f),f?'this deck and its subdecks':'ALL decks')}),B('+ Card',()=>editCard(null,f)),B('Study',()=>study(f),'go')),
-  groups.map(g=>h('details',{open:groups.length<3},h('summary',{textContent:(items.get(g)?.name||'Library')+' ('+cs.filter(c=>(c.folder||'')===g).length+')'}),cs.filter(c=>(c.folder||'')===g).map(c=>h('div',{className:'item'},h('div',{className:'meta'},h('small',{textContent:kinds[c.kind]+(c.suspended?' · ⏸ suspended':'')}),dots(B('Edit',()=>editCard(c)),B('Reset progress',()=>{resetCards([{c,owner:c}],'this card')}),B(c.suspended?'Resume':'Suspend',()=>{c.suspended=!c.suspended;save(c,1);cardList(f)}),B('Delete',()=>{if(confirm('Delete card?')){drop(c);cardList(f)}}))),h('div',{textContent:plain(c)})))))))}
+  groups.map(g=>h('details',{open:groups.length<3},h('summary',{textContent:(items.get(g)?.name||'Library')+' ('+cs.filter(c=>(c.folder||'')===g).length+')'}),cs.filter(c=>(c.folder||'')===g).map(c=>h('div',{className:'item'},h('div',{className:'meta'},h('small',{textContent:kinds[c.kind||'basic']+(c.suspended?' · ⏸ suspended':'')}),...cardIcons(()=>editCard(c),()=>trashCard(c,()=>cardList(f))),dots(B('Reset progress',()=>{resetCards([{c,owner:c}],'this card')}),B(c.suspended?'Resume':'Suspend',()=>{c.suspended=!c.suspended;save(c,1);cardList(f)}))),h('div',{textContent:plain(c)})))))))}
 
 function handle(it,refresh){const g=h('span',{className:'grip',textContent:'⠿',title:'Drag onto a folder'});let over;
   const inside=f=>f&&(f.id===it.id||inside(items.get(f.folder)));
@@ -789,7 +803,13 @@ document.addEventListener('click',e=>{const a=e.target.closest?.('a.ksrc');if(!a
   for(const x of live()){const l=(x.links||[]).find(l=>l.id===id);if(l){document.querySelectorAll('dialog[open]').forEach(d=>d.close());return openSpot(x,l)}}
   alert('The linked document is no longer in your library.')},true);
 const findNote=t=>live('page').find(x=>(x.title||'').trim().toLowerCase()===String(t).trim().toLowerCase());
-function actBar(text,acts){$('.actbar')?.remove();const bar_=h('div',{className:'actbar'},h('span',{textContent:text}),...acts.map(([label,fn])=>h('button',{type:'button',textContent:label,onclick:()=>{bar_.remove();fn()}})));document.body.append(bar_);setTimeout(()=>bar_.remove(),7000)}
+function actBar(text,acts){$('.actbar')?.remove();const bar_=h('div',{className:'actbar'},h('span',{textContent:text}),...acts.map(([label,fn])=>h('button',{type:'button',textContent:label,onclick:()=>{bar_.remove();fn()}})));([...document.querySelectorAll('dialog[open]')].pop()||document.body).append(bar_);setTimeout(()=>bar_.remove(),7000)}
+// a selection that cuts a word in half is taken as the whole word; Copy still gets exactly what was selected
+const WORD=/[\p{L}\p{N}\p{M}'’-]/u;
+function wholeWords(range){const r=range.cloneRange(),sc=r.startContainer,ec=r.endContainer,so=r.startOffset,eo=r.endOffset;let head='',tail='';
+  if(sc.nodeType===3&&WORD.test(sc.data[so]||'')){let a=so;while(a>0&&WORD.test(sc.data[a-1]))a--;head=sc.data.slice(a,so);r.setStart(sc,a)}
+  if(ec.nodeType===3&&eo>0&&WORD.test(ec.data[eo-1]||'')){let b=eo;while(b<ec.data.length&&WORD.test(ec.data[b]))b++;tail=ec.data.slice(eo,b);r.setEnd(ec,b)}
+  return{range:r,head,tail}}
 // the words before, inside and after a selection, within one block of a document
 function around(root,range){let full='',from=-1,to=-1;const w=root.ownerDocument.createTreeWalker(root,5);
   for(let n;n=w.nextNode();){if(n.nodeType===1){if(n.tagName==='BR')full+=' ';continue}
@@ -805,16 +825,18 @@ function instantCloze(src,ann,parts,repaint){if(!parts||!parts[1].trim())return;
   const card=add({type:'card',kind:'cloze',front:sentenceCloze(...parts),back:'',boxes:[],s:{},folder:alive(src.deck)?src.deck:deckFor(src),ref:src.id,quote:ann.text,rects:ann.rects,mark:ann.id,at:ann.p});repaint();
   actBar('Card saved',[['Edit',()=>{const x=allCards().find(x=>x.owner===card);if(x)editNow(x,repaint)}],['Undo',()=>{drop(card);const i=src.ann.indexOf(ann);if(i>=0)src.ann.splice(i,1);save(src,1);repaint()}]])}
 // a short list of notes: type, move with the arrows, Enter picks (or creates)
-function pickNote(suggest,folder,skip,done){const q=h('input',{value:noteTitle(suggest).slice(0,80),placeholder:'Note name',ariaLabel:'Note name'}),list=h('div',{className:'rlist'});let typed=false,sel=0,rows=[];
+const linkOnly=n=>n.md!=null&&String(n.md).split('\n').every(l=>!l.trim()||/^>.*\]\(kl:[\w-]+\)\s*$/.test(l));
+function pickNote(suggest,folder,skip,done,changed=()=>{}){const q=h('input',{value:noteTitle(suggest).slice(0,80),placeholder:'Note name',ariaLabel:'Note name'}),list=h('div',{className:'rlist'});let typed=false,sel=0,rows=[];
   const take=r=>{if(!r)return;m.close();done(r.note||add({type:'page',title:r.name,folder:folder||'',md:'',blocks:[{t:'',d:0}]}))};
   const draw=()=>{const name=noteTitle(q.value),exact=name&&findNote(name),k=typed?name.toLowerCase():'';
     rows=[...(exact&&exact!==skip?[{note:exact,label:exact.title}]:name&&!exact?[{name,label:'Create “'+name+'”'}]:[]),
       ...live('page').filter(x=>x!==exact&&x!==skip&&x.title&&x.title.toLowerCase().includes(k)).sort((a,b)=>a.title.localeCompare(b.title)).slice(0,30).map(x=>({note:x,label:x.title}))];
-    sel=Math.max(0,Math.min(sel,rows.length-1));list.replaceChildren(...rows.map((r,i)=>h('button',{className:'mi'+(i===sel?' sel':''),onclick:()=>take(r)},h('b',{textContent:r.label}))));list.children[sel]?.scrollIntoView({block:'nearest'})};
+    sel=Math.max(0,Math.min(sel,rows.length-1));list.replaceChildren(...rows.map((r,i)=>h('div',{className:'nrow'},h('button',{className:'mi'+(i===sel?' sel':''),onclick:()=>take(r)},h('b',{textContent:r.label})),
+      ...(r.note&&linkOnly(r.note)?[Object.assign(I('trash','Delete note '+r.label,()=>trashCard(r.note,()=>{draw();changed()},undefined,'Note deleted')),{className:'ic qdel'})]:[]))));list.children[sel]?.scrollIntoView({block:'nearest'})};
   q.oninput=()=>{typed=true;sel=0;draw()};q.onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sel+=e.key==='ArrowDown'?1:-1;draw()}else if(e.key==='Enter'){e.preventDefault();take(rows[sel])}};
   const m=modal(h('h3',{textContent:'Link to note'}),q,list,bar(B('Cancel',()=>m.close())));draw();setTimeout(()=>{q.focus();q.select()},50)}
 function linkNote(src,ann,repaint){pickNote(ann.text,src.folder,src,note_=>{const l={...ann,id:crypto.randomUUID().slice(0,8),to:note_.id,quoted:true};(src.links||=[]).push(l);save(src,1);addQuote(note_,l);repaint();
-  actBar('Linked to '+(note_.title||'Untitled'),[['Open',()=>note(note_)],['Undo',()=>{unlink(src,l);repaint()}]])})}
+  actBar('Linked to '+(note_.title||'Untitled'),[['Open',()=>note(note_)],['Undo',()=>{unlink(src,l);repaint()}]])},repaint)}
 // a look at the linked note without leaving the page
 function peekNote(n,remove){const body=h('div',{className:'peek'},...richNodes(n.md?.trim()?n.md:'This note is empty.'));
   const m=modal(h('h3',{textContent:n.title||'Untitled'}),body,bar(B('Open note',()=>{m.close();document.querySelectorAll('dialog[open]').forEach(d=>d.close());note(n)},'go'),remove&&B('Remove link',()=>{remove();m.close()}),B('Close',()=>m.close())))}
@@ -1188,7 +1210,7 @@ async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p'
       dn=e=>{t0=e.isPrimary?{x:e.clientX,y:e.clientY,t:Date.now(),el:e.target}:null},
       up=e=>{const r=panel.firstChild;if(!r||!r.isConnected)return stop();const s=t0;t0=null;
         if(!s||!e.isPrimary||Math.hypot(e.clientX-s.x,e.clientY-s.y)>10||Date.now()-s.t>600)return;
-        if(r.contains(s.el)||s.el.closest?.('#rfsbar,.top,dialog,#tray,#updbar'))return;stop();close()};
+        if(r.contains(s.el)||s.el.closest?.('#rfsbar,.top,dialog,#tray,#updbar,.actbar'))return;stop();close()};
       setTimeout(()=>ds.forEach(d=>{d.addEventListener('pointerdown',dn,true);d.addEventListener('pointerup',up,true)}),0)}
     if(tab==='cards'){body.className='rpbody cards';body.append(side(p,pct,go,o.pre,repaint,o.only,null,[doc]))}
     else if(tab==='marks'){const qs=[...p.marks].sort((a,b)=>a.p-b.p);
@@ -1200,14 +1222,14 @@ async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p'
   const act=fn=>()=>{const x=makeSel();doc.getSelection().removeAllRanges();selbar.hidden=true;if(x)fn(x)};
   const sbi=(icon,label,fn)=>h('button',{className:'sbi',onclick:fn},ico(icon,20),h('span',{textContent:label}));
   const had=hadBtn(()=>{const ids=had.ids;doc.getSelection().removeAllRanges();selbar.hidden=true;openSide(null,ids)});
-  const selbar=h('div',{className:'bar selbar readera',hidden:true,onpointerdown:e=>e.preventDefault()},sbi('copy','Copy',act(x=>navigator.clipboard.writeText(x.text).catch(()=>alert('Copy was blocked by the browser.')))),
+  const selbar=h('div',{className:'bar selbar readera',hidden:true,onpointerdown:e=>e.preventDefault()},sbi('copy','Copy',act(x=>navigator.clipboard.writeText(x.raw||x.text).catch(()=>alert('Copy was blocked by the browser.')))),
     Object.assign(sbi('cards','Card',act(openSide)),{className:'sbi tocard'}),
-    Object.assign(sbi('pencil','Cloze',()=>{const g=doc.getSelection(),r=g.rangeCount&&g.getRangeAt(0).cloneRange(),x=makeSel(),parts=r&&around(blockOf(r),r);g.removeAllRanges();selbar.hidden=true;if(x)instantCloze(p,x,parts,repaint)}),{className:'sbi toblank'}),
+    Object.assign(sbi('pencil','Cloze',()=>{const g=doc.getSelection(),r=g.rangeCount&&wholeWords(g.getRangeAt(0)).range,x=makeSel(),parts=r&&around(blockOf(r),r);g.removeAllRanges();selbar.hidden=true;if(x)instantCloze(p,x,parts,repaint)}),{className:'sbi toblank'}),
     Object.assign(sbi('link','Note',act(x=>linkNote(p,x,repaint))),{className:'sbi tonote'}),had);
   let pt;const picked=()=>{clearTimeout(pt);pt=setTimeout(()=>{const g=doc?.getSelection();selbar.hidden=!(g&&g.rangeCount&&!g.isCollapsed&&g.toString().trim());if(selbar.hidden)return;keyHint(selbar.querySelector('.tocard'));keyHint(selbar.querySelector('.toblank'),false,'quick');
     const r=g.getRangeAt(0),hit=new Set([...doc.querySelectorAll('mark[data-ann]')].filter(m=>touches(r,m)).map(m=>m.dataset.ann));hadShow(had,p,carded(p).map(a=>a.id).filter(id=>hit.has(id)))},80)},
-    makeSel=()=>{const g=doc.getSelection();if(!g.rangeCount||g.isCollapsed)return null;const r=g.getRangeAt(0),text=r.toString().trim();if(!text)return null;
-      const ix=index(),i=ix.nodes.indexOf(r.startContainer),off=i>=0?ix.starts[i]+r.startOffset:0;return{p:pct(),text,pre:ix.full.slice(Math.max(0,off-24),off)}};
+    makeSel=()=>{const g=doc.getSelection();if(!g.rangeCount||g.isCollapsed)return null;const raw=g.toString().trim(),r=wholeWords(g.getRangeAt(0)).range,text=r.toString().trim();if(!raw)return null;
+      const ix=index(),i=ix.nodes.indexOf(r.startContainer),off=i>=0?ix.starts[i]+r.startOffset:0;return{p:pct(),text,raw,pre:ix.full.slice(Math.max(0,off-24),off)}};
   const wset=()=>{const close=()=>panel.replaceChildren(),zl=h('b'),upd=()=>zl.textContent=Math.round(zoom*100)+'%';upd();
     const mode=h('select',{onchange:()=>{p.theme=mode.value;save(p);skin()}},...[['','Day'],['sepia','Sepia'],['night','Night']].map(([v,l])=>h('option',{value:v,textContent:l})));mode.value=p.theme||'';
     const step=(sym,d)=>h('button',{className:'rsstep',textContent:sym,onclick:()=>{zoom=Math.min(3,Math.max(.5,zoom+d));p.zoom=zoom;save(p);skin();upd()}});
@@ -1413,7 +1435,8 @@ function browser(init={}){let all=allCards();const f={q:'',st:'all',type:'all',s
   const dueText=x=>{const s=x.c.s[x.key];if(!s?.due)return'new';if(!s.ivl)return'learning';const d=Math.floor((s.due-day0())/864e5);return d<=0?'due':'in '+d+'d'};
   const draw=()=>{const r=rows();((...a)=>list.replaceChildren(...a.filter(Boolean)))(...r.slice(0,f.max).map(({x,i})=>{const s=x.c.s[x.key];return h('div',{className:'brow'+(x.c.suspended?' sus':'')},
       h('input',{type:'checkbox',checked:sel.has(i),onchange:e=>{e.target.checked?sel.add(i):sel.delete(i);bulk()}}),
-      h('button',{className:'bt',onclick:()=>editNow(x,()=>{all=allCards();draw()})},h('span',{textContent:plain(x.c).slice(0,90)||'Image card'}),h('small',{textContent:[cardDeck(x),stateOf(x,now),dueText(x),s?.lapses?s.lapses+' lapses':'',s?.leech?'leech':''].filter(Boolean).join(' · ')})))}),
+      h('button',{className:'bt',onclick:()=>editNow(x,()=>{all=allCards();draw()})},h('span',{textContent:plain(x.c).slice(0,90)||'Image card'}),h('small',{textContent:[cardDeck(x),stateOf(x,now),dueText(x),s?.lapses?s.lapses+' lapses':'',s?.leech?'leech':''].filter(Boolean).join(' · ')})),
+      ...cardIcons(()=>editNow(x,()=>{all=allCards();draw()}),x.owner.type==='card'&&(()=>trashCard(x.owner,()=>{sel.clear();all=allCards();draw();bulk()}))))}),
       r.length>f.max&&B('Show more ('+(r.length-f.max)+')',()=>{f.max+=100;draw()}),!r.length&&h('small',{textContent:'No cards match.'}));cnt.textContent=r.length+' cards';mark()};
   let cur=-1;const rowEls=()=>[...list.querySelectorAll('.brow')],mark=()=>{const all_=rowEls();cur=Math.min(cur,all_.length-1);all_.forEach((el,i)=>el.classList.toggle('cur',i===cur));all_[cur]?.scrollIntoView({block:'nearest'})};
   const cnt=h('small');
@@ -1675,6 +1698,15 @@ const sameArgs=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
 for(const n of ['library','decks','note','reader','webreader','video','stats','browser','simulator','recycle','optimizer','editCard','cardList','settingsHome','study']){const f=globalThis[n];if(typeof f!=='function')continue;
   globalThis[n]=function(...a){if(!restoring&&!(n==='study'&&a[3])){const top=navStack[navStack.length-1],i=navStack.findLastIndex(e=>e[0]===n&&sameArgs(e[1],a));
     if(i>=0)navStack.length=i+1;else{navStack.push([n,a]);if(navStack.length>40)navStack.shift()}}return f.apply(this,a)}}
+// opening a file that has cards due offers to review just those, over the page, so the place is kept
+let chipOff=null;
+const dueIn=src=>{const now=Date.now(),mine=live('card').filter(c=>c.ref===src.id&&!c.suspended).flatMap(c=>keysOf(c).map(key=>({c,key,owner:c}))),lines=src.type==='page'?lineCards(src).filter(c=>!c.suspended).flatMap(c=>keysOf(c).map(key=>({c,key,owner:c.owner}))):[];
+  return[...mine,...lines].filter(({c,key})=>{const v=c.s?.[key];return v?.due&&(!later(v,now)||(v.ivl===0&&v.due<=now+LEARN_AHEAD))})};
+function reviewChip(src){$('.revchip')?.remove();const top=navStack[navStack.length-1];if(chipOff===src.id||top?.[1][0]?.id!==src.id)return;const q=dueIn(src);if(!q.length)return;
+  const r=main.getBoundingClientRect(),chip=h('div',{className:'revchip'},h('span',{textContent:q.length+' due'}),
+    B('Review',()=>{chip.remove();const el=h('dialog',{className:'revpop'});el.onclose=()=>el.remove();document.body.append(el);el.showModal();study('',false,{id:src.id,type:src.type,title:nameOf(src),queue:dueIn(src)},{el,n:1e4,title:nameOf(src)})},'go'),
+    I('x','Hide',()=>{chipOff=src.id;chip.remove()}));
+  chip.style.left=r.left+r.width/2+'px';main.append(chip);setTimeout(()=>chip.classList.add('dim'),12000)}
 function closeTop(){if(document.body.classList.contains('drawer')){closeDrawer();return true}
   const dl=[...document.querySelectorAll('dialog[open]')].pop();if(!dl)return false;const ev=new Event('cancel',{cancelable:true});dl.dispatchEvent(ev);if(!ev.defaultPrevented){try{dl.close()}catch{}dl.remove()}return true}
 function restoreScreen(){let e;while((e=navStack[navStack.length-1])&&(e[0]==='study'||e[1][0]?.deleted))navStack.pop();if(!e)return decks();restoring=true;try{globalThis[e[0]](...e[1])}finally{restoring=false}}
@@ -2290,6 +2322,7 @@ function todoPage(){let f=PG('tfilter','today');const input=h('input',{className
     list.replaceChildren(...out)}
   show(h('div',{className:'sheet tpage'},h('div',{className:'bar top'},menuBtn(),h('h2',{textContent:'Tasks'})),head,tabs,h('div',{className:'bar tadd'},input,B('Add',addIt,'go')),list));fill()}
 for(const n of ['drawing','todoPage']){const f=globalThis[n];globalThis[n]=function(...a){if(!restoring){const i=navStack.findLastIndex(e=>e[0]===n&&sameArgs(e[1],a));if(i>=0)navStack.length=i+1;else{navStack.push([n,a]);if(navStack.length>40)navStack.shift()}}return f.apply(this,a)}}
+for(const n of ['note','reader','webreader']){const f=globalThis[n];globalThis[n]=function(...a){const r=f.apply(this,a);if(!a[1])Promise.resolve(r).then(()=>reviewChip(a[0]));return r}}
 NAVS.splice(4,0,['Tasks','tasks',()=>todoPage()]);
 Object.assign(ICONS,{dsel:'M5 3l14 8-6 2-3 6z',ddiamond:'M12 3l9 9-9 9-9-9z',copy:'M9 9h11v11H9zM5 15V9'});
 

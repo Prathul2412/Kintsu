@@ -1,9 +1,25 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v147` → `kintsu-v148`) and name the zip with the same number.
+(e.g. `kintsu-v152` → `kintsu-v153`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v152
+- Link to note window: a bin (with Undo) on notes that hold only linked quotes. Notes with your own writing have none.
+- Card, Cloze and note links from PDFs, documents, web pages and a paper's reading view take whole words when a selection cuts one in half. Copy stays exact. Not applied in a paper's edit mode.
+
+## v151
+- Image occlusion (card window and card editor, on a computer): a Screenshot button next to Choose image. It pauses the video, hides the card window for the shot, then opens the crop tool.
+
+## v150
+- Same card actions everywhere (Cards panel, deck card lists, review screen, Browse cards): pencil and bin icons outside, removed from the ⋮ menu. One-tap delete with Undo, including Ctrl+Delete in review. Cards that are lines inside a paper still ask before deleting.
+
+## v149
+- Card lists (the Cards panel in a paper or document, and deck card lists): delete with one tap on a trash icon, with an Undo bar instead of a confirmation. Removed Delete from the ⋮ menu there.
+
+## v148
+- Opening a paper, PDF or document with due linked cards shows a small "N due · Review" chip. Review opens only those cards over the page, so you return to the same place. New cards are not counted.
 
 ## v147
 - The selection menu's "Blank" button is now "Cloze" (same C shortcut).
