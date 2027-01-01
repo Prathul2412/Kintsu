@@ -1,5 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>Kintsu</title><link rel="preconnect" href="https://www.youtube.com"><link rel="preconnect" href="https://i.ytimg.com"><link rel="dns-prefetch" href="https://www.google.com"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#1f5c4a">
+<title>Kintsu</title><link rel="preconnect" href="https://www.youtube.com"><link rel="preconnect" href="https://i.ytimg.com"><link rel="dns-prefetch" href="https://www.google.com"><link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#1f5c4a">
 <style>
 :root{color-scheme:dark;--bg:#16171d;--card:#20222b;--ink:#e6e7ee;--mute:#9295a8;--acc:#8b9cff;--on:#12142a;--line:#32343f}
 *{box-sizing:border-box}body{margin:0;height:100dvh;display:flex;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
@@ -595,6 +596,11 @@ dialog.revpop{width:min(760px,100vw - 16px);max-width:none;height:min(92dvh,900p
 .nrow{display:flex;align-items:center;gap:4px}
 .rlist .nrow .mi{flex:1;min-width:0}
 .nrow button.ic.qdel{flex:none;background:none;color:var(--mute);min-width:40px;min-height:40px}
+dialog.revpop .rvh{flex-wrap:nowrap}
+dialog.revpop .rvt{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+dialog.revpop .rvh small{white-space:nowrap;flex:none}
+.bar.top button.duecount{display:inline-flex;align-items:center;justify-content:center;gap:4px;width:auto;flex:none;color:var(--acc);padding:6px 8px}
+.duecount b{font-size:.85rem}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>

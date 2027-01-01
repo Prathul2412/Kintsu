@@ -1,9 +1,25 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v152` → `kintsu-v153`) and name the zip with the same number.
+(e.g. `kintsu-v157` → `kintsu-v158`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v157
+- The browser tab now shows the Kintsu icon.
+
+## v156
+- Card type can be changed while editing (quick Edit card window, Cards panel, full editor). Text moves to fit the new type, the review schedule is kept, and switching back before saving restores the original wording. Image cards and lines inside papers keep their type.
+- Papers: E switches from reading to edit mode; Ctrl+P switches both ways.
+
+## v155
+- A paper, PDF or document with due cards keeps a small count in its top bar (tap to review). The opening chip shrinks into it after 12 seconds or when hidden; the count disappears when the due cards are done.
+
+## v154
+- Review opened from the "due" chip now shows the source link and "Show selected portion" after the answer; the link closes the review and jumps there. Long file names no longer push the ⋮ button to a second line.
+
+## v153
+- Review opened from the "due" chip: E (edit), suspend and Ctrl+Delete now work there too.
 
 ## v152
 - Link to note window: a bin (with Undo) on notes that hold only linked quotes. Notes with your own writing have none.

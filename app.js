@@ -1,4 +1,4 @@
-const APP_VERSION=152;
+const APP_VERSION=157;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -164,7 +164,7 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
   const goTo=at=>{if(!at)return;if(!mdWrap.hidden){grow();const t=lineTops()[at.line];if(t!=null)main.scrollTop+=mdArea.getBoundingClientRect().top+t-at.y;return}
     const els=parts(),lines=mdArea.value.split('\n');for(let n=at.line;n<lines.length;n++){const k=bare(lines[n]),hit=nearest(els.map((x,i)=>({...x,f:i/els.length})).filter(x=>fits(k,x.k)),n/lines.length);if(hit){main.scrollTop+=hit.e.getBoundingClientRect().top-at.y;return}}};
   const readBtn=I('eye','Reading mode',()=>{peek=false;const at=place();setRead(mdWrap.hidden===false);goTo(at);keepSpot()});
-  function setRead(on){mdWrap.hidden=on;readView.hidden=!on;info.hidden=on;readBtn.replaceChildren(ico(on?'pencil':'eye',19));readBtn.title=on?'Edit':'Reading mode';readBtn.classList.toggle('go',on);if(on){document.activeElement?.blur?.();drawRead()};keepSpot()}
+  function setRead(on){mdWrap.hidden=on;readView.hidden=!on;info.hidden=on;readBtn.replaceChildren(ico(on?'pencil':'eye',19));readBtn.title=on?(hasKeys()?'Edit ('+keyLabel(bind('edit'))+')':'Edit'):'Reading mode';readBtn.dataset.paper=on?'read':'write';readBtn.classList.toggle('go',on);if(on){document.activeElement?.blur?.();drawRead()};keepSpot()}
   show(tools(p,[nb,readBtn],()=>[{icon:'pen',label:'Embed a drawing',fn:()=>menuDialog('Embed drawing',[...live('draw').map(d=>({icon:'pen',label:nameOf(d),fn:()=>ins('\n![['+nameOf(d)+']]\n')})),{icon:'plus',label:'New drawing',fn:()=>{const d=addTo(p.folder||'',{type:'draw',name:'Drawing '+(live('draw').length+1),objs:[],view:{x:0,y:0,z:1}});ins('\n![['+d.name+']]\n');save(p,1);drawing(d)}}])},
     {icon:'upload',label:'Import text file',fn:()=>importTxt()},
     {icon:'image',label:'Insert picture',fn:()=>pickImage((data,x)=>ins('\n![picture]('+add({type:'file',name:x.name,data}).id+')\n'))},
@@ -252,9 +252,10 @@ function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),vide
   const submit=()=>{if(d.kind==='choice'&&!choiceOk(d.back))return;if(d.kind==='cloze')d.front=d.front.replace(/\{\{(?!c\d+::)([\s\S]+?)\}\}/g,'{{c1::$1}}');
     if(d.kind==='image'?!(d.img&&d.boxes.length):d.kind==='cloze'?!/\{\{c\d+::/.test(d.front):!d.front.trim())return alert(d.kind==='image'?'Drag at least one box on the image.':d.kind==='cloze'?'Wrap the hidden words in {{ }}.':'Write the front first.');
     const o={front:d.front,back:d.back,boxes:d.boxes};if(d.folder){src.deck=d.folder;save(src,1)}
-    const marked=!d.card&&!!pre;if(d.card){Object.assign(d.card,o,{folder:d.folder||deckFor(src)});save(d.card,1)}else create({...o,kind:d.kind,at:pre?pre.p:d.stamp?now():null,src:d.kind==='image'?picture(d.img):undefined});d=null;fin();if(marked&&box.made){pre=only=null;box.made()}draw()};
+    const marked=!d.card&&!!pre;if(d.card){const was=keysOf(d.card)[0],changed=d.kind!==(d.card.kind||'basic');Object.assign(d.card,o,{folder:d.folder||deckFor(src)},changed&&{kind:d.kind});if(changed)carrySchedule(d.card,was);save(d.card,1)}else create({...o,kind:d.kind,at:pre?pre.p:d.stamp?now():null,src:d.kind==='image'?picture(d.img):undefined});d=null;fin();if(marked&&box.made){pre=only=null;box.made()}draw()};
   // change the type of a card that is not saved yet, keeping what was written
   const retype=async k=>{const was=d.kind;d.kind=k;d.touched=true;
+    if(d.card){d.sw||=typeSwitcher(was,d.front,d.back);[d.front,d.back]=d.sw(d.front,d.back,was,k);return draw()}
     if(was==='cloze'){d.front=d.front.replace(/\{\{c\d+::([\s\S]*?)(::[\s\S]*?)?\}\}/g,'$1');if(pre?.text&&!d.back&&k!=='image'){d.back=d.front;d.front=''}}
     else if(k==='cloze'&&!d.front.trim()){d.front=d.back;d.back=''}
     if(k==='image'&&!d.img){if(pre?.rects?.length){const front=d.front,back=d.back;await fromMark('image');if(d){d.front=front||d.front;d.back=back;d.touched=true;draw()}return}d.img=await snap?.()}
@@ -263,7 +264,7 @@ function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),vide
     const front=field('front',d.kind==='cloze'?'Type the text, select words, then tap New cloze':d.kind==='image'?'Title':'Front');
     const types=['basic','reverse','cloze','typed','choice',...(d.kind==='image'||(snap&&pre?.rects?.length)?['image']:[])];
     const pickKind=()=>{const sel=h('select',{className:'kindsel',title:'Card type',onchange:e=>retype(e.target.value)},...types.map(k=>h('option',{value:k,textContent:kinds[k]})));sel.value=d.kind;return sel};
-    return[d.card?h('h2',{textContent:'Edit · '+kinds[d.kind]}):h('h2',{},pickKind()),
+    return[d.card?h('h2',{},'Edit · ',d.kind==='image'?kinds.image:typeSelect(d.kind,retype)):h('h2',{},pickKind()),
       d.kind==='image'&&bar(B('Choose image',()=>pickImage(data=>{d.img=data;d.boxes=[];draw()})),shotButton(out=>{if(!d)return;d.img=out;d.boxes=[];draw()}),h('small',{textContent:'Drag to hide labels'})),d.kind==='image'&&d.img&&occluder(d.img,()=>d.boxes),
       richBar(d.kind==='cloze'&&clozeBar(front,v=>d.front=v)),front,d.kind==='choice'?choiceEditor(d.back,v=>d.back=v):field('back',d.kind==='cloze'||d.kind==='image'?'Extra (optional)':'Back'),
       h('details',{className:'qopt'},h('summary',{textContent:'Deck'}),deckPick(d,nameOf(src))),
@@ -445,8 +446,8 @@ function boxes(wrap,list,on,changed){const paint=()=>{wrap.querySelectorAll('.bo
   wrap.onpointerdown=e=>{if(!e.isPrimary){a=null;return}if(on()){a=at(e);wrap.setPointerCapture(e.pointerId)}};
   wrap.onpointerup=e=>{if(!a)return;const b=at(e),r={x:Math.min(a[0],b[0]),y:Math.min(a[1],b[1]),w:Math.abs(a[0]-b[0]),h:Math.abs(a[1]-b[1])};a=null;if(r.w>.02&&r.h>.01){changed(r);paint()}};paint()}
 const kinds={basic:'Basic',reverse:'Basic and reversed',typed:'Type the answer',cloze:'Cloze deletion',choice:'Multiple choice',image:'Image occlusion',page:'Page review'};
-function editCard(c,folder='',img,more={}){const d=c?structuredClone(c):{type:'card',kind:img?'image':'basic',front:'',back:'',folder,boxes:[],s:{},...more};let pic=img;
-  const body=h('div',{className:'edbody'}),status=h('small',{className:'edstat'}),sel=h('select',{onchange:e=>{d.kind=e.target.value;draw()}},Object.entries(kinds).map(([value,textContent])=>h('option',{value,textContent})));sel.value=d.kind;
+function editCard(c,folder='',img,more={}){let sw;const d=c?structuredClone(c):{type:'card',kind:img?'image':'basic',front:'',back:'',folder,boxes:[],s:{},...more};let pic=img;
+  const body=h('div',{className:'edbody'}),status=h('small',{className:'edstat'}),sel=h('select',{onchange:e=>{const to=e.target.value;if(d.kind!=='image'&&to!=='image'){sw||=typeSwitcher(d.kind,d.front,d.back);[d.front,d.back]=sw(d.front,d.back,d.kind,to)}d.kind=to;draw()}},Object.entries(kinds).map(([value,textContent])=>h('option',{value,textContent})));sel.value=d.kind;
   const field=(k,ph)=>enhance(h('textarea',{rows:4,placeholder:ph,value:d[k],oninput:e=>d[k]=e.target.value}));
   const sec=(title,...kids)=>h('details',{className:'edsec',open:true},h('summary',{textContent:title}),...kids.filter(Boolean));
   const tagIn=h('input',{className:'edtags',placeholder:'Tags, separated by spaces',value:(d.tags||[]).join(' '),oninput:e=>{d.tags=e.target.value.split(/\s+/).filter(Boolean)}});
@@ -455,7 +456,7 @@ function editCard(c,folder='',img,more={}){const d=c?structuredClone(c):{type:'c
     const src=pic||items.get(d.src)?.data;body.replaceChildren(...[sec('Image',bar(B('Choose image',()=>pickImage(data=>{pic=data;d.boxes=[];draw()})),shotButton(out=>{pic=out;d.boxes=[];draw()}),h('small',{textContent:'Drag over each label to hide it'})),src&&occluder(src,()=>d.boxes)),sec('Title',field('front','Question or title')),sec('Tags',tagIn)].filter(Boolean))}
   const done=add_=>{if(d.kind==='choice'&&!choiceOk(d.back))return;if(d.kind==='image'?!d.boxes.length||!(pic||d.src):!d.front.trim())return alert('Add the front, or an image with at least one box.');
     if(d.kind==='image'&&pic)d.src=add({type:'file',name:'card image',data:pic}).id;d.folder||=deckFor();
-    if(c){save(d,1);return cardList(d.folder)}
+    if(c){if(d.kind!==(c.kind||'basic'))carrySchedule(d,keysOf(c)[0]);save(d,1);return cardList(d.folder)}
     if(add_&&!img){const made={...d,boxes:structuredClone(d.boxes||[])};delete made.id;add(made);d.front='';d.back='';d.boxes=[];pic=null;d.src=undefined;status.textContent='Added ✓';draw();body.querySelector('textarea')?.focus();return}
     add(d);cardList(d.folder)};
   show(c?tools(c):h('div',{className:'bar top'},I('arrow-left','Back',()=>goBack(()=>library(folder))),h('h2',{textContent:'Add'})),h('div',{className:'sheet ed'},
@@ -479,7 +480,7 @@ function study(folder='',all,paper,gate){let view;const out=(...k)=>{view=k[0];g
   keepAwake(true);let shown,shownAt=Date.now();const past=[],stitle=folder?items.get(folder)?.name||'Cards':paper?paper.title:'All cards';
   const undo=()=>{const u=past.pop();if(!u)return;if(shown)q.unshift(shown);if(u.again){const i=q.lastIndexOf(u.x);if(i>=0)q.splice(i,1)}
     if(!all?.preview){const {c,key,owner}=u.x;u.prev?c.s[key]=u.prev:delete c.s[key];save(owner,1)}q.unshift(u.x);next()};
-  const next=()=>{const x=q.shift();shown=x;shownAt=Date.now();if(!x&&gate)return gate.el.remove();if(!x)return out(h('div',{className:'bar top rvh'},I('arrow-left','Back',()=>goBack(()=>decks())),h('b',{className:'rvt',textContent:stitle})),h('div',{className:'sheet'},h('h2',{textContent:'Congratulations!'}),h('p',{textContent:'You have finished these cards for now.'}),bar(B('Back to decks',()=>goBack(()=>decks()),'go'),B('Custom study',()=>customStudy(folder,paper)),past.length>0&&B('Undo last rating',undo))));
+  const next=()=>{while(q[0]&&!keysOf(q[0].c).includes(q[0].key))q.shift();const x=q.shift();shown=x;shownAt=Date.now();if(!x&&gate)return gate.el.remove();if(!x)return out(h('div',{className:'bar top rvh'},I('arrow-left','Back',()=>goBack(()=>decks())),h('b',{className:'rvt',textContent:stitle})),h('div',{className:'sheet'},h('h2',{textContent:'Congratulations!'}),h('p',{textContent:'You have finished these cards for now.'}),bar(B('Back to decks',()=>goBack(()=>decks()),'go'),B('Custom study',()=>customStudy(folder,paper)),past.length>0&&B('Undo last rating',undo))));
     const {c,key,owner}=x,k=c.kind,edit=I('pencil','Edit this card ('+keyLabel(bind('edit'))+')',()=>editNow(x,keep=>{const was=rv.done&&k!=='typed'&&k!=='choice';if(keep)q.unshift(x);next();if(keep&&was)showNow()})),face=h('div',{className:'face'}),extra=h('div'),act=h('div',{className:'bar dockbar'});let ans=c.back,typed;
     if(k==='cloze'){face.replaceChildren(...clozeNodes(c.front,key,false));ans=c.back||''}
     else if(k==='reverse'&&key==='r'){face.replaceChildren(...richNodes(c.back));ans=c.front}else face.replaceChildren(...richNodes(c.front));
@@ -490,9 +491,9 @@ function study(folder='',all,paper,gate){let view;const out=(...k)=>{view=k[0];g
         const ns={...sched(x,g),forgot:g===1?Date.now():old?.forgot,h:[...(old?.h||[]),[Math.floor(Date.now()/6e4),g]].slice(-120)},req=ns.ivl===0&&ns.due<=Date.now()+LEARN_AHEAD;past.push({x,prev:old,again:req});c.s[key]=ns;save(owner,1);logReview(g,Date.now()-shownAt);
         const gone=ns.lapses>(old?.lapses||0)&&leechCheck(x,ns,q,past);if(req&&!gone)q.push(x);next()})};
       extra.append(h('div',{className:'face',hidden:!msg&&!ans},msg||'',richNodes(ans)));
-      const r=items.get(c.ref);if(r&&!r.deleted&&!gate){if(c.quote)extra.append(h('details',{},h('summary',{textContent:'Show selected portion'}),h('blockquote',{textContent:c.quote})));
+      const r=items.get(c.ref);if(r&&!r.deleted&&(!gate||gate.title)){if(c.quote)extra.append(h('details',{},h('summary',{textContent:'Show selected portion'}),h('blockquote',{textContent:c.quote})));
         const clk=n=>{n=Math.floor(n||0);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')},at=c.at==null?'':r.type==='video'?clk(c.at):r.type==='pdf'?'Page '+c.at:r.type==='web'?Math.round(c.at)+'%':'';
-        extra.append(h('button',{className:'srcchip',title:(nameOf(r)||'Source').replace(/\.(pdf|docx|pptx)$/i,'')+(at?' · '+at:''),ariaLabel:'Open the source',onclick:()=>{if(r.type==='video')return video(r,c.at);if(r.type==='page')return note(r,c);if(r.type==='draw')return drawing(r);if(r.type==='web'){r.last=c.at??r.last;return webreader(r,c)}r.last=c.at||r.last;reader(r,c)}},tico(r,15),at&&h('b',{className:'sw2',textContent:at})))}
+        extra.append(h('button',{className:'srcchip',title:(nameOf(r)||'Source').replace(/\.(pdf|docx|pptx)$/i,'')+(at?' · '+at:''),ariaLabel:'Open the source',onclick:()=>{gate?.el.remove();if(r.type==='video')return video(r,c.at);if(r.type==='page')return note(r,c);if(r.type==='draw')return drawing(r);if(r.type==='web'){r.last=c.at??r.last;return webreader(r,c)}r.last=c.at||r.last;reader(r,c)}},tico(r,15),at&&h('b',{className:'sw2',textContent:at})))}
       act.replaceChildren(...(all?.preview?[B('Again',()=>{past.push({x,again:true});q.push(x);next()}),B('Next',()=>{past.push({x});next()},'go')]:[rate('Again',1),rate('Hard',2),rate('Good',3),rate('Easy',4)]))};
     if(!c.src||k==='page'){const r=items.get(c.ref);if(r?.type==='video'&&(c.at!=null||k==='page'))extra.append(h('iframe',{className:'momentv',referrerPolicy:'strict-origin-when-cross-origin',allow:'autoplay; encrypted-media; fullscreen; picture-in-picture',allowFullscreen:true,src:'https://www.youtube.com/embed/'+r.yt+'?start='+Math.floor(c.at||0)+'&autoplay=1&playsinline=1&rel=0'}))}
     if(k==='page'&&c.src)extra.append(zoomBox(h('div',{className:'wrap'},h('img',{src:items.get(c.src)?.data}))).view);
@@ -699,14 +700,37 @@ function customStudy(folder,paper){const go=(test,preview)=>()=>{el.remove();tes
   const days=h('input',{type:'number',min:1,value:1});
   const el=modal(h('h2',{textContent:'Custom study'}),bar(h('label',{},'Days ahead ',days),B('Review ahead',()=>go(v=>later(v,now)&&v.due<dayEnd(now)+days.value*864e5)())),
     bar(B('Forgotten today',go(v=>v?.forgot>=today)),B('New cards only',go(v=>!v?.due)),B('Cram all (schedule unchanged)',go(()=>true,true))),bar(B('Cancel',()=>el.remove())))}
+// changing a card's type moves its text to where the new type expects it, and keeps its review schedule
+const CLOZE_=/\{\{c\d+::([\s\S]*?)(?:::[\s\S]*?)?\}\}/g,TYPE_CHOICES=['basic','reverse','cloze','typed','choice'];
+function convertCard(front,back,from,to){front=front||'';back=back||'';if(from===to)return[front,back];
+  if(from==='choice')back=options(back).filter(o=>o.ok).map(o=>o.t).join(', ');
+  if(from==='cloze'){const hidden=[...front.matchAll(CLOZE_)].map(m=>m[1]);if(hidden.length){let rest=front.replace(CLOZE_,'\0').trim();const ends=rest.replace(/^\0+|\0+$/g,'').trim(),answer=hidden.join(', ');
+      const q=!/[\p{L}\p{N}]/u.test(ends)?'':ends.includes('\0')||!(rest.startsWith('\0')||rest.endsWith('\0'))?rest.replace(/\0/g,'___'):ends;
+      back=q?answer+(back?'\n'+back:''):back;front=q||answer}}
+  if(to==='cloze'&&back.trim()&&!/\{\{c\d+::/.test(front)){const hide='{{c1::'+back.trim()+'}}';front=front.includes('___')?front.replace('___',()=>hide):(front.trim()+' '+hide).trim();back=''}
+  if(to==='choice'&&back.trim())back='* '+back.trim().replace(/\n+/g,' ');
+  return[front,back]}
+// switching back before saving brings the first wording back exactly
+function typeSwitcher(kind,front,back){const first={kind,front,back};let auto=null;
+  return(f,b,from,to)=>{const untouched=auto&&auto[0]===f&&auto[1]===b,out=to===first.kind&&untouched?[first.front,first.back]:convertCard(f,b,from,to);if(from===first.kind&&!untouched){first.front=f;first.back=b}auto=out;return out}}
+function carrySchedule(card,oldKey){const k=keysOf(card)[0];if(card.s&&k&&oldKey!==k&&card.s[oldKey])card.s[k]=card.s[oldKey]}
+const typeSelect=(value,onchange)=>{const sel=h('select',{className:'kindsel',title:'Card type',ariaLabel:'Card type',onchange:e=>onchange(e.target.value)},...TYPE_CHOICES.map(k=>h('option',{value:k,textContent:kinds[k]})));sel.value=value;return sel};
 function editNow(x,done){const {c,key,owner}=x,line=owner.type==='page'&&owner.blocks.find(b=>b.s===c.s);
-  const area=(value,rows=4)=>enhance(h('textarea',{value,rows})),front=area(line?line.t:c.front),back=!line&&(c.kind==='choice'?choiceEditor(c.back):area(c.back)),boxed=c.kind==='image'&&structuredClone(c.boxes);
-  const submit=()=>{if(!front.value.trim()&&!boxed)return;if(!line&&c.kind==='choice'&&!choiceOk(back.value))return;if(boxed&&!boxed.length)return alert('Keep at least one box.');
-    if(line){line.t=front.value;save(owner,1);x.c=lineCards(owner).find(n=>n.s===c.s)}else{const o={front:front.value,back:back.value,...(boxed&&{boxes:boxed})};Object.assign(owner,o);Object.assign(c,o);save(owner,1)}
-    el.remove();done(!!x.c&&keysOf(x.c).includes(key))};
-  const el=modal(h('h2',{textContent:'Edit card'}),boxed&&occluder(items.get(c.src)?.data,()=>boxed),richBar((line?/\{\{/.test(line.t):c.kind==='cloze')&&clozeBar(front,()=>{})),front,back,bar(B('Save',submit,'go'),B('Cancel',()=>el.remove())));el.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();submit()}};front.focus();
+  const area=(value,rows=4)=>enhance(h('textarea',{value,rows})),boxed=c.kind==='image'&&structuredClone(c.boxes),fields=h('div');
+  let kind=c.kind||'basic',front,back;const sw=typeSwitcher(kind,c.front,c.back);
+  const build=(f,b)=>{front=area(f);back=!line&&(kind==='choice'?choiceEditor(b):area(b));fields.replaceChildren(...[richBar((line?/\{\{/.test(line.t):kind==='cloze')&&clozeBar(front,()=>{})),front,back].filter(Boolean))};
+  build(line?line.t:c.front,c.back);
+  // lines inside papers and image cards keep their type
+  const types=!line&&!boxed&&typeSelect(kind,to=>{const[f,b]=sw(front.value,back.value,kind,to);kind=to;build(f,b);front.focus()});
+  const submit=()=>{if(!front.value.trim()&&!boxed)return;if(!line&&kind==='choice'&&!choiceOk(back.value))return;if(boxed&&!boxed.length)return alert('Keep at least one box.');
+    if(!line&&kind==='cloze'&&!/\{\{c\d+::/.test(front.value))return alert('Select the words to hide, then tap New.');
+    let now=key;
+    if(line){line.t=front.value;save(owner,1);x.c=lineCards(owner).find(n=>n.s===c.s)}else{const was=keysOf(c)[0],changed=kind!==(c.kind||'basic'),o={front:front.value,back:back.value,...(boxed&&{boxes:boxed}),...(changed&&{kind})};Object.assign(owner,o);Object.assign(c,o);
+      if(changed){carrySchedule(owner,was);c.s=owner.s;if(!keysOf(c).includes(key))now=x.key=keysOf(c)[0]}save(owner,1)}
+    el.remove();done(!!x.c&&keysOf(x.c).includes(now))};
+  const el=modal(h('h2',{textContent:'Edit card'}),types||'',boxed&&occluder(items.get(c.src)?.data,()=>boxed),fields,bar(B('Save',submit,'go'),B('Cancel',()=>el.remove())));el.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();submit()}};front.focus();
   // a tap or click on the dimmed area closes it, asking first if something was changed
-  const snap=()=>JSON.stringify([front.value,back&&back.value,boxed]),was=snap(),outside=e=>{const r=el.getBoundingClientRect();return e.target===el&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};
+  const snap=()=>JSON.stringify([kind,front.value,back&&back.value,boxed]),was=snap(),outside=e=>{const r=el.getBoundingClientRect();return e.target===el&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};
   let downOut=false;el.classList.add('edlg');el.addEventListener('pointerdown',e=>downOut=outside(e));el.addEventListener('click',e=>{const yes=downOut&&outside(e);downOut=false;if(yes&&(snap()===was||confirm('Discard your changes?')))el.remove()})}
 
 function options(back){const lines=back.split('\n').filter(x=>x.trim()),marked=lines.some(x=>x.startsWith('* '));return lines.map((x,i)=>({t:x.replace(/^\* /,''),ok:marked?x.startsWith('* '):!i}))}
@@ -880,14 +904,21 @@ function cardKeys(e){if(e.defaultPrevented||e.repeat||e.ctrlKey||e.metaKey)retur
     const b=[...document.querySelectorAll('.selbar:not([hidden])')].find(seen)?.querySelector(cls);if(b)return take(b)}}
 addEventListener('keydown',cardKeys);
 
+// papers: the Edit key leaves reading mode, and the preview shortcut switches both ways
+addEventListener('keydown',e=>{const b=main.querySelector('[data-paper]');if(!b||e.defaultPrevented||e.repeat||$('dialog[open]'))return;
+  const typing=e.target.closest?.('input,textarea,select,[contenteditable="true"]'),plain=!e.ctrlKey&&!e.metaKey&&!e.altKey;
+  if(combo(e)===bind('x_preview')||(b.dataset.paper==='read'&&!typing&&plain&&keyName(e)===bind('edit'))){e.preventDefault();b.click();if(b.dataset.paper==='write')main.querySelector('.paper textarea')?.focus({preventScroll:true})}});
+
 // Anki-style keys: card actions while reviewing, screens from the review and Decks
-addEventListener('keydown',e=>{if(e.defaultPrevented||e.repeat||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable="true"]')||$('dialog[open]'))return;
+addEventListener('keydown',e=>{if(e.defaultPrevented||e.repeat||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable="true"]'))return;
+  // card keys also work when the review is itself a window (opened from the "due" chip); screen keys do not
+  const top=[...document.querySelectorAll('dialog[open]')].pop();if(top&&!(rv?.act.isConnected&&top.contains(rv.act)))return;
   const inRev=!!rv?.act.isConnected,k=e.key.toLowerCase(),run=fn=>{e.preventDefault();fn()};
   if(e.ctrlKey||e.metaKey){if(inRev&&(k==='delete'||k==='backspace'))run(rv.remove);return}
   const key=keyName(e);
   if(inRev&&key===bind('edit'))return run(rv.edit);
   if(inRev&&key===bind('suspend'))return run(rv.suspend);
-  const onDecks=!!$('.deck');if(!onDecks&&!$('.rvh [aria-label="Back"],.rvh [title="Back"]'))return;
+  if(top)return;const onDecks=!!$('.deck');if(!onDecks&&!$('.rvh [aria-label="Back"],.rvh [title="Back"]'))return;
   const go=Object.entries({decks:()=>decks(),add:()=>editCard(null),browse:()=>browser(),stats:()=>stats(),sync:()=>{asked=false;sync()},...(onDecks&&{studyAll:()=>study()})}).find(([id])=>bind(id)===key);if(go)run(go[1])});
 
 // Google Drive sync: change files in a hidden app folder of the person's own Drive
@@ -1702,11 +1733,20 @@ for(const n of ['library','decks','note','reader','webreader','video','stats','b
 let chipOff=null;
 const dueIn=src=>{const now=Date.now(),mine=live('card').filter(c=>c.ref===src.id&&!c.suspended).flatMap(c=>keysOf(c).map(key=>({c,key,owner:c}))),lines=src.type==='page'?lineCards(src).filter(c=>!c.suspended).flatMap(c=>keysOf(c).map(key=>({c,key,owner:c.owner}))):[];
   return[...mine,...lines].filter(({c,key})=>{const v=c.s?.[key];return v?.due&&(!later(v,now)||(v.ivl===0&&v.due<=now+LEARN_AHEAD))})};
-function reviewChip(src){$('.revchip')?.remove();const top=navStack[navStack.length-1];if(chipOff===src.id||top?.[1][0]?.id!==src.id)return;const q=dueIn(src);if(!q.length)return;
+const onScreen=src=>navStack[navStack.length-1]?.[1][0]?.id===src.id;
+function reviewDue(src){const el=h('dialog',{className:'revpop'});el.onclose=()=>el.remove();
+  el.remove=()=>{Element.prototype.remove.call(el);dueMark(src)};
+  document.body.append(el);el.showModal();study('',false,{id:src.id,type:src.type,title:nameOf(src),queue:dueIn(src)},{el,n:1e4,title:nameOf(src)})}
+// a small count in the top bar for as long as the file has cards due; it goes when they are done
+function dueMark(src){$('.duecount')?.remove();const top=main.querySelector('.bar.top'),n=onScreen(src)?dueIn(src).length:0;if(!top||!n||$('.revchip'))return;
+  const b=B('',()=>{if(dueIn(src).length)reviewDue(src);else dueMark(src)},'ic duecount');b.title=b.ariaLabel=n+' due · Review';b.append(ico('cards',18),h('b',{textContent:n}));
+  const sp=top.querySelector('.sp');sp?sp.before(b):top.append(b)}
+// on opening, the chip asks; once ignored or hidden it shrinks into that count
+function reviewChip(src){$('.revchip')?.remove();$('.duecount')?.remove();if(!onScreen(src))return;const q=dueIn(src);if(!q.length)return;if(chipOff===src.id)return dueMark(src);
   const r=main.getBoundingClientRect(),chip=h('div',{className:'revchip'},h('span',{textContent:q.length+' due'}),
-    B('Review',()=>{chip.remove();const el=h('dialog',{className:'revpop'});el.onclose=()=>el.remove();document.body.append(el);el.showModal();study('',false,{id:src.id,type:src.type,title:nameOf(src),queue:dueIn(src)},{el,n:1e4,title:nameOf(src)})},'go'),
-    I('x','Hide',()=>{chipOff=src.id;chip.remove()}));
-  chip.style.left=r.left+r.width/2+'px';main.append(chip);setTimeout(()=>chip.classList.add('dim'),12000)}
+    B('Review',()=>{chip.remove();reviewDue(src)},'go'),
+    I('x','Hide',()=>{chipOff=src.id;chip.remove();dueMark(src)}));
+  chip.style.left=r.left+r.width/2+'px';main.append(chip);setTimeout(()=>{if(chip.isConnected){chip.remove();dueMark(src)}},12000)}
 function closeTop(){if(document.body.classList.contains('drawer')){closeDrawer();return true}
   const dl=[...document.querySelectorAll('dialog[open]')].pop();if(!dl)return false;const ev=new Event('cancel',{cancelable:true});dl.dispatchEvent(ev);if(!ev.defaultPrevented){try{dl.close()}catch{}dl.remove()}return true}
 function restoreScreen(){let e;while((e=navStack[navStack.length-1])&&(e[0]==='study'||e[1][0]?.deleted))navStack.pop();if(!e)return decks();restoring=true;try{globalThis[e[0]](...e[1])}finally{restoring=false}}
@@ -2322,7 +2362,7 @@ function todoPage(){let f=PG('tfilter','today');const input=h('input',{className
     list.replaceChildren(...out)}
   show(h('div',{className:'sheet tpage'},h('div',{className:'bar top'},menuBtn(),h('h2',{textContent:'Tasks'})),head,tabs,h('div',{className:'bar tadd'},input,B('Add',addIt,'go')),list));fill()}
 for(const n of ['drawing','todoPage']){const f=globalThis[n];globalThis[n]=function(...a){if(!restoring){const i=navStack.findLastIndex(e=>e[0]===n&&sameArgs(e[1],a));if(i>=0)navStack.length=i+1;else{navStack.push([n,a]);if(navStack.length>40)navStack.shift()}}return f.apply(this,a)}}
-for(const n of ['note','reader','webreader']){const f=globalThis[n];globalThis[n]=function(...a){const r=f.apply(this,a);if(!a[1])Promise.resolve(r).then(()=>reviewChip(a[0]));return r}}
+for(const n of ['note','reader','webreader']){const f=globalThis[n];globalThis[n]=function(...a){const r=f.apply(this,a);Promise.resolve(r).then(()=>(a[1]?dueMark:reviewChip)(a[0]));return r}}
 NAVS.splice(4,0,['Tasks','tasks',()=>todoPage()]);
 Object.assign(ICONS,{dsel:'M5 3l14 8-6 2-3 6z',ddiamond:'M12 3l9 9-9 9-9-9z',copy:'M9 9h11v11H9zM5 15V9'});
 
