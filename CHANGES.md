@@ -1,9 +1,27 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v139` → `kintsu-v140`) and name the zip with the same number.
+(e.g. `kintsu-v143` → `kintsu-v144`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v143
+- Undo/redo (toolbar, Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y) in card and paper boxes is now Kintsu's own history, so it also undoes formatting, cloze, hint and other button changes.
+
+## v142
+- Linking a selection to a note adds it to that note as a quote ending in `[](kl:linkId)` (a link icon that opens the exact spot). Deleting the quote removes the underline; Remove link/Undo removes both.
+- Linked references are collapsed into a small "N linked" button and no longer repeat the quotes.
+
+## v141
+- Paper % now shows where you are (like a PDF page), not the furthest point ever reached, which stayed at 100% after one visit to the end. Opening a paper through a link no longer changes it. Old values are discarded.
+
+## v140
+- Instant cloze: select text, press C (Alt+C while typing) or tap Blank; the sentence is saved as a card, with Undo/Edit.
+- Link to note: select, press N (Alt+N while typing) or tap Note. Stored in the item's `links` list (files and Markdown are not changed); blue underline; tap to peek. In card boxes Alt+N writes [[Title|words]].
+- [[links]] are tappable when reading and on the answer side. Renaming a note updates them.
+- Linked references list notes, documents and cards, and jump to the exact place.
+- "Existing card" in the card chooser attaches an unattached card to the selection.
+- Browse cards: card type filter; arrows, Enter, Space, Delete.
 
 ## v139
 - Anki-style shortcuts for every writing tool (formatting, cloze, lists, alignment, attach, record, maths, link, preview). All can be changed in Settings > Controls > Writing; Backspace clears one.
