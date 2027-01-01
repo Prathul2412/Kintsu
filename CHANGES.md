@@ -1,9 +1,43 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v123` → `kintsu-v124`) and name the zip with the same number.
+(e.g. `kintsu-v133` → `kintsu-v134`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v133
+- Keyboard: select text, press L (Alt+L while typing) to make a card, then 1 Basic, 2 Reversed, 3 Cloze, 4 Image, Esc cancel. Works in Papers, PDF and web/Word/PowerPoint. L can be changed in Settings > Controls.
+- (Save needing two clicks on PC was already fixed in v125: the toolbar no longer collapses.)
+
+## v132
+- Focus timer has a "+ 5 min" button; it also works after the time is up (starts running again). Only time actually spent is logged.
+
+## v131
+- Papers show reading progress (furthest point reached, %) with a bar on Home and in the Library. Stored as a synced setting, not inside the paper.
+
+## v130
+- Task duration counts down across sessions: focused time is subtracted, the row shows "35 of 60 min left", and the next timer starts from there. Task window shows focused time with Reset.
+
+## v129
+- Settings > Controls redesigned as cards with key caps. Review, go-to, video and answering keys can be changed (click the key, press a new one; Esc cancels; a key already in use is swapped). Reset button.
+- Task window: tap or click outside closes it.
+
+## v128
+- Video keys: S screenshot, P add a picture; Alt+S / Alt+P do the same while typing a note.
+
+## v127
+- Video keys: A card at this moment, N note at this moment, F full screen, C notes/cards, Space/K play-pause, ←/→ 5 s, J/L 10 s, [ ] speed, R loop 10 s, S picture. Focus is taken back from the YouTube frame after a click so keys keep working. Listed in Settings > Controls.
+- Fixed: in full screen, tapping the Notes/Cards tabs (or anything in that panel) closed it.
+
+## v126
+- Edit card (from review): tap or click outside closes it, asking first if something changed. The window is only as tall as its content.
+
+## v125
+- Card box tidy-up: preview (eye) sits inside each field; with a mouse the toolbar is above the fields with Save/Cancel last; cloze buttons are quiet (only New coloured); line icons replace the emoji in the toolbar; the "New ·" label is gone.
+
+## v124
+- Editor toolbar with a mouse: one row (bold, italic, underline, highlight, bullets, numbers, attach) and a ⋯ button for the rest. A custom order in Settings > Editor puts your first seven in the row. Touch screens unchanged.
+- Pomodoro lengths redesigned: a summary line that opens into four − / + steppers.
 
 ## v123
 - Icon changed to the realistic flaming torch on a dark background.

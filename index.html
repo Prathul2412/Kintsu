@@ -527,8 +527,33 @@ dialog.big.fdlg{width:min(90vw,720px);height:fit-content;max-height:calc(var(--v
 @media (hover:hover) and (pointer:fine){.dock,dialog .dock{flex-wrap:wrap;justify-content:center;border-radius:18px;overflow:visible}}
 .fpill.brk{color:#4cc38a;border-color:#4cc38a66}
 .fdlg .bar>button[hidden]{display:none}
-.pomcfg{margin:8px 0}.pomcfg[hidden]{display:none}.pomcfg>div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.pomcfg label{display:flex;flex-direction:column;gap:4px;font-size:.85rem}.pomcfg input{width:100%}
+.pomcfg{margin:10px 0;border:1px solid var(--line);border-radius:14px;background:var(--card)}.pomcfg[hidden]{display:none}
+.pomcfg summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;list-style:none}.pomcfg summary::-webkit-details-marker{display:none}
+.pomcfg summary small{opacity:.65;margin-left:auto}.pomcfg summary::after{content:'›';opacity:.6;transition:transform .15s}.pomcfg[open] summary::after{transform:rotate(90deg)}
+.pomcfg>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;padding:0 10px 10px}
+.pstep{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:12px;background:var(--bg);font-size:.8rem}.pstep>span{opacity:.7}
+.pstep>div{display:flex;align-items:center;gap:2px}.pstep button{width:32px;height:32px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line);background:none;font-size:1.1rem;line-height:1}
+.pstep input{width:3.2em;border:0;background:none;text-align:center;font-size:1.35rem;font-weight:600;padding:0;-moz-appearance:textfield;appearance:textfield}.pstep input::-webkit-inner-spin-button{display:none}
+.dock .dmore{display:none}
+@media (hover:hover) and (pointer:fine){.dock .dmore{display:inline-block}.dock:not(.more)>.extra{display:none}}
 dialog.menu.congrats{text-align:center;padding:24px 20px;margin:auto}.congrats img{width:96px;height:96px}.congrats button{margin:6px auto 0}
+.pvbtn,.edsec .pvbtn{display:block;position:relative;z-index:1;margin:-40px 5px 8px auto;width:34px;height:32px;min-height:0;padding:0;line-height:0;display:flex;align-items:center;justify-content:center}.pvbtn.go{margin-top:2px}
+textarea.rt:not(.mdarea){padding-right:44px}
+dialog .dock.inline{position:sticky;top:0;bottom:auto;margin:0 0 10px;box-shadow:none;z-index:6}
+.dock .cz{border:0;border-radius:10px;background:none;color:inherit;font-weight:500;margin:0;padding:6px 8px}.dock .czbox>.cz:first-child{color:var(--acc)}.dock .czbox>.cz:last-child{border-right:1px solid var(--line);border-radius:0;margin-right:6px;padding-right:12px}
+.dock .cz{white-space:nowrap}
+body.typing dialog:has(>.dock.inline)>.bar:has(>.go){position:static}dialog:has(>.dock.inline){padding-bottom:16px}
+dialog .dock.inline .ic{min-width:38px;padding:7px 4px}dialog .dock.inline .czbox{display:flex;width:100%;justify-content:center;gap:4px;border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:2px}dialog .dock.inline .czbox:empty{display:none}.dock.inline .czbox>.cz:last-child{border:0;margin:0}
+dialog.big.edlg{width:min(90vw,760px);height:fit-content;max-height:calc(var(--vh,100dvh)*.9);margin:auto;padding-bottom:16px}
+.vframe{position:relative}.vtoast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:600;padding:10px 18px;border-radius:12px;background:#000c;color:#fff;font-size:1.1rem;font-weight:600;pointer-events:none}
+.kbox{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;align-items:start}
+.kcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 14px 8px}.kcard h3{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;opacity:.6;margin:10px 0 4px}
+.krow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:.92rem}.kcard h3+.krow{border-top:0}.krow select{width:auto;min-height:0;padding:4px 8px}
+button.kcap,kbd.kcap{min-width:44px;min-height:0;padding:5px 10px;border:1px solid var(--line);border-bottom-width:3px;border-radius:8px;background:var(--bg);font:600 .82rem ui-monospace,monospace;text-align:center;white-space:nowrap}
+button.kcap:hover{border-color:var(--acc)}button.kcap.wait{border-color:var(--acc);color:var(--acc)}kbd.kcap.fixed{opacity:.55;border-bottom-width:1px}
+.kreset{justify-self:start;align-self:center}
+.fdlg .fmore{display:flex;align-items:center;gap:4px;width:max-content;margin:-4px auto 14px;padding:5px 14px;border-radius:999px;font-size:.85rem;color:var(--mute);background:none;border:1px solid var(--line)}
+@media (hover:hover) and (pointer:fine){.cardpick>[data-key]::before{content:attr(data-key);display:inline-block;min-width:1.4em;margin-right:6px;border:1px solid var(--line);border-radius:5px;font-size:.75rem;color:var(--mute)}}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>

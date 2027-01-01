@@ -1,4 +1,4 @@
-const APP_VERSION=123;
+const APP_VERSION=133;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -120,7 +120,7 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
   const nb=I('panel','Notes and linked cards',()=>{if(sideBox.hidden)openSide();else{sideBox.hidden=true;nb.classList.remove('go')}});
   let sel=null;const had=hadBtn(()=>{selbar.hidden=true;getSelection().removeAllRanges();openSide(null,had.ids)});
   const selbar=h('div',{className:'bar selbar',hidden:true,onpointerdown:e=>e.preventDefault()},B('Copy',()=>{navigator.clipboard?.writeText(sel.text).catch(()=>{});selbar.hidden=true}),
-    B('Link to card',()=>{const x=sel;selbar.hidden=true;getSelection().removeAllRanges();openSide({p:0,text:x.text,pre:x.pre})},'go'),
+    B('Link to card',()=>{const x=sel;selbar.hidden=true;getSelection().removeAllRanges();openSide({p:0,text:x.text,pre:x.pre})},'go linkb'),
     had);
   const picked=()=>{const ae=document.activeElement;let text='';if(ae&&ae.tagName==='TEXTAREA'&&ae.closest('.paper'))text=ae.value.slice(ae.selectionStart,ae.selectionEnd).trim();else{const g=getSelection();if(g.rangeCount&&!g.isCollapsed&&readView.contains(g.anchorNode))text=g.toString().trim()}
     text=text.replace(/\s+/g,' ');sel=text.length>1?{text}:null;selbar.hidden=!sel;if(!sel)return;
@@ -137,6 +137,8 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
   readView.addEventListener('click',e=>{const img=e.target.closest?.('img.rimg');if(img?.dataset.id)return picTap(img);const m=e.target.closest?.('mark.pann');if(m){const a=p.ann.find(x=>x.id===m.dataset.ann);if(a)openSide(null,a.id)}});
   // each paper remembers, on this device, the place and whether it was being read or edited
   let ready=false,peek=!!from;const keepSpot=()=>{if(!ready||peek||!mdWrap.isConnected)return;const all=PG('paperpos',{});all[p.id]={y:Math.round(main.scrollTop),read:mdWrap.hidden};PS('paperpos',all)};
+  const seen=()=>{if(!ready||!mdWrap.isConnected||document.activeElement===mdArea||!mdArea.value.trim())return;const r=(mdWrap.hidden?readView:mdWrap).getBoundingClientRect();if(!r.height)return;
+    const pct=Math.round(Math.max(0,Math.min(1,(Math.min(innerHeight,main.getBoundingClientRect().bottom)-r.top)/r.height))*100),all=PG('paperpct',{});if(pct>(all[p.id]||0)){all[p.id]=pct;PS('paperpct',all)}};
   const readBtn=I('eye','Reading mode',()=>{peek=false;setRead(mdWrap.hidden===false)});
   function setRead(on){mdWrap.hidden=on;readView.hidden=!on;info.hidden=on;readBtn.replaceChildren(ico(on?'pencil':'eye',19));readBtn.title=on?'Edit':'Reading mode';readBtn.classList.toggle('go',on);if(on){document.activeElement?.blur?.();drawRead()};keepSpot()}
   show(tools(p,[nb,readBtn],()=>[{icon:'pen',label:'Embed a drawing',fn:()=>menuDialog('Embed drawing',[...live('draw').map(d=>({icon:'pen',label:nameOf(d),fn:()=>ins('\n![['+nameOf(d)+']]\n')})),{icon:'plus',label:'New drawing',fn:()=>{const d=addTo(p.folder||'',{type:'draw',name:'Drawing '+(live('draw').length+1),objs:[],view:{x:0,y:0,z:1}});ins('\n![['+d.name+']]\n');save(p,1);drawing(d)}}])},
@@ -145,9 +147,9 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
     {icon:'paperclip',label:'Attach file',fn:()=>pick('',async x=>{add({type:'file',page:p.id,name:x.name,data:await read(x)});att()})}],[menuBtn(),I('search','Search',quickSwitch)]),
     h('div',{className:'sheet paper'},h('input',{className:'ptitle',value:p.title||'',placeholder:'Untitled',oninput:e=>{p.title=e.target.value;save(p)},onchange:refs}),mdWrap,readView,info,sideBox,backlinks,files,selbar));
   const head=document.querySelector('main > .bar.top');head?.classList.add('stick');const unhide=head&&autoHide(head,main);
-  cleanup=()=>{clearTimeout(ft);main.removeEventListener('scroll',onMain);document.removeEventListener('selectionchange',picked);document.removeEventListener('pointerdown',tapDn,true);document.removeEventListener('pointerup',tapUp,true);unhide?.();main.removeEventListener('scroll',keepSpot)};count();att();refs();
+  cleanup=()=>{clearTimeout(ft);main.removeEventListener('scroll',onMain);document.removeEventListener('selectionchange',picked);document.removeEventListener('pointerdown',tapDn,true);document.removeEventListener('pointerup',tapUp,true);unhide?.();main.removeEventListener('scroll',keepSpot);main.removeEventListener('scroll',seen)};count();att();refs();
   const was=PG('paperpos',{})[p.id];setRead(p.md.trim()?was?.read??PG('readDefault',false):false);
-  main.addEventListener('scroll',keepSpot,{passive:true});
+  main.addEventListener('scroll',keepSpot,{passive:true});main.addEventListener('scroll',seen,{passive:true});setTimeout(seen,700);
   // the second go is for pictures that change the height once they load
   if(!from&&was?.y){let at=0;const back=()=>{if(mdWrap.isConnected&&Math.abs(main.scrollTop-at)<2){main.scrollTop=was.y;at=main.scrollTop}};setTimeout(back,60);setTimeout(()=>{back();ready=true},400)}else ready=true;
   if(from?.find){setRead(true);setTimeout(()=>findBar(readView.parentElement,from.find,{roots:()=>[readView],list:async q=>rangesIn(readView,q),show:async r=>r}),150)}else if(from){ // show the very place the card was taken from
@@ -237,7 +239,7 @@ function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),vide
     const front=field('front',d.kind==='cloze'?'Type the text, select words, then tap New cloze':d.kind==='image'?'Title':'Front');
     const types=['basic','reverse','cloze','typed','choice',...(d.kind==='image'||(snap&&pre?.rects?.length)?['image']:[])];
     const pickKind=()=>{const sel=h('select',{className:'kindsel',title:'Card type',onchange:e=>retype(e.target.value)},...types.map(k=>h('option',{value:k,textContent:kinds[k]})));sel.value=d.kind;return sel};
-    return[d.card?h('h2',{textContent:'Edit · '+kinds[d.kind]}):h('h2',{},'New · ',pickKind()),
+    return[d.card?h('h2',{textContent:'Edit · '+kinds[d.kind]}):h('h2',{},pickKind()),
       d.kind==='image'&&bar(B('Choose image',()=>pickImage(data=>{d.img=data;d.boxes=[];draw()})),h('small',{textContent:'Drag to hide labels'})),d.kind==='image'&&d.img&&occluder(d.img,()=>d.boxes),
       richBar(d.kind==='cloze'&&clozeBar(front,v=>d.front=v)),front,d.kind==='choice'?choiceEditor(d.back,v=>d.back=v):field('back',d.kind==='cloze'||d.kind==='image'?'Extra (optional)':'Back'),
       h('details',{className:'qopt'},h('summary',{textContent:'Deck'}),deckPick(d,nameOf(src))),
@@ -267,7 +269,7 @@ function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),vide
   const draw=()=>{if(pre&&!d)queueMicrotask(watchTap);box.replaceChildren(...[
     h('div',{className:'meta'},h('b',{textContent:'Cards'}),h('details',{className:'dots'},h('summary',{textContent:'＋ Add'}),h('div',{},
       ['basic','cloze','reverse','image','choice','typed'].map(k=>B(kinds[k],()=>start(k))),B(video?'Add moment for review':src.type==='web'?'Add this spot for review':'Add page for review',()=>start('page'))))),
-    pre?.text&&h('blockquote',{textContent:pre.text}),pre&&!d&&h('div',{},h('small',{textContent:'Make a card from this part:'}),bar(['basic','reverse','cloze',...(snap&&pre.rects?.length?['image']:[])].map(k=>B(kinds[k],()=>fromMark(k))),B('✕ Cancel',()=>{pre=only=d=null;draw()}))),only&&!pre&&(a=>a&&h('blockquote',{textContent:a.text}))(src.ann?.find(a=>a.id===only)),only&&B('Show all cards',()=>{only=pre=d=null;draw()}),
+    pre?.text&&h('blockquote',{textContent:pre.text}),pre&&!d&&h('div',{},h('small',{textContent:'Make a card from this part:'}),h('div',{className:'bar cardpick'},...['basic','reverse','cloze',...(snap&&pre.rects?.length?['image']:[])].map((k,n)=>{const b=B(kinds[k],()=>fromMark(k));b.dataset.key=n+1;return b}),B('✕ Cancel',()=>{pre=only=d=null;draw()},'nokey'))),only&&!pre&&(a=>a&&h('blockquote',{textContent:a.text}))(src.ann?.find(a=>a.id===only)),only&&B('Show all cards',()=>{only=pre=d=null;draw()}),
     ...(only?mine().map(preview):summary())].filter(Boolean));
     if(d){let dirty=!!d.touched;const el=h('dialog',{className:'big quick'+(['basic','reverse','typed'].includes(d.kind)?' plain':''),oninput:()=>dirty=true,onchange:()=>dirty=true,onclick:e=>{if(e.target!==el)return;const r=el.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)return;const pop=document.body.classList.contains('vtheater')||document.body.classList.contains('rfs');if(pop||!dirty)el.dispatchEvent(new Event('cancel',{cancelable:true}))},oncancel:e=>{e.preventDefault();d=pre=null;fin();draw()}},form().filter(Boolean));box.append(el);queueMicrotask(()=>{if(!el.isConnected)return;el.showModal();if(!d.card||d.kind!=='image')el.querySelector('textarea')?.focus()})}};
   draw();box.newCard=start;return box}
@@ -326,12 +328,12 @@ function shotEditor(data,title,done,remove){const past=[],cv=h('canvas',{classNa
 async function grabScreen(){const stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'browser'},preferCurrentTab:true,selfBrowserSurface:'include'});
   try{const v=document.createElement('video');v.muted=true;v.srcObject=stream;await v.play();await new Promise(r=>setTimeout(r,350));return fitCanvas(v,v.videoWidth,v.videoHeight).toDataURL('image/jpeg',.9)}finally{stream.getTracks().forEach(t=>t.stop())}}
 const PICS=/!\[[^\]]*\]\(([\w-]+)\)/g;
-function video(v,start,opts={}){keepAwake();const t0=start??v.last??0;let time=t0;const web=location.protocol.startsWith('http'),f=h('iframe',{referrerPolicy:'strict-origin-when-cross-origin',allow:'autoplay; encrypted-media; fullscreen; picture-in-picture',allowFullscreen:true});
+function video(v,start,opts={}){keepAwake();const t0=start??v.last??0;let time=t0,playing=false;const web=location.protocol.startsWith('http'),f=h('iframe',{referrerPolicy:'strict-origin-when-cross-origin',allow:'autoplay; encrypted-media; fullscreen; picture-in-picture',allowFullscreen:true});
   if(web)f.src='https://www.youtube.com/embed/'+v.yt+'?enablejsapi=1&playsinline=1&start='+Math.floor(t0)+'&origin='+encodeURIComponent(location.origin);
   const warn=h('p',{textContent:web?'':'Videos cannot play when index.html is opened as a file. Start a local server (see README) or use HTTPS.'});
   
   const send=o=>f.contentWindow?.postMessage(JSON.stringify(o),'*'),cmd=(func,args=[])=>send({event:'command',func,args});
-  const on=e=>{if(e.source===f.contentWindow)try{const m=JSON.parse(e.data),t=m.info?.currentTime;if(t!=null){time=t;tick()}if(m.info?.duration&&Math.round(m.info.duration)!==v.dur){v.dur=Math.round(m.info.duration);save(v)}if(t!=null&&Math.abs(t-(v.last||0))>15){v.last=Math.floor(t);save(v)}if(m.event==='onError')warn.textContent='YouTube error '+m.info+([101,150].includes(m.info)?': the uploader has blocked embedding.':'.')}catch{}};
+  const on=e=>{if(e.source===f.contentWindow)try{const m=JSON.parse(e.data),t=m.info?.currentTime;if(m.info?.playerState!=null)playing=m.info.playerState===1||m.info.playerState===3;if(t!=null){time=t;tick()}if(m.info?.duration&&Math.round(m.info.duration)!==v.dur){v.dur=Math.round(m.info.duration);save(v)}if(t!=null&&Math.abs(t-(v.last||0))>15){v.last=Math.floor(t);save(v)}if(m.event==='onError')warn.textContent='YouTube error '+m.info+([101,150].includes(m.info)?': the uploader has blocked embedding.':'.')}catch{}};
   f.onload=()=>{send({event:'listening',id:v.id});cmd('addEventListener',['onError'])};
   const seek=t=>{time=t;cmd('seekTo',[t,true]);cmd('playVideo');tick()},stamps=h('div',{className:'stamps vline'});
   // the notes as a timeline: one entry per [time], in playing order; lines without a time belong to the one above
@@ -352,7 +354,7 @@ function video(v,start,opts={}){keepAwake();const t0=start??v.last??0;let time=t
   const capture=async()=>{const when=Math.floor(time);cmd('pauseVideo');try{addShot(await grabScreen(),when)}catch(e){if(e.name!=='NotAllowedError')alert('Could not capture the screen: '+e.message)}};
   // PC: a capture icon beside the picture icon. Phones and tablets cannot capture, so they only pick a picture.
   const canGrab=!!navigator.mediaDevices?.getDisplayMedia&&!matchMedia('(pointer:coarse)').matches;
-  const picBtns=[canGrab&&I('capture','Capture screen',capture),I(canGrab?'image':'camera','Add a picture at this moment',choose)].filter(Boolean);picBtns.forEach(x=>x.classList.add('vpic'));
+  const picBtns=[canGrab&&I('capture','Capture screen ('+keyLabel(bind('vshot'))+', or Alt+S while typing)',capture),I(canGrab?'image':'camera','Add a picture at this moment ('+keyLabel(bind('vpic'))+', or Alt+P while typing)',choose)].filter(Boolean);picBtns.forEach(x=>x.classList.add('vpic'));
   const list=()=>{const rows=parse();nowAt=undefined;stamps.replaceChildren(...(rows.length?rows.map(r=>{const el=h('div',{className:'vrow',onclick:()=>{if(r.at!=null)seek(r.at)}},r.at!=null?B(r.label,()=>seek(r.at),'vtime'):h('span'),vtext(r));if(r.at!=null)el.dataset.at=r.at;return el}):[h('small',{className:'vnone',textContent:'No notes yet.'})]));mark()};
   // highlight the portion being played: the last note (and card) at or before the current moment
   const mark=()=>{const t=Math.floor(time);for(const [wrap,sel] of [[stamps,'.vrow[data-at]'],[cards,'.item[data-at]']]){if(!wrap)continue;const rows=[...wrap.querySelectorAll(sel)];let on=null;rows.forEach(r=>{if(+r.dataset.at<=t&&(!on||+r.dataset.at>=+on.dataset.at))on=r});
@@ -374,7 +376,7 @@ function video(v,start,opts={}){keepAwake();const t0=start??v.last??0;let time=t
   pane.append(tabs,body);showTab(PG('vtab','notes'));
   const cb=I('panel','Notes and cards',()=>{if(th){pane.classList.toggle('shut');cb.classList.toggle('go',!pane.classList.contains('shut'));catchSync()}else{pane.hidden=!pane.hidden;cb.classList.toggle('go',!pane.hidden)}}),outside=e=>{if(th&&!pane.classList.contains('shut')&&!pane.contains(e.target)&&!cb.contains(e.target)&&!e.target.closest?.('dialog'))closePane()};document.addEventListener('pointerdown',outside,true);cb.classList.add('go');
   const rates=[.75,1,1.25,1.5,2];let rate=1,loop=null,lt=null;
-  let th=false;const vc=h('div',{className:'vcatch',hidden:true,onpointerdown:()=>closePane()});document.body.append(vc);const catchSync=()=>{vc.hidden=!(th&&!pane.classList.contains('shut'))};
+  let th=false;const vc=h('div',{className:'vcatch',hidden:true,onpointerdown:()=>closePane()});const catchSync=()=>{vc.hidden=!(th&&!pane.classList.contains('shut'))};
   const setTheater=on=>{th=on;document.body.classList.toggle('vtheater',on);thB.classList.toggle('go',on);if(on){pane.hidden=false;pane.classList.add('shut');cb.classList.remove('go');document.documentElement.requestFullscreen?.().catch(()=>{})}else{pane.classList.remove('shut');pane.hidden=false;cb.classList.add('go');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catchSync()},
     thB=I('maximize','Full screen',()=>setTheater(!th)),onFs=()=>{if(!document.fullscreenElement&&th)setTheater(false)};document.addEventListener('fullscreenchange',onFs);
   const head=tools(v,[(x=>{x.classList.add('vcard');x.append(h('span',{textContent:'Card'}));return x})(I('plus','Card at this moment',()=>{cmd('pauseVideo');if(th)closePane();else{pane.hidden=false;cb.classList.add('go')}showTab('cards');cards.afterSave=()=>cmd('playVideo');cards.newCard('basic')})),cb,thB],()=>[
@@ -385,7 +387,26 @@ function video(v,start,opts={}){keepAwake();const t0=start??v.last??0;let time=t
   const poster=h('img',{src:'https://i.ytimg.com/vi/'+v.yt+'/hqdefault.jpg',alt:'',onerror:e=>e.target.remove()}),vf=h('div',{className:'vframe'},poster,h('i',{className:'vspin'}),f),prevLoad=f.onload;f.onload=()=>{prevLoad?.();setTimeout(()=>vf.classList.add('ready'),250)};setTimeout(()=>vf.classList.add('ready'),6000);
   head.classList.add('vhead');
   show(head,h('div',{className:'split vsplit'},h('div',{className:'vmain'},h('h2',{textContent:v.title}),vf,warn),pane));
-  addEventListener('message',on);if(opts.theater)setTimeout(()=>setTheater(true),0);cleanup=()=>{vc.remove();removeEventListener('message',on);clearInterval(lt);document.removeEventListener('pointerdown',outside,true);document.removeEventListener('fullscreenchange',onFs);document.body.classList.remove('vtheater');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}}
+  pane.before(vc);
+  // keys on a computer: card, note, full screen, panel, play, seek, speed, loop, picture
+  const openPane=()=>{if(th){pane.classList.remove('shut');cb.classList.add('go');catchSync()}else{pane.hidden=false;cb.classList.add('go')}},
+    speed=d=>{rate=rates[Math.max(0,Math.min(rates.length-1,rates.indexOf(rate)+d))];cmd('setPlaybackRate',[rate]);toast(rate+'×')},
+    toast=t=>{const el=h('div',{className:'vtoast',textContent:t});(document.fullscreenElement?document.body:vf).append(el);setTimeout(()=>el.remove(),900)},
+    loopIt=()=>{if(loop){clearInterval(lt);loop=null;return toast('Loop off')}const b=time;loop={a:Math.max(0,b-10),b};seek(loop.a);lt=setInterval(()=>{if(time>=loop.b)seek(loop.a)},400);toast('Loop on')},
+    keys=e=>{
+      // Alt+S and Alt+P also work while typing a note
+      if(e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.repeat&&!$('dialog[open]')&&['KeyS','KeyP'].includes(e.code)){e.preventDefault();return e.code==='KeyS'&&canGrab?capture():choose()}
+      if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable="true"]')||$('dialog[open]'))return;
+      const k=keyName(e),jumpBy=d=>{time=Math.max(0,time+d);cmd('seekTo',[time,true]);tick();toast((d>0?'+':'−')+Math.abs(d)+' s')},
+        act={vcard:()=>head.querySelector('.vcard').click(),vnote:()=>{openPane();showTab('notes');addBtn.click()},vfull:()=>setTheater(!th),vpanel:()=>cb.click(),
+          vplay:()=>{playing=!playing;cmd(playing?'playVideo':'pauseVideo')},vback:()=>jumpBy(-5),vfwd:()=>jumpBy(5),vback10:()=>jumpBy(-10),vfwd10:()=>jumpBy(10),
+          vslow:()=>speed(-1),vfast:()=>speed(1),vloop:loopIt,vshot:canGrab?capture:choose,vpic:choose},
+        id=Object.keys(act).find(i=>bind(i)===k)||(k==='k'?'vplay':null);
+      if(id&&!(e.repeat&&!/^(vback|vfwd)/.test(id))){e.preventDefault();act[id]()}},
+    // a click on the video hands the keyboard to YouTube; take it back so the keys keep working
+    giveBack=()=>setTimeout(()=>{if(document.activeElement===f){f.blur();window.focus()}},400);
+  document.addEventListener('keydown',keys);addEventListener('blur',giveBack);
+  addEventListener('message',on);if(opts.theater)setTimeout(()=>setTheater(true),0);cleanup=()=>{vc.remove();document.removeEventListener('keydown',keys);removeEventListener('blur',giveBack);removeEventListener('message',on);clearInterval(lt);document.removeEventListener('pointerdown',outside,true);document.removeEventListener('fullscreenchange',onFs);document.body.classList.remove('vtheater');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}}
 // drag to draw boxes (stored as fractions); tap a box to remove it
 function boxes(wrap,list,on,changed){const paint=()=>{wrap.querySelectorAll('.box').forEach(x=>x.remove());list().forEach(r=>{const d=h('div',{className:'box',onpointerdown:e=>{if(!on())return;e.stopPropagation();if(confirm('Remove this box?')){changed(r,true);paint()}}});
   Object.assign(d.style,{left:r.x*100+'%',top:r.y*100+'%',width:r.w*100+'%',height:r.h*100+'%'});wrap.append(d)})};
@@ -428,7 +449,7 @@ function study(folder='',all,paper,gate){const out=(...k)=>gate?gate.el.replaceC
   const undo=()=>{const u=past.pop();if(!u)return;if(shown)q.unshift(shown);if(u.again){const i=q.lastIndexOf(u.x);if(i>=0)q.splice(i,1)}
     if(!all?.preview){const {c,key,owner}=u.x;u.prev?c.s[key]=u.prev:delete c.s[key];save(owner,1)}q.unshift(u.x);next()};
   const next=()=>{const x=q.shift();shown=x;shownAt=Date.now();if(!x&&gate)return gate.el.remove();if(!x)return out(h('div',{className:'bar top rvh'},I('arrow-left','Back',()=>goBack(()=>decks())),h('b',{className:'rvt',textContent:stitle})),h('div',{className:'sheet'},h('h2',{textContent:'Congratulations!'}),h('p',{textContent:'You have finished these cards for now.'}),bar(B('Back to decks',()=>goBack(()=>decks()),'go'),B('Custom study',()=>customStudy(folder,paper)),past.length>0&&B('Undo last rating',undo))));
-    const {c,key,owner}=x,k=c.kind,edit=I('pencil','Edit this card (E)',()=>editNow(x,keep=>{const was=rv.done&&k!=='typed'&&k!=='choice';if(keep)q.unshift(x);next();if(keep&&was)showNow()})),face=h('div',{className:'face'}),extra=h('div'),act=h('div',{className:'bar dockbar'});let ans=c.back,typed;
+    const {c,key,owner}=x,k=c.kind,edit=I('pencil','Edit this card ('+keyLabel(bind('edit'))+')',()=>editNow(x,keep=>{const was=rv.done&&k!=='typed'&&k!=='choice';if(keep)q.unshift(x);next();if(keep&&was)showNow()})),face=h('div',{className:'face'}),extra=h('div'),act=h('div',{className:'bar dockbar'});let ans=c.back,typed;
     if(k==='cloze'){face.replaceChildren(...clozeNodes(c.front,key,false));ans=c.back||''}
     else if(k==='reverse'&&key==='r'){face.replaceChildren(...richNodes(c.back));ans=c.front}else face.replaceChildren(...richNodes(c.front));
     if(k==='image'){const wrap=h('div',{className:'wrap occ'},h('img',{src:items.get(c.src)?.data}));extra.append(zoomBox(wrap).view);boxes(wrap,()=>c.boxes,()=>0);wrap.querySelectorAll('.box').forEach((b,i)=>{if(boxKey(c.boxes[i],i)===key)b.classList.add('q')});ans=''}
@@ -537,7 +558,7 @@ async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'O
   const sbi=(icon,label,fn)=>h('button',{className:'sbi',onclick:fn},ico(icon,20),h('span',{textContent:label}));
   const had=hadBtn(()=>{const ids=had.ids;getSelection().removeAllRanges();selbar.hidden=true;openSide(null,ids)});
   const selbar=h('div',{className:'bar selbar readera',hidden:true,onpointerdown:e=>e.preventDefault()},sbi('copy','Copy',act(x=>navigator.clipboard.writeText(x.text).catch(()=>alert('Copy was blocked by the browser.')))),
-    sbi('cards','Card',act(openSide)),had);
+    Object.assign(sbi('cards','Card',act(openSide)),{className:'sbi linkb'}),had);
   let pt;const picked=()=>{clearTimeout(pt);pt=setTimeout(pick1,70)},pick1=()=>{const g=getSelection(),text=g.toString().trim(),w=g.anchorNode?.parentElement?.closest('.pages .wrap');selbar.hidden=!(text&&w);if(selbar.hidden)return;
     const q=w.getBoundingClientRect(),rects=[...g.getRangeAt(0).getClientRects()].filter(r=>r.width&&r.top>=q.top&&r.bottom<=q.bottom+2).map(r=>({x:(r.left-q.left)/q.width,y:(r.top-q.top)/q.height,w:r.width/q.width,h:r.height/q.height}));sel={p:w.n,text,rects};
     const over=(a,b)=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>.005&&Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>.4*Math.min(a.h,b.h);
@@ -599,7 +620,7 @@ function clozeBar(area,set){const all=()=>[...area.value.matchAll(/\{\{c(\d+)::(
     if(hint){const t=prompt('Hint',m[2].split('::')[1]||'');if(t===null)return;out='{{c'+m[1]+'::'+out+(t?'::'+t:'')+'}}'}area.setRangeText(out,m.index,m.index+m[0].length,'end');set(area.value)};
   area.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&e.code==='KeyC'){e.preventDefault();wrap(e.altKey)}});
   const b=(t,f)=>{const x=B(t,f,'cz');x.onpointerdown=e=>e.preventDefault();return x};
-  area._cz=[b('[…] New',()=>wrap()),b('[…] Same',()=>wrap(true)),b('💡 Hint',()=>edit(true)),b('✕ Cloze',()=>edit())];return null}
+  area._cz=[b('[…] New',()=>wrap()),b('[…] Same',()=>wrap(true)),b('Hint',()=>edit(true)),b('Remove',()=>edit())];return null}
 // Ctrl/trackpad or wheel with a mouse, two fingers on touch screens
 function gestures(el,scale,end,ctrl){let last,timer;
   el.addEventListener('wheel',e=>{if(ctrl&&!e.ctrlKey)return;e.preventDefault();scale(Math.exp(-e.deltaY*.002),e.clientX,e.clientY);clearTimeout(timer);timer=setTimeout(end,250)},{passive:false});
@@ -646,7 +667,10 @@ function editNow(x,done){const {c,key,owner}=x,line=owner.type==='page'&&owner.b
   const submit=()=>{if(!front.value.trim()&&!boxed)return;if(!line&&c.kind==='choice'&&!choiceOk(back.value))return;if(boxed&&!boxed.length)return alert('Keep at least one box.');
     if(line){line.t=front.value;save(owner,1);x.c=lineCards(owner).find(n=>n.s===c.s)}else{const o={front:front.value,back:back.value,...(boxed&&{boxes:boxed})};Object.assign(owner,o);Object.assign(c,o);save(owner,1)}
     el.remove();done(!!x.c&&keysOf(x.c).includes(key))};
-  const el=modal(h('h2',{textContent:'Edit card'}),boxed&&occluder(items.get(c.src)?.data,()=>boxed),richBar((line?/\{\{/.test(line.t):c.kind==='cloze')&&clozeBar(front,()=>{})),front,back,bar(B('Save',submit,'go'),B('Cancel',()=>el.remove())));el.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();submit()}};front.focus()}
+  const el=modal(h('h2',{textContent:'Edit card'}),boxed&&occluder(items.get(c.src)?.data,()=>boxed),richBar((line?/\{\{/.test(line.t):c.kind==='cloze')&&clozeBar(front,()=>{})),front,back,bar(B('Save',submit,'go'),B('Cancel',()=>el.remove())));el.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();submit()}};front.focus();
+  // a tap or click on the dimmed area closes it, asking first if something was changed
+  const snap=()=>JSON.stringify([front.value,back&&back.value,boxed]),was=snap(),outside=e=>{const r=el.getBoundingClientRect();return e.target===el&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};
+  let downOut=false;el.classList.add('edlg');el.addEventListener('pointerdown',e=>downOut=outside(e));el.addEventListener('click',e=>{const yes=downOut&&outside(e);downOut=false;if(yes&&(snap()===was||confirm('Discard your changes?')))el.remove()})}
 
 function options(back){const lines=back.split('\n').filter(x=>x.trim()),marked=lines.some(x=>x.startsWith('* '));return lines.map((x,i)=>({t:x.replace(/^\* /,''),ok:marked?x.startsWith('* '):!i}))}
 const choiceOk=back=>{const o=options(back),ok=o.length>1&&back.split('\n').some(x=>x.startsWith('* '));if(!ok)alert('Add at least two options and tick the correct one.');return ok};
@@ -672,9 +696,32 @@ function swipes(el){if(!el)return;let from;
   el.onpointercancel=()=>from=null;
   el.onpointerup=e=>{if(!from)return;const x=e.clientX-from[0],y=e.clientY-from[1];from=null;if(Math.max(Math.abs(x),Math.abs(y))<50)return showNow();
     rateNow(+swipemap()[Math.abs(x)>Math.abs(y)?(x<0?'left':'right'):(y<0?'up':'down')])}}
-function shortcutSettings(){const keys=keymap(),sw=swipemap(),label=k=>k===' '?'Space':k;
-  return[h('h2',{textContent:'⌨️ Keyboard'}),h('div',{className:'keylist'},[['E','Edit card'],['Ctrl+Z','Undo rating'],['@','Suspend card'],['Ctrl+Delete','Delete card'],['A','Add card'],['B','Browse cards'],['D','Decks'],['T','Statistics'],['S','Review all (on Decks)'],['Y','Sync'],['Ctrl+Enter','Save card'],['Ctrl+K','Search']].map(([key,what])=>h('div',{},h('kbd',{textContent:key}),h('span',{textContent:what})))),h('h2',{textContent:'⌨️ Review keys'}),bar(['Show answer',...RATES].map((name,i)=>h('label',{},name+' ',h('input',{size:6,readOnly:true,value:label(keys[i]),placeholder:'Press a key',onkeydown:e=>{if(e.key==='Tab')return;e.preventDefault();keys[i]=e.key;e.target.value=label(e.key);localStorage.setItem('keys',JSON.stringify(keys))}})))),
-    h('h2',{textContent:'👆 Swipe gestures'}),bar([['up','⬆️'],['down','⬇️'],['left','⬅️'],['right','➡️']].map(([dir,icon])=>{const sel=h('select',{onchange:()=>{sw[dir]=+sel.value;localStorage.setItem('swipes',JSON.stringify(sw))}},['Off',...RATES].map((t,value)=>h('option',{value,textContent:t})));sel.value=sw[dir];return h('label',{},icon+' ',sel)}))]}
+// [id, what it does, default key]; only changed ones are stored, and they sync like other settings
+const KEYSETS=[['Review',[['edit','Edit card','e'],['suspend','Suspend card','@']]],
+  ['Go to',[['add','Add card','a'],['browse','Browse cards','b'],['decks','Decks','d'],['stats','Statistics','t'],['studyAll','Review all (on Decks)','s'],['sync','Sync','y']]],
+  ['Video',[['vcard','Card at this moment','a'],['vnote','Note at this moment','n'],['vfull','Full screen','f'],['vpanel','Notes and cards','c'],['vplay','Play or pause',' '],['vback','Back 5 seconds','ArrowLeft'],['vfwd','Forward 5 seconds','ArrowRight'],['vback10','Back 10 seconds','j'],['vfwd10','Forward 10 seconds','l'],['vslow','Slower','['],['vfast','Faster',']'],['vloop','Loop last 10 seconds','r'],['vshot','Screenshot','s'],['vpic','Add a picture','p']]],
+  ['Reading',[['link','Card from selected text','l']]]];
+const FIXEDKEYS=[['Undo rating','Ctrl+Z'],['Delete card','Ctrl+Delete'],['Save card','Ctrl+Enter'],['Search','Ctrl+K'],['Card type after selecting','1 2 3 4'],['Card from selection while typing','Alt+L'],['Screenshot while typing a note','Alt+S'],['Picture while typing a note','Alt+P']];
+const keyName=e=>e.key.length===1?e.key.toLowerCase():e.key;
+const bind=id=>prefs('binds',{})[id]??KEYSETS.flatMap(g=>g[1]).find(x=>x[0]===id)[2];
+const keyLabel=k=>({' ':'Space',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓','':'None'})[k]??(k.length===1?k.toUpperCase():k);
+// a button that waits for the next key; Esc or clicking away leaves it as it was
+function keyButton(now,label,set){let waiting=false;const b=h('button',{type:'button',className:'kcap',textContent:keyLabel(now),ariaLabel:'Change the key for '+label}),stop=()=>{waiting=false;b.classList.remove('wait');b.textContent=keyLabel(now)};
+  b.onclick=()=>{waiting=true;b.classList.add('wait');b.textContent='Press a key'};b.onblur=stop;b.onkeyup=e=>e.preventDefault();
+  b.onkeydown=e=>{if(!waiting||e.key==='Tab'||['Shift','Control','Alt','Meta'].includes(e.key))return;e.preventDefault();e.stopPropagation();if(e.key==='Escape'||e.ctrlKey||e.metaKey||e.altKey)return stop();stop();set(keyName(e))};return b}
+
+function shortcutSettings(){const box=h('div',{className:'kbox'}),sw=swipemap();
+  const draw=()=>{const keys=keymap(),line=(name,ctl)=>h('div',{className:'krow'},h('span',{textContent:name}),ctl),card=(title,rows)=>h('section',{className:'kcard'},h('h3',{textContent:title}),...rows);
+    // a key already used in the same place moves to the action that gave up the new one
+    const setBind=(id,k)=>{const group=id[0]==='v'?[KEYSETS[2]]:[KEYSETS[0],KEYSETS[1],KEYSETS[3]],all=group.flatMap(g=>g[1]),old=bind(id),clash=all.find(x=>x[0]!==id&&bind(x[0])===k),m=prefs('binds',{});
+      if(id[0]!=='v'&&Object.values(keys).includes(k))return alert(keyLabel(k)+' is already used for answering cards.');m[id]=k;if(clash)m[clash[0]]=old;localStorage.setItem('binds',JSON.stringify(m));draw()};
+    box.replaceChildren(
+      card('Answering',['Show answer',...RATES].map((name,i)=>line(name,keyButton(keys[i],name,k=>{const old=keys[i],other=Object.keys(keys).find(n=>+n!==i&&keys[n]===k);if(other)keys[other]=old;keys[i]=k;localStorage.setItem('keys',JSON.stringify(keys));draw()})))),
+      ...KEYSETS.map(([title,list])=>card(title,list.map(([id,name])=>line(name,keyButton(bind(id),name,k=>setBind(id,k)))))),
+      card('Fixed',FIXEDKEYS.map(([name,k])=>line(name,h('kbd',{className:'kcap fixed',textContent:k})))),
+      card('Swipe gestures',[['up','Swipe up'],['down','Swipe down'],['left','Swipe left'],['right','Swipe right']].map(([dir,name])=>{const sel=h('select',{onchange:()=>{sw[dir]=+sel.value;localStorage.setItem('swipes',JSON.stringify(sw))}},['Off',...RATES].map((t,value)=>h('option',{value,textContent:t})));sel.value=sw[dir];return line(name,sel)})),
+      h('button',{className:'kreset',textContent:'Reset keys to default',onclick:()=>{if(!confirm('Put all keys back to default?'))return;localStorage.removeItem('binds');localStorage.removeItem('keys');draw()}}))};
+  draw();return[box]}
 
 function resetCards(list,what){if(!confirm('Reset review progress for '+what+'? The cards stay, but become new again. This cannot be undone.'))return false;
   const owners=new Set;list.forEach(({c,owner})=>{Object.keys(c.s).forEach(k=>delete c.s[k]);if(owner.type==='page')owner.blocks.filter(b=>b.s===c.s).forEach(b=>{delete b.due;delete b.days});owners.add(owner)});
@@ -689,14 +736,24 @@ document.addEventListener('paste',e=>{const cd=e.clipboardData,f=[...cd?.files||
   const ta=e.target.closest?.('textarea.rt'),ed=$('.sheet.ed'),occ=ed?.isConnected&&ed.takesImage?.()&&!$('dialog[open]');if(!ta&&!occ)return;e.preventDefault();
   pastedPic(f).then(data=>{if(occ)return ed.onImage(data);const id=add({type:'file',name:'pasted image',data}).id;insertAt(ta,'![]('+id+')')}).catch(()=>alert('That picture could not be pasted.'))});
 
+// reading with a keyboard: a key turns the selected text into a card (with Alt while typing), then 1-4 picks the type, Esc backs out
+function cardKeys(e){if(e.defaultPrevented||e.repeat||e.ctrlKey||e.metaKey||$('dialog[open]'))return;
+  const typing=!!e.target.closest?.('input,textarea,select,[contenteditable="true"]'),seen=el=>el.getClientRects().length>0,take=el=>{e.preventDefault();e.stopPropagation();el.click()};
+  const pickBar=[...document.querySelectorAll('.cardpick')].find(seen);
+  if(pickBar&&!typing&&!e.altKey){const b=e.key==='Escape'?pickBar.querySelector('.nokey'):pickBar.querySelector('[data-key="'+e.key+'"]');if(b)return take(b)}
+  const k=bind('link'),hit=e.altKey?k.length===1&&e.code==='Key'+k.toUpperCase():!typing&&keyName(e)===k;if(!hit)return;
+  const link=[...document.querySelectorAll('.selbar:not([hidden]) .linkb')].find(seen);if(link)take(link)}
+addEventListener('keydown',cardKeys);
+
 // Anki-style keys: card actions while reviewing, screens from the review and Decks
 addEventListener('keydown',e=>{if(e.defaultPrevented||e.repeat||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable="true"]')||$('dialog[open]'))return;
   const inRev=!!rv?.act.isConnected,k=e.key.toLowerCase(),run=fn=>{e.preventDefault();fn()};
   if(e.ctrlKey||e.metaKey){if(inRev&&(k==='delete'||k==='backspace'))run(rv.remove);return}
-  if(inRev&&k==='e')return run(rv.edit);
-  if(inRev&&e.key==='@')return run(rv.suspend);
+  const key=keyName(e);
+  if(inRev&&key===bind('edit'))return run(rv.edit);
+  if(inRev&&key===bind('suspend'))return run(rv.suspend);
   const onDecks=!!$('.deck');if(!onDecks&&!$('.rvh [aria-label="Back"],.rvh [title="Back"]'))return;
-  const go={d:()=>decks(),a:()=>editCard(null),b:()=>browser(),t:()=>stats(),y:()=>{asked=false;sync()},...(onDecks&&{s:()=>study()})}[k];if(go)run(go)});
+  const go=Object.entries({decks:()=>decks(),add:()=>editCard(null),browse:()=>browser(),stats:()=>stats(),sync:()=>{asked=false;sync()},...(onDecks&&{studyAll:()=>study()})}).find(([id])=>bind(id)===key);if(go)run(go[1])});
 
 // Google Drive sync: change files in a hidden app folder of the person's own Drive
 var token,tokenEnds=0,syncing=false;
@@ -885,7 +942,7 @@ const insertAt=(ta,text)=>{ta.setRangeText(text,ta.selectionEnd,ta.selectionEnd,
 // ---- Obsidian-style toolbar: ONE floating bar docked above the keyboard, shared by every text box.
 // Cloze buttons appear in it only while a cloze text box is focused (clozeBar stores them on the box as _cz).
 const dock=h('div',{className:'dock',hidden:true}),czBox=h('span',{className:'czbox'});let dockBuilt,dockTimer;
-const hideDock=()=>{dock.hidden=true;document.body.classList.remove('typing')};
+const hideDock=()=>{if(dock.classList.contains('inline')&&dock.closest('dialog')?.open)return;dock.hidden=true;dock.classList.remove('more');document.body.classList.remove('typing')};
 const undoRedo=c=>{const ta=activeRich;if(!ta?.isConnected)return;ta.focus();document.execCommand(c)};
 // keep the browser's own undo history working when buttons insert text
 const _srt=HTMLTextAreaElement.prototype.setRangeText;
@@ -894,9 +951,17 @@ HTMLTextAreaElement.prototype.setRangeText=function(t,a=this.selectionStart,b=th
     if(document.execCommand('insertText',false,t)){if(mode==='select')this.setSelectionRange(a,a+t.length);else if(mode==='start')this.setSelectionRange(a,a);return}}
   _srt.call(this,t,a,b,mode)};
 let DOCKLIST=[];
+const DOCKICON={undo:'undo',redo:'redo',highlight:'highlighter',hcolor:'palette',attach:'paperclip',record:'mic',bullets:'list',checkbox:'checkbox',quote:'quote',indent:'indent',outdent:'outdent',link:'link',unlink:'unlink',left:'al',center:'ac',right:'ar',justify:'aj',help:'help'};
+for(const [k,d] of Object.entries({undo:'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',redo:'M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3',palette:'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2s0-2.5 2-2.500H18a3 3 0 0 0 3-3c0-5.500-4-10.500-9-10.500zM7.5 11h.01M10 7.5h.01M15 7.5h.01',
+  mic:'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',checkbox:'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8 12l3 3 5-6',quote:'M10 7H6v6h4v0c0 2-1 3-3 4M18 7h-4v6h4c0 2-1 3-3 4',
+  indent:'M4 5h16M11 10h9M11 14h9M4 19h16M4 9l3 3-3 3',outdent:'M4 5h16M11 10h9M11 14h9M4 19h16M7 9l-3 3 3 3',link:'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',
+  unlink:'M9 17l-1 1a4 4 0 0 1-6-6l3-3M15 7l1-1a4 4 0 0 1 6 6l-3 3M8 3v3M3 8h3M16 21v-3M21 16h-3',al:'M4 6h16M4 10h10M4 14h16M4 18h10',ac:'M4 6h16M7 10h10M4 14h16M7 18h10',ar:'M4 6h16M10 10h10M4 14h16M10 18h10',aj:'M4 6h16M4 10h16M4 14h16M4 18h16',
+  help:'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18zM12 11v5M12 8h.01'}))ICONS[k]??=d;
 // the floating bar shows the buttons chosen in Settings > Editor, in the chosen order
 function layoutDock(){const cfg=PG('dockCfg',{order:[],hidden:[]}),ids=DOCKLIST.map(x=>x.id),order=[...cfg.order.filter(i=>ids.includes(i)),...ids.filter(i=>!cfg.order.includes(i))];
-  dock.replaceChildren(czBox,...order.filter(i=>!cfg.hidden.includes(i)).map(i=>DOCKLIST.find(x=>x.id===i).el))}
+  const shown=order.filter(i=>!cfg.hidden.includes(i)),main=new Set(cfg.order.length?shown.slice(0,7):['bold','italic','underline','highlight','bullets','numbers','attach']);
+  dock.replaceChildren(czBox,...shown.map(i=>{const el=DOCKLIST.find(x=>x.id===i).el;el.classList.toggle('extra',!main.has(i));return el}),dockMore)}
+const dockMore=h('button',{type:'button',className:'ic dmore',textContent:'⋯',title:'More tools',ariaLabel:'More tools',onclick:()=>{dock.classList.toggle('more');dock.closest('dialog')?.style.setProperty('--dockh',dock.offsetHeight+'px')}});
 function buildDock(){if(dockBuilt)return;dockBuilt=1;let rec;
   const col=(label,title,make)=>{const i=h('input',{type:'color',value:'#e5484d',onchange:()=>edit((ta,a,b)=>{const sel=ta.value.slice(a,b);ta.setRangeText(make(i.value,sel),a,b,'end')})});return h('label',{className:'ic cbtn',title},label,i)};
   const typeIn=t=>()=>{const ta=activeRich;if(!ta?.isConnected)return;ta.focus();const b=ta.value.slice(0,ta.selectionStart);insertAt(ta,!b||/\s$/.test(b)?t:' '+t)};
@@ -914,12 +979,17 @@ function buildDock(){if(dockBuilt)return;dockBuilt=1;let rec;
     ['clear','Remove formatting',I('⌫','Remove formatting',()=>edit((ta,a,b)=>{const x=a===b?[0,ta.value.length]:[a,b];ta.setRangeText(stripMarks(ta.value.slice(...x)),x[0],x[1],'end')}))],
     ['unlink','Remove link',I('⛓️‍💥','Remove link',()=>edit((ta,a,b)=>{const x=a===b?[0,ta.value.length]:[a,b];ta.setRangeText(ta.value.slice(...x).replace(/\[([^\]]+)\]\(https?:[^)]+\)/g,'$1'),x[0],x[1],'end')}))],
     ['record','Record audio',I('🎙️','Record audio',async e=>{const ta=activeRich,btn=e.currentTarget;if(rec){rec.stop();return}if(!ta)return alert('Tap inside a text box first.');
-      try{const mic=await navigator.mediaDevices.getUserMedia({audio:true}),chunks=[];rec=new MediaRecorder(mic);btn.textContent='⏹️';btn.classList.add('go');rec.ondataavailable=x=>chunks.push(x.data);
-        rec.onstop=async()=>{mic.getTracks().forEach(t=>t.stop());btn.textContent='🎙️';btn.classList.remove('go');rec=null;const f=new File(chunks,'recording.webm',{type:'audio/webm'});insertAt(ta,'[audio:'+add({type:'file',name:f.name,data:await read(f)}).id+']')};rec.start()}catch{rec=null;alert('Microphone is not available or was not allowed.')}})],
+      try{const mic=await navigator.mediaDevices.getUserMedia({audio:true}),chunks=[];rec=new MediaRecorder(mic);btn.replaceChildren(ico('stop',19));btn.classList.add('go');rec.ondataavailable=x=>chunks.push(x.data);
+        rec.onstop=async()=>{mic.getTracks().forEach(t=>t.stop());btn.replaceChildren(ico('mic',19));btn.classList.remove('go');rec=null;const f=new File(chunks,'recording.webm',{type:'audio/webm'});insertAt(ta,'[audio:'+add({type:'file',name:f.name,data:await read(f)}).id+']')};rec.start()}catch{rec=null;alert('Microphone is not available or was not allowed.')}})],
     ['help','Formatting help',I('ⓘ','Formatting help',()=>{const m=modal(h('h2',{textContent:'Formatting'}),h('pre',{textContent:'**bold**  *italic*  __underline__  ~~strike~~\n^sup^  ~sub~  `code`  ==highlight==\n{c:#e5484d|colour}  {h:#ffd54a|highlight colour}\n{abbr:text|full title}   [text](https://link)\n$x^2$  maths (needs internet once)\n- list      1. numbered list\n  two spaces indent\n[center] [left] [right] [justify]\n---  line      ```  code block  ```\n![](id)  picture    [audio:id]  sound\n\nType / for the insert menu, #word for a tag.'}),B('Close',()=>m.remove()))})]];
-  DOCKLIST=defs.map(([id,label,el])=>({id,label,el}));layoutDock();dock.onpointerdown=e=>{if(!e.target.closest('input'))e.preventDefault()}}
+  DOCKLIST=defs.map(([id,label,el])=>({id,label,el}));
+  for(const {id,el} of DOCKLIST){const n=DOCKICON[id];if(!n)continue;el.matches('label')?el.firstChild.replaceWith(ico(n,19)):el.replaceChildren(ico(n,19))}
+  layoutDock();dock.onpointerdown=e=>{if(!e.target.closest('input'))e.preventDefault()}}
 document.addEventListener('focusin',e=>{const ta=e.target;clearTimeout(dockTimer);
-  if(ta.classList?.contains('rt')){buildDock();czBox.replaceChildren(...(ta._cz||[]));(ta.closest('dialog')||document.body).append(dock);dock.hidden=false;document.body.classList.add('typing');ta.closest('dialog')?.style.setProperty('--dockh',dock.offsetHeight+'px')}else if(!dock.contains(ta))hideDock()});
+  if(ta.classList?.contains('rt')){buildDock();czBox.replaceChildren(...(ta._cz||[]));const dlg=ta.closest('dialog');
+    // with a mouse the bar sits above the fields of a dialog, so Save and Cancel stay last; on touch it stays by the keyboard
+    if(dlg&&matchMedia('(hover:hover) and (pointer:fine)').matches){let a=dlg.querySelector('textarea.rt');while(a.parentElement!==dlg)a=a.parentElement;dock.classList.add('inline');if(dock.parentElement!==dlg||dock.nextSibling!==a)dlg.insertBefore(dock,a)}
+    else{dock.classList.remove('inline');(dlg||document.body).append(dock)}dock.hidden=false;document.body.classList.add('typing');ta.closest('dialog')?.style.setProperty('--dockh',dock.offsetHeight+'px')}else if(!dock.contains(ta))hideDock()});
 document.addEventListener('focusout',()=>{clearTimeout(dockTimer);dockTimer=setTimeout(()=>{const a=document.activeElement;if(!a?.classList?.contains('rt')&&!dock.contains(a))hideDock()},200)});
 setInterval(()=>{if(!document.hidden&&!dock.hidden&&(!dock.isConnected||!(document.activeElement?.classList?.contains('rt')||dock.contains(document.activeElement))))hideDock()},1000);
 const richBar=()=>null; // the toolbar is now the shared floating bar above; kept so older call sites still work
@@ -991,7 +1061,7 @@ async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p'
   const sbi=(icon,label,fn)=>h('button',{className:'sbi',onclick:fn},ico(icon,20),h('span',{textContent:label}));
   const had=hadBtn(()=>{const ids=had.ids;doc.getSelection().removeAllRanges();selbar.hidden=true;openSide(null,ids)});
   const selbar=h('div',{className:'bar selbar readera',hidden:true,onpointerdown:e=>e.preventDefault()},sbi('copy','Copy',act(x=>navigator.clipboard.writeText(x.text).catch(()=>alert('Copy was blocked by the browser.')))),
-    sbi('cards','Card',act(openSide)),had);
+    Object.assign(sbi('cards','Card',act(openSide)),{className:'sbi linkb'}),had);
   let pt;const picked=()=>{clearTimeout(pt);pt=setTimeout(()=>{const g=doc?.getSelection();selbar.hidden=!(g&&g.rangeCount&&!g.isCollapsed&&g.toString().trim());if(selbar.hidden)return;
     const r=g.getRangeAt(0),hit=new Set([...doc.querySelectorAll('mark[data-ann]')].filter(m=>touches(r,m)).map(m=>m.dataset.ann));hadShow(had,p,carded(p).map(a=>a.id).filter(id=>hit.has(id)))},80)},
     makeSel=()=>{const g=doc.getSelection();if(!g.rangeCount||g.isCollapsed)return null;const r=g.getRangeAt(0),text=r.toString().trim();if(!text)return null;
@@ -1008,7 +1078,7 @@ async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p'
     p.url&&{q:0,icon:'external',label:'Open the original page',fn:()=>window.open(p.url,'_blank','noopener')}]);
   const split=h('div',{className:'split fill'},h('div',{className:'webwrap'},frame));box.append(head,panel,selbar,split);show(box);
   frame.onload=()=>{doc=frame.contentDocument;win=frame.contentWindow;style=doc.createElement('style');doc.head.append(style);skin();repaint();
-    doc.addEventListener('selectionchange',picked);doc.addEventListener('scroll',()=>{const n=pct();num.textContent=pageText();if(p.last!==n){p.last=n;save(p)}},{passive:true});
+    doc.addEventListener('keydown',cardKeys);doc.addEventListener('selectionchange',picked);doc.addEventListener('scroll',()=>{const n=pct();num.textContent=pageText();if(p.last!==n){p.last=n;save(p)}},{passive:true});
     doc.addEventListener('click',e=>{const m=e.target.closest?.('mark[data-ann]');if(m){e.preventDefault();const a=p.ann.find(x=>x.id===m.dataset.ann);if(a)return openSide(null,a.id)}
       const im=e.target.closest?.('img,video[poster]');if(im&&im.getBoundingClientRect().width>60&&!panel.firstChild){e.preventDefault();return menuDialog('',[{icon:'occlude',label:'Image occlusion',fn:()=>occludeImg(im)}])}
       const l=e.target.closest?.('a[href]');if(l){e.preventDefault();const href=l.getAttribute('href')||'';if(href.startsWith('#'))doc.getElementById(href.slice(1))?.scrollIntoView();else if(/^https?:/.test(l.href))window.open(l.href,'_blank','noopener')}});
@@ -1936,15 +2006,17 @@ const PRIO=['None','Low','Medium','High'];
 // the running timer is noted on this device, so a refresh carries on from the same place
 let dropTimer;
 function restoreTimer(){const v=PG('ftimer',null),t=v&&items.get(v.id);if(t&&!t.deleted)focusTimer(t,v);else localStorage.removeItem('ftimer')}
+// "60 min", or what is still to do once some has been focused
+const durText=t=>{const left=Math.max(0,Math.ceil(t.dur-(t.focus||0)));return!t.focus||t.done?t.dur+' min':left?left+' of '+t.dur+' min left':t.dur+' min · time done'};
 function focusTimer(t,saved){dropTimer?.();keepAwake(true);// pomodoro: 25 min focus, 5 min break, 15 after every fourth; pom is null for a plain timer
-  let pom=saved?saved.pom||null:PG('pomo',false)?{n:0,brk:false}:null;const cfg=()=>({f:25,s:5,l:15,n:4,...PG('pomoCfg',{})}),span=()=>{const c=cfg();return(!pom?t.dur||25:!pom.brk?c.f:pom.n%c.n?c.s:c.l)*60};
+  let pom=saved?saved.pom||null:PG('pomo',false)?{n:0,brk:false}:null;const cfg=()=>({f:25,s:5,l:15,n:4,...PG('pomoCfg',{})}),span=()=>{const c=cfg();if(pom)return(!pom.brk?c.f:pom.n%c.n?c.s:c.l)*60;const need=(t.dur||25)*60,used=t.dur?Math.round((t.focus||0)*60):0;return used<need?need-used:need};
   let total=saved?.total||span(),left=saved?.left??total,run=saved?.run??true,mini=false;
   const keep=()=>PS('ftimer',{id:t.id,total,left,run,mini,pom}),forget=()=>{clearInterval(tm);localStorage.removeItem('ftimer');dropTimer=null};const disp=h('div',{className:'fclock'}),pt=h('b'),
     clock_=()=>left>0?String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0'):'Time is up',
     // the small pill counts whole minutes, so nothing moves on screen until the last minute
     short_=()=>left>60?Math.ceil(left/60)+'m':left>0?left+'s':'Time is up',
     show_=()=>{disp.textContent=clock_();const v=short_();if(pt.textContent!==v)pt.textContent=v},
-    log=()=>{const mins=Math.round((total-left)/60);if(mins>0&&!pom?.brk){t.focus=(t.focus||0)+mins;save(t,1)}left=total};
+    log=()=>{const mins=(total-left)/60;if(left<total&&!pom?.brk){t.focus=Math.round(((t.focus||0)+mins)*100)/100;save(t,1)}left=total};
   const ib=(icon,label,fn,cls)=>{const b=B('',fn,cls),sp=h('span',{textContent:label});b.append(ico(icon,16),sp);b.sp=sp;b.ic=()=>b.firstChild;return b};
   const pb=ib('pause','Pause',()=>toggle()),
     toggle=()=>{run=!run;pb.sp.textContent=run?'Pause':'Resume';pb.firstChild.replaceWith(ico(run?'pause':'play',16));pill.classList.toggle('paused',!run);keep()};
@@ -1955,10 +2027,16 @@ function focusTimer(t,saved){dropTimer?.();keepAwake(true);// pomodoro: 25 min f
     // a break starts by itself; the next focus round waits for Resume
     advance=()=>{if(pom.brk){pom.brk=false;load();setRun(false)}else{log();pom.n++;pom.brk=true;load();setRun(true)}},
     beep=()=>{try{const a=new AudioContext,g=a.createGain();g.gain.value=.15;g.connect(a.destination);[0,.35,.7].forEach(at=>{const o=a.createOscillator();o.frequency.value=880;o.connect(g);o.start(a.currentTime+at);o.stop(a.currentTime+at+.2)});setTimeout(()=>a.close(),1500)}catch{}},
+    // five more minutes, also after the time is up; only the time actually spent gets logged
+    more=ib('plus','5 min',()=>{const was=left<=0;total+=300;left+=300;disp.classList.remove('end');pill.classList.remove('end');show_();if(was)setRun(true);keep()},'fmore'),
     skip=ib('play','Skip break',()=>{advance();setRun(true)}),
     pomB=ib('refresh','Pomodoro',()=>{log();pom=pom?null:{n:0,brk:false};PS('pomo',!!pom);load()}),
     // own lengths: a round that has not started takes them at once, otherwise from the next one
-    cfgBox=h('details',{className:'pomcfg'},h('summary',{textContent:'Pomodoro lengths'}),h('div',{},[['f','Focus (min)',180],['s','Short break',60],['l','Long break',120],['n','Rounds before long',12]].map(([k,name,max])=>h('label',{},h('span',{textContent:name}),h('input',{type:'number',min:1,max,value:cfg()[k],onchange:e=>{const fresh=left===total,v=Math.min(max,Math.max(1,Math.round(+e.target.value)||cfg()[k]));e.target.value=v;PS('pomoCfg',{...cfg(),[k]:v});if(fresh)load();else label_()}})))));
+    sum=h('small'),sumUp=()=>{const c=cfg();sum.textContent=c.f+' / '+c.s+' min · '+c.l+' after '+c.n},
+    stepper=([k,name,max])=>{const inp=h('input',{type:'number',inputMode:'numeric',min:1,max,value:cfg()[k],ariaLabel:name}),set=x=>{const fresh=left===total,v=Math.min(max,Math.max(1,Math.round(+x)||cfg()[k]));inp.value=v;PS('pomoCfg',{...cfg(),[k]:v});sumUp();if(fresh)load();else label_()};
+      inp.onchange=()=>set(inp.value);const key=(txt,d)=>h('button',{type:'button',textContent:txt,ariaLabel:(d<0?'Less: ':'More: ')+name,onclick:()=>set(cfg()[k]+d)});
+      return h('div',{className:'pstep'},h('span',{textContent:name}),h('div',{},key('−',-1),inp,key('+',1)))},
+    cfgBox=(sumUp(),h('details',{className:'pomcfg'},h('summary',{},h('span',{textContent:'Lengths'}),sum),h('div',{},[['f','Focus',180],['s','Short break',60],['l','Long break',120],['n','Rounds',12]].map(stepper))));
   show_();const tm=setInterval(()=>{if(!run||left<=0)return;left--;show_();keep();if(left===0){navigator.vibrate?.([300,150,300]);if(pom){beep();return advance()}disp.classList.add('end');pill.classList.add('end')}},1000);
   const minimize=()=>{mini=true;keep();m.close();document.body.append(pill)},expand=()=>{mini=false;keep();pill.remove();document.body.append(m);m.showModal()};
   const fill=h('i'),plab=h('small'),subsBox=h('div',{className:'fsubs'}),
@@ -1969,7 +2047,7 @@ function focusTimer(t,saved){dropTimer?.();keepAwake(true);// pomodoro: 25 min f
   const tick=h('button',{className:'ftick',title:'Mark task complete',ariaLabel:'Mark task complete',onclick:finish},ico('check',22));
   const notes=h('textarea',{rows:3,placeholder:'Notes',value:t.notes||'',oninput:e=>{t.notes=e.target.value;save(t,1)}});
   upd();drawSubs();
-  const m=modal(h('div',{className:'fhead'},h('div',{},phase,h('h2',{textContent:t.text}),t.first&&h('small',{textContent:'First step: '+t.first})),tick),disp,
+  const m=modal(h('div',{className:'fhead'},h('div',{},phase,h('h2',{textContent:t.text}),t.first&&h('small',{textContent:'First step: '+t.first})),tick),disp,more,
     h('div',{className:'pbar fprog'},fill),plab,bar(pb,ib('minimize','Minimize',minimize),ib('stop','Stop',()=>m.close()),pomB,skip),cfgBox,
     (t.subs||[]).length?h('div',{className:'fsec'},h('b',{textContent:'Subtasks'}),subsBox):null,h('div',{className:'fsec'},h('b',{textContent:'Notes'}),notes));
   m.addEventListener('cancel',e=>{e.preventDefault();minimize()});
@@ -1980,7 +2058,7 @@ function focusTimer(t,saved){dropTimer?.();keepAwake(true);// pomodoro: 25 min f
   dropTimer=()=>{forget();log();mini=false;pill.remove();if(m.open)m.close()};
   if(saved){if(!run){pb.sp.textContent='Resume';pb.firstChild.replaceWith(ico('play',16));pill.classList.add('paused')}if(left<=0){disp.classList.add('end');pill.classList.add('end')}if(saved.mini)minimize()}label_();keep();return m}
 // ---------- task resources: files, pages and videos attached to a task, with progress
-const progOf=i=>!i||i.deleted?0:i.type==='pdf'?(i.pages&&i.last?Math.min(1,i.last/i.pages):0):i.type==='video'?(i.dur&&i.last?Math.min(1,i.last/i.dur):0):Math.min(1,(i.last||0)/100);
+const progOf=i=>!i||i.deleted?0:i.type==='page'?(PG('paperpct',{})[i.id]||0)/100:i.type==='pdf'?(i.pages&&i.last?Math.min(1,i.last/i.pages):0):i.type==='video'?(i.dur&&i.last?Math.min(1,i.last/i.dur):0):Math.min(1,(i.last||0)/100);
 const taskProg=t=>{const r=(t.res||[]).map(id=>items.get(id)).filter(i=>i&&!i.deleted);return r.length?r.reduce((a,i)=>a+progOf(i),0)/r.length:null};
 let quietImport=false;
 async function importQuiet(x){if(/\.pdf$/i.test(x.name)){const sv=add({type:'file',name:x.name,data:await read(x)});return[addTo('',{type:'pdf',name:x.name,src:sv.id,marks:[],hl:[]}).id]}
@@ -2008,6 +2086,7 @@ function todoSheet(t,after){const fire=()=>{save(t,1);after?.()},row=(l,el)=>h('
     row('Date',h('input',{type:'date',value:t.due||'',onchange:e=>{t.due=e.target.value;fire()}})),
     row('Time',h('input',{type:'time',value:t.time||'',onchange:e=>{t.time=e.target.value;fire()}})),
     row('Duration',selectOf([[0,'None'],...[5,10,15,20,25,30,45,60,90,120].map(n=>[n,n+' min'])],t.dur||0,v=>{t.dur=+v;fire()})),
+    t.focus>0&&row('Focused',(()=>{const b=B(Math.round(t.focus)+' min · Reset',()=>{t.focus=0;fire();b.closest('.trow, label, div').remove()});return b})()),
     row('Project',(()=>{const i=h('input',{value:t.project||'',placeholder:'None',onchange:e=>{t.project=e.target.value.trim();fire()}});i.setAttribute('list','tprojects');return i})()),h('datalist',{id:'tprojects'},projects.map(p=>h('option',{value:p}))),
     row('Priority',selectOf(PRIO.map((l,i)=>[i,l]),t.prio||0,v=>{t.prio=+v;fire()})),
     row('Labels',h('input',{value:(t.labels||[]).join(', '),placeholder:'None',onchange:e=>{t.labels=e.target.value.split(',').map(x=>x.trim()).filter(Boolean);fire()}})),
@@ -2015,14 +2094,16 @@ function todoSheet(t,after){const fire=()=>{save(t,1);after?.()},row=(l,el)=>h('
     h('h3',{className:'sec',textContent:'Subtasks'}),subs,subIn,
     h('h3',{className:'sec',textContent:'Notes'}),h('textarea',{rows:4,placeholder:'Add a note',value:t.notes||'',oninput:e=>{t.notes=e.target.value;fire()}}),
     bar(done,B('Start focus',()=>{m.close();focusTimer(t)}),B('Delete',()=>{if(confirm('Delete this task?')){t.deleted=true;fire();m.close()}}),B('Close',()=>m.close()))));
-  m.classList.add('tmodal');m.addEventListener('close',()=>after?.());drawSubs();drawRes();return m}
+  m.classList.add('tmodal');m.addEventListener('close',()=>after?.());
+  const outside=e=>{const r=m.getBoundingClientRect();return e.target===m&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};let downOut=false;
+  m.addEventListener('pointerdown',e=>downOut=outside(e));m.addEventListener('click',e=>{if(downOut&&outside(e))m.close();downOut=false});drawSubs();drawRes();return m}
 const calSt={};
 function todoPage(){let f=PG('tfilter','today');const input=h('input',{className:'pill',placeholder:'Add a task…',enterKeyHint:'done'}),list=h('div',{className:'tasks'}),tabs=h('div',{className:'tabs2'}),head=h('div',{className:'thead'});
   const T=()=>ymd(new Date),mine=()=>live('todo'),paper=()=>live('page').flatMap(p=>p.blocks.filter(b=>/^\s*(?:[-*+]\s+)?\[( |x)\]/.test(b.t)).map(b=>({p,b})));
   const addIt=()=>{const t=input.value.trim();if(!t)return;add({type:'todo',text:t,done:false,due:f==='today'?T():f==='cal'?(calSt.sel||T()):'',made:Date.now()});input.value='';fill()};
   input.onkeydown=e=>{if(e.key==='Enter')addIt()};
   const byTime=(a,b)=>(a.time||'99').localeCompare(b.time||'99')||(b.prio||0)-(a.prio||0)||a.made-b.made;
-  const row=(t,late)=>{const mins=t.dur?t.dur+' min':'',proj=t.project&&h('span',{className:'tp'},h('i',{className:'pdot'}),t.project),sub=(t.subs||[]).length&&(t.subs.filter(s=>s.done).length+'/'+t.subs.length);
+  const row=(t,late)=>{const mins=t.dur?durText(t):'',proj=t.project&&h('span',{className:'tp'},h('i',{className:'pdot'}),t.project),sub=(t.subs||[]).length&&(t.subs.filter(s=>s.done).length+'/'+t.subs.length);
     const meta=h('small',{className:'tmeta'},...[late&&t.due&&h('span',{className:'late',textContent:'Since '+dshort(t.due)}),f!=='today'&&f!=='cal'&&!late&&t.due&&h('span',{textContent:dshort(t.due)}),mins&&h('span',{textContent:mins}),sub&&h('span',{textContent:'☑ '+sub}),taskProg(t)!=null&&h('span',{textContent:'📎 '+t.res.length+' · '+Math.round(taskProg(t)*100)+'%'}),(t.prio>0)&&h('span',{className:'pr'+t.prio,textContent:PRIO[t.prio]}),proj].filter(Boolean).flatMap((x,i)=>i?[' · ',x]:[x]));
     if(proj)proj.firstChild.style.background='hsl('+hue(t.project)+' 65% 55%)';
     return h('div',{className:'trow tcard'+(t.done?' done':'')+(late?' over':'')},h('input',{type:'checkbox',className:'tcheck',checked:!!t.done,onchange:e=>{t.done=e.target.checked;t.at=Date.now();save(t,1);fill()}}),
@@ -2093,7 +2174,7 @@ const doCover=async(i,cover)=>{if(i.cover||i.deleted||!globalThis.pdfjsLib)retur
     const pdf=await pdfjsLib.getDocument({data:await(await fetch(d)).arrayBuffer(),isEvalSupported:false}).promise,pg=await pdf.getPage(1),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:170/v0.width}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;
     await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;i.cover=c.toDataURL('image/jpeg',.7);i.pages=pdf.numPages;save(i,1);pdf.destroy();if(cover.isConnected)cover.replaceChildren(h('img',{src:i.cover,alt:''}))}catch{}};
 function bookRow(i,refresh){const isV=i.type==='video',bytes=sizeOf(items.get(i.src))*.75,size=isV?'':bytes>1e6?(bytes/1e6).toFixed(1)+' MB':Math.max(1,Math.round(bytes/1e3))+' KB',fmt=isV?'YouTube':i.type==='pdf'?'PDF':i.fmt==='pptx'?'PPTX':i.fmt==='docx'?'DOCX':'HTML',
-    pct=isV?Math.round(progOf(i)*100):i.type==='pdf'?(i.pages&&i.last?Math.min(100,Math.round(i.last/i.pages*100)):0):(i.last||0),cover=isV?thumbEl(i,'cover wide'):h('div',{className:'cover t-'+i.type});
+    pct=isV?Math.round(progOf(i)*100):i.type==='pdf'?(i.pages&&i.last?Math.min(100,Math.round(i.last/i.pages*100)):0):i.type==='page'?Math.round(progOf(i)*100):(i.last||0),cover=isV?thumbEl(i,'cover wide'):h('div',{className:'cover t-'+i.type});
   if(!isV){if(i.cover)cover.append(h('img',{src:i.cover,alt:''}));else{cover.append(h('span',{className:'cx',textContent:fmt}));if(i.type==='pdf')coverChain=coverChain.then(()=>doCover(i,cover))}}
   const star=I('star','Favorite',()=>{i.fav=!i.fav;save(i,1);drawNav();refresh()});star.classList.toggle('on',!!i.fav);
   return h('div',{className:'tile book'+(isV?' wide':'')},h('button',{className:'cvb',onclick:()=>open(i),ariaLabel:'Open'},cover),h('button',{className:'name',onclick:()=>open(i)},h('b',{textContent:nameOf(i)}),h('small',{textContent:fmt+(size?', '+size:'')+(pct?' · '+pct+'%':'')}),pct>0&&h('div',{className:'pbar'},h('i',{style:'width:'+pct+'%'}))),
