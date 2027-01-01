@@ -1,4 +1,4 @@
-const APP_VERSION=143;
+const APP_VERSION=147;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -122,7 +122,7 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
   let sel=null;const had=hadBtn(()=>{selbar.hidden=true;getSelection().removeAllRanges();openSide(null,had.ids)});
   const selbar=h('div',{className:'bar selbar',hidden:true,onpointerdown:e=>e.preventDefault()},B('Copy',()=>{navigator.clipboard?.writeText(sel.text).catch(()=>{});selbar.hidden=true}),
     B('Link to card',()=>{const x=sel;selbar.hidden=true;getSelection().removeAllRanges();openSide({p:0,text:x.text,pre:x.pre})},'go tocard'),
-    B('Blank',()=>{const x=sel,parts=selParts(),el=document.activeElement;selbar.hidden=true;getSelection().removeAllRanges();if(el===mdArea)el.setSelectionRange(el.selectionEnd,el.selectionEnd);instantCloze(p,{p:0,text:x.text,pre:x.pre},parts,repaintNotes)},'toblank'),
+    B('Cloze',()=>{const x=sel,parts=selParts(),el=document.activeElement;selbar.hidden=true;getSelection().removeAllRanges();if(el===mdArea)el.setSelectionRange(el.selectionEnd,el.selectionEnd);instantCloze(p,{p:0,text:x.text,pre:x.pre},parts,repaintNotes)},'toblank'),
     Object.assign(I('link','Link to a note',()=>{const x=sel;selbar.hidden=true;getSelection().removeAllRanges();linkNote(p,{p:0,text:x.text,pre:x.pre},repaintNotes)}),{className:'ic tonote'}),
     had);
   // the selection with the rest of its line or paragraph, for the instant cloze
@@ -580,7 +580,7 @@ async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'O
   const had=hadBtn(()=>{const ids=had.ids;getSelection().removeAllRanges();selbar.hidden=true;openSide(null,ids)});
   const selbar=h('div',{className:'bar selbar readera',hidden:true,onpointerdown:e=>e.preventDefault()},sbi('copy','Copy',act(x=>navigator.clipboard.writeText(x.text).catch(()=>alert('Copy was blocked by the browser.')))),
     Object.assign(sbi('cards','Card',act(openSide)),{className:'sbi tocard'}),
-    Object.assign(sbi('pencil','Blank',()=>{const x=sel,w=wraps[x.p-1],layer=w?.querySelector('.textLayer'),parts=layer&&around(layer,x.range);getSelection().removeAllRanges();selbar.hidden=true;instantCloze(p,{p:x.p,text:x.text,rects:x.rects},parts,repaint)}),{className:'sbi toblank'}),
+    Object.assign(sbi('pencil','Cloze',()=>{const x=sel,w=wraps[x.p-1],layer=w?.querySelector('.textLayer'),parts=layer&&around(layer,x.range);getSelection().removeAllRanges();selbar.hidden=true;instantCloze(p,{p:x.p,text:x.text,rects:x.rects},parts,repaint)}),{className:'sbi toblank'}),
     Object.assign(sbi('link','Note',act(x=>linkNote(p,{p:x.p,text:x.text,rects:x.rects},repaint))),{className:'sbi tonote'}),had);
   let pt;const picked=()=>{clearTimeout(pt);pt=setTimeout(pick1,70)},pick1=()=>{const g=getSelection(),text=g.toString().trim(),w=g.anchorNode?.parentElement?.closest('.pages .wrap');selbar.hidden=!(text&&w);if(selbar.hidden)return;keyHint(selbar.querySelector('.tocard'));
     const q=w.getBoundingClientRect(),rects=[...g.getRangeAt(0).getClientRects()].filter(r=>r.width&&r.top>=q.top&&r.bottom<=q.bottom+2).map(r=>({x:(r.left-q.left)/q.width,y:(r.top-q.top)/q.height,w:r.width/q.width,h:r.height/q.height}));sel={p:w.n,text,rects,range:g.getRangeAt(0).cloneRange()};keyHint(selbar.querySelector('.toblank'),false,'quick');
@@ -835,9 +835,9 @@ function mentions(p){const has=wikiTo(p.title),out=[];
   return out}
 // an existing card (say, one made on the Decks screen) gets its place in this document
 function attachCard(src,ann,done){const q=h('input',{type:'search',placeholder:'Search your cards'}),list=h('div',{className:'rlist'});
-  const draw=()=>{const k=q.value.trim().toLowerCase(),c=live('card').filter(c=>!alive(c.ref)&&((c.front||'')+' '+(c.back||'')).toLowerCase().includes(k)).slice(0,50);
-    list.replaceChildren(...(c.length?c.map(c=>h('button',{className:'mi',onclick:()=>{m.close();ann.id||=crypto.randomUUID();src.ann||=[];if(!ann.box&&!src.ann.includes(ann))src.ann.push(ann);save(src,1);
-      Object.assign(c,{ref:src.id,mark:ann.id,quote:ann.text,rects:ann.rects,at:ann.p});save(c,1);done()}},h('b',{textContent:stripMarks(c.front||'Image card').replace(/\s+/g,' ').slice(0,90)}))):[h('small',{textContent:'No unattached cards match.'})]))};
+  const draw=()=>{const k=q.value.trim().toLowerCase(),c=live('card').filter(c=>((c.front||'')+' '+(c.back||'')).toLowerCase().includes(k)).sort((a,b)=>!!alive(a.ref)-!!alive(b.ref)).slice(0,50),where=c=>{const x=alive(c.ref);return x?(x===src?'Linked in this document':'Linked to '+nameOf(x)):''};
+    list.replaceChildren(...(c.length?c.map(c=>h('button',{className:'mi',onclick:()=>{if(where(c)&&!confirm('This card is already linked. Move its link to the selected text?'))return;m.close();ann.id||=crypto.randomUUID();src.ann||=[];if(!ann.box&&!src.ann.includes(ann))src.ann.push(ann);save(src,1);
+      Object.assign(c,{ref:src.id,mark:ann.id,quote:ann.text,rects:ann.rects,at:ann.p});save(c,1);done()}},h('b',{textContent:stripMarks(c.front||'Image card').replace(/\s+/g,' ').slice(0,90)}),...(where(c)?[h('small',{textContent:where(c)})]:[]))):[h('small',{textContent:'No cards match.'})]))};
   q.oninput=draw;const m=modal(h('h3',{textContent:'Attach an existing card'}),q,list,bar(B('Cancel',()=>m.close())));draw();setTimeout(()=>q.focus(),50)}
 // reading with a keyboard: a key turns the selected text into a card (with Alt while typing), then 1-4 picks the type, Esc backs out
 // shortcut hints show only with a keyboard: a computer, or once a plugged-in one has been used (on-screen keyboards send no key codes)
@@ -1202,7 +1202,7 @@ async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p'
   const had=hadBtn(()=>{const ids=had.ids;doc.getSelection().removeAllRanges();selbar.hidden=true;openSide(null,ids)});
   const selbar=h('div',{className:'bar selbar readera',hidden:true,onpointerdown:e=>e.preventDefault()},sbi('copy','Copy',act(x=>navigator.clipboard.writeText(x.text).catch(()=>alert('Copy was blocked by the browser.')))),
     Object.assign(sbi('cards','Card',act(openSide)),{className:'sbi tocard'}),
-    Object.assign(sbi('pencil','Blank',()=>{const g=doc.getSelection(),r=g.rangeCount&&g.getRangeAt(0).cloneRange(),x=makeSel(),parts=r&&around(blockOf(r),r);g.removeAllRanges();selbar.hidden=true;if(x)instantCloze(p,x,parts,repaint)}),{className:'sbi toblank'}),
+    Object.assign(sbi('pencil','Cloze',()=>{const g=doc.getSelection(),r=g.rangeCount&&g.getRangeAt(0).cloneRange(),x=makeSel(),parts=r&&around(blockOf(r),r);g.removeAllRanges();selbar.hidden=true;if(x)instantCloze(p,x,parts,repaint)}),{className:'sbi toblank'}),
     Object.assign(sbi('link','Note',act(x=>linkNote(p,x,repaint))),{className:'sbi tonote'}),had);
   let pt;const picked=()=>{clearTimeout(pt);pt=setTimeout(()=>{const g=doc?.getSelection();selbar.hidden=!(g&&g.rangeCount&&!g.isCollapsed&&g.toString().trim());if(selbar.hidden)return;keyHint(selbar.querySelector('.tocard'));keyHint(selbar.querySelector('.toblank'),false,'quick');
     const r=g.getRangeAt(0),hit=new Set([...doc.querySelectorAll('mark[data-ann]')].filter(m=>touches(r,m)).map(m=>m.dataset.ann));hadShow(had,p,carded(p).map(a=>a.id).filter(id=>hit.has(id)))},80)},
@@ -2194,7 +2194,7 @@ function focusTimer(t,saved){dropTimer?.();keepAwake(true);// pomodoro: 25 min f
   const minimize=()=>{mini=true;keep();m.close();document.body.append(pill)},expand=()=>{mini=false;keep();pill.remove();document.body.append(m);m.showModal()};
   const fill=h('i'),plab=h('small'),subsBox=h('div',{className:'fsubs'}),
     pct=()=>{const tp=taskProg(t),sb=t.subs||[];return tp!=null?tp:sb.length?sb.filter(x=>x.done).length/sb.length:t.done?1:0},
-    upd=()=>{const p=Math.round(pct()*100),sb=t.subs||[];fill.style.width=p+'%';plab.textContent=p+'% complete'+(sb.length?' · '+sb.filter(x=>x.done).length+'/'+sb.length+' subtasks':'')},
+    upd=()=>{const p=Math.round(pct()*100),sb=t.subs||[];fill.style.width=p+'%';const none=taskProg(t)==null&&!sb.length;plab.hidden=none;plab.textContent=p+'% complete'+(sb.length?' · '+sb.filter(x=>x.done).length+'/'+sb.length+' subtasks':'')},
     drawSubs=()=>{subsBox.replaceChildren(...(t.subs||[]).map(x=>h('label',{className:'opt'+(x.done?' done':'')},h('input',{type:'checkbox',checked:!!x.done,onchange:e=>{x.done=e.target.checked;save(t,1);drawSubs();upd()}}),h('span',{textContent:x.t}))))};
   const finish=()=>{log();t.done=true;t.at=Date.now();save(t,1);m.close()};
   const tick=h('button',{className:'ftick',title:'Mark task complete',ariaLabel:'Mark task complete',onclick:finish},ico('check',22));

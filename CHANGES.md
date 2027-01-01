@@ -1,9 +1,22 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v143` → `kintsu-v144`) and name the zip with the same number.
+(e.g. `kintsu-v147` → `kintsu-v148`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v147
+- The selection menu's "Blank" button is now "Cloze" (same C shortcut).
+
+## v146
+- Fixed a gap left at the bottom of screens after typing in a paper (the toolbar space now applies only while a writing box is on screen).
+- Reader page number sits inside the reader, no longer over the sidebar buttons.
+
+## v145
+- Attach an existing card: search now lists every matching card. Already-linked ones show where they are linked, sit after the free ones, and ask before the link is moved.
+
+## v144
+- Focus timer: the "% complete" bar is hidden when the task has no attachments or subtasks to measure.
 
 ## v143
 - Undo/redo (toolbar, Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y) in card and paper boxes is now Kintsu's own history, so it also undoes formatting, cloze, hint and other button changes.

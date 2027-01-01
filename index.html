@@ -57,7 +57,7 @@ body.kb{padding-bottom:0}body.kb dialog{margin:var(--vt,0px) auto auto}@media(ma
 .dock{position:fixed;left:8px;right:8px;bottom:8px;z-index:200;display:flex;gap:2px;align-items:center;overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:5px 8px;box-shadow:0 4px 18px #000a;scrollbar-width:none;touch-action:pan-x}
 .dock::-webkit-scrollbar{display:none}.dock[hidden]{display:none}.dock>*{flex:none}.czbox{display:contents}dialog .dock{bottom:calc(8px + var(--kbh,0px))}
 .dock .ic{border:0;background:none;font-size:1.15rem;min-width:44px;padding:8px 6px}.dock .cbtn{border:0}.dock .cz{border:1px solid var(--acc);border-radius:14px;font-size:.9rem;padding:6px 10px;margin-right:4px}
-body.typing main{padding-bottom:90px}body.typing dialog{padding-bottom:90px}
+body.typing main:has(textarea.rt){padding-bottom:90px}body.typing dialog{padding-bottom:90px}
 #tray[hidden]{display:none}.thead{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px;box-shadow:0 4px 18px #0008}.thead progress{flex:1;min-width:50px}.thead .ic{padding:2px 8px;min-width:0}
 #tray.min{width:auto;max-width:220px;align-self:flex-end}#tray.min .tlist{display:none}#tray.min .thead{cursor:pointer;padding:4px 8px}#tray.min .thead progress{flex:none;width:56px}#tray.bad .thead{border-color:#d9534f}.tlist{display:flex;flex-direction:column;gap:8px}
 .tb2{gap:4px}.tb2 .ic{min-width:34px;padding:4px 6px;font-size:.9rem}.cbtn{position:relative;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid var(--line);border-radius:9px;background:var(--card)}.cbtn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
@@ -577,6 +577,10 @@ mark.plink{background:none;color:inherit;border-bottom:2px solid #6ea8ff;cursor:
 body.haskbd .browsekeys{display:flex;gap:18px;justify-content:center;margin-top:12px;font-size:.8rem;color:var(--mute)}.browsekeys{display:none}.browsekeys kbd{border:1px solid currentColor;border-radius:5px;padding:1px 6px;font-family:ui-monospace,monospace}
 a.ksrc{display:inline-flex;vertical-align:middle;margin-left:6px;padding:2px;color:var(--acc)}
 .backlinks details.bl>summary{display:inline-flex;gap:6px;align-items:center;list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.85rem;color:var(--mute)}.backlinks details.bl>summary::-webkit-details-marker{display:none}
+.fprog:has(+small[hidden]){display:none}
+.rlist .mi small{display:block;margin:2px 0 0;padding:0;font-size:12px}
+.reader{position:relative}
+.reader .pgpill{position:absolute}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>
