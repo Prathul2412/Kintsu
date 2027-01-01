@@ -1,4 +1,4 @@
-const APP_VERSION=116;
+const APP_VERSION=123;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -14,7 +14,7 @@ async function fileData(id){const it=items.get(id);if(!it)return;if(!it.off)retu
   const d=(await req(store('items').get(id)))?.data;if(d){fcache.set(id,d);if(fcache.size>2)fcache.delete(fcache.keys().next().value)}return d}
 const withData=async it=>{if(!it.off)return it;const o={...it,data:await fileData(it.id)};delete o.off;delete o.size;return o};
 const meta=(k,v)=>v===undefined?req(store('meta').get(k)):req(store('meta','readwrite').put(v,k));
-function save(it,now){if(it.type==='card')fixCardKind(it);pokeSync();if(it.type==='file'&&it.data)setTimeout(()=>trim(it),3000);it.rev=last=Math.max(Date.now(),last+1);items.set(it.id,it);clearTimeout(timers[it.id]);
+function save(it,now){if(it.type==='card')fixCardKind(it);if(it.type==='todo'&&it.done&&!it.deleted)setTimeout(dayDone,300);pokeSync();if(it.type==='file'&&it.data)setTimeout(()=>trim(it),3000);it.rev=last=Math.max(Date.now(),last+1);items.set(it.id,it);clearTimeout(timers[it.id]);
   const w=()=>(it.off?withData(it).then(o=>req(store('items','readwrite').put(o))):req(store('items','readwrite').put(it))).catch(e=>alert('Save failed: '+e.message));now?w():timers[it.id]=setTimeout(w,300)}
 var pokeT;function pokeSync(){clearTimeout(pokeT);pokeT=setTimeout(()=>{if(db&&!syncing&&opt('autosync',1)&&localStorage.getItem('signed')&&localStorage.getItem('cid'))sync(true)},10000)}
 const add=o=>{o.id=crypto.randomUUID();save(o,1);return o};
@@ -408,7 +408,7 @@ function editCard(c,folder='',img,more={}){const d=c?structuredClone(c):{type:'c
     add(d);cardList(d.folder)};
   show(c?tools(c):h('div',{className:'bar top'},I('arrow-left','Back',()=>goBack(()=>library(folder))),h('h2',{textContent:'Add'})),h('div',{className:'sheet ed'},
     h('div',{className:'edtop'},h('label',{},h('span',{textContent:'Type'}),sel),deckPick(d,'Default')),body,status,
-    h('div',{className:'edfoot'},B('Close',()=>goBack(()=>library(folder))),B(c?'Save':'Add',()=>done(true),'go'))));draw()}
+    h('div',{className:'edfoot'},B('Close',()=>goBack(()=>library(folder))),B(c?'Save':'Add',()=>done(true),'go'))));body.parentElement.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();done(true)}};body.parentElement.takesImage=()=>d.kind==='image';body.parentElement.onImage=data=>{pic=data;d.boxes=[];draw()};draw()}
 const keysOf=c=>c.kind==='reverse'?['f','r']:c.kind==='cloze'?[...new Set([...c.front.matchAll(/\{\{c(\d+)::/g)].map(m=>m[1]))]:c.kind==='image'?[...new Set(c.boxes.map(boxKey))]:['f'];
 function cardsIn(folder,paper){const under=i=>!folder||i&&(i.folder===folder||under(items.get(i.folder)));
   const cs=paper?[...(paper.type==='page'?lineCards(paper):[]),...live('card').filter(c=>items.get(c.folder)?.of===paper.id).map(c=>({...c,owner:c}))]:[...live('card').filter(under).map(c=>({...c,s:c.s,owner:c})),...live('page').filter(under).flatMap(lineCards)];
@@ -428,7 +428,7 @@ function study(folder='',all,paper,gate){const out=(...k)=>gate?gate.el.replaceC
   const undo=()=>{const u=past.pop();if(!u)return;if(shown)q.unshift(shown);if(u.again){const i=q.lastIndexOf(u.x);if(i>=0)q.splice(i,1)}
     if(!all?.preview){const {c,key,owner}=u.x;u.prev?c.s[key]=u.prev:delete c.s[key];save(owner,1)}q.unshift(u.x);next()};
   const next=()=>{const x=q.shift();shown=x;shownAt=Date.now();if(!x&&gate)return gate.el.remove();if(!x)return out(h('div',{className:'bar top rvh'},I('arrow-left','Back',()=>goBack(()=>decks())),h('b',{className:'rvt',textContent:stitle})),h('div',{className:'sheet'},h('h2',{textContent:'Congratulations!'}),h('p',{textContent:'You have finished these cards for now.'}),bar(B('Back to decks',()=>goBack(()=>decks()),'go'),B('Custom study',()=>customStudy(folder,paper)),past.length>0&&B('Undo last rating',undo))));
-    const {c,key,owner}=x,k=c.kind,edit=I('pencil','Edit this card',()=>editNow(x,keep=>{if(keep)q.unshift(x);next()})),face=h('div',{className:'face'}),extra=h('div'),act=h('div',{className:'bar dockbar'});let ans=c.back,typed;
+    const {c,key,owner}=x,k=c.kind,edit=I('pencil','Edit this card (E)',()=>editNow(x,keep=>{const was=rv.done&&k!=='typed'&&k!=='choice';if(keep)q.unshift(x);next();if(keep&&was)showNow()})),face=h('div',{className:'face'}),extra=h('div'),act=h('div',{className:'bar dockbar'});let ans=c.back,typed;
     if(k==='cloze'){face.replaceChildren(...clozeNodes(c.front,key,false));ans=c.back||''}
     else if(k==='reverse'&&key==='r'){face.replaceChildren(...richNodes(c.back));ans=c.front}else face.replaceChildren(...richNodes(c.front));
     if(k==='image'){const wrap=h('div',{className:'wrap occ'},h('img',{src:items.get(c.src)?.data}));extra.append(zoomBox(wrap).view);boxes(wrap,()=>c.boxes,()=>0);wrap.querySelectorAll('.box').forEach((b,i)=>{if(boxKey(c.boxes[i],i)===key)b.classList.add('q')});ans=''}
@@ -449,7 +449,7 @@ function study(folder='',all,paper,gate){const out=(...k)=>gate?gate.el.replaceC
       act.append(...[...o].sort(()=>Math.random()-.5).map((x,i)=>B((i+1)+'. '+x.t,e=>{if(!multi)return reveal(verdict(x.ok));e.currentTarget.classList.toggle('go')?chosen.add(x):chosen.delete(x)})));
       if(multi)act.append(B('Check',()=>reveal(verdict(chosen.size===right.length&&right.every(x=>chosen.has(x)))),'go check'))}
     else act.append(B('Show answer',()=>reveal(typed&&(typed.value.trim().toLowerCase()===c.back.trim().toLowerCase()?'✅ Correct\n':'❌ You typed: '+typed.value+'\n')),'go'));
-    rv={act,done:false,undo};const rs=rootOfCard(x),title=gate?'Quick review':folder?items.get(folder)?.name||'Cards':paper?paper.title:'All cards';
+    rv={act,done:false,undo,edit:()=>edit.click(),suspend:()=>suspendNow(x,q,past,next),remove:()=>deleteNow(x,q,past,next)};const rs=rootOfCard(x),title=gate?'Quick review':folder?items.get(folder)?.name||'Cards':paper?paper.title:'All cards';
     const wbBtn=I('board','Whiteboard: draw on the card',()=>{wbOn=!wbOn;PS('wbOn',wbOn);wbBtn.classList.toggle('go',wbOn);if(wbOn)sheet.append(whiteboard());else sheet.querySelector('.wbwrap')?.remove()});wbBtn.classList.toggle('go',wbOn);
     const head=h('div',{className:'bar top rvh'},gate?B('Skip',()=>gate.el.remove()):I('arrow-left','Back',()=>goBack(()=>decks())),h('b',{className:'rvt',textContent:title}),h('span',{className:'sp'}),h('small',{textContent:q.length+1+' left'}),wbBtn,edit,
       moreBtn(()=>[past.length>0&&{icon:'undo',label:'Undo last rating',fn:undo},{icon:'pause',label:'Suspend this card',fn:()=>suspendNow(x,q,past,next)},
@@ -646,7 +646,7 @@ function editNow(x,done){const {c,key,owner}=x,line=owner.type==='page'&&owner.b
   const submit=()=>{if(!front.value.trim()&&!boxed)return;if(!line&&c.kind==='choice'&&!choiceOk(back.value))return;if(boxed&&!boxed.length)return alert('Keep at least one box.');
     if(line){line.t=front.value;save(owner,1);x.c=lineCards(owner).find(n=>n.s===c.s)}else{const o={front:front.value,back:back.value,...(boxed&&{boxes:boxed})};Object.assign(owner,o);Object.assign(c,o);save(owner,1)}
     el.remove();done(!!x.c&&keysOf(x.c).includes(key))};
-  const el=modal(h('h2',{textContent:'Edit card'}),boxed&&occluder(items.get(c.src)?.data,()=>boxed),richBar((line?/\{\{/.test(line.t):c.kind==='cloze')&&clozeBar(front,()=>{})),front,back,bar(B('Save',submit,'go'),B('Cancel',()=>el.remove())))}
+  const el=modal(h('h2',{textContent:'Edit card'}),boxed&&occluder(items.get(c.src)?.data,()=>boxed),richBar((line?/\{\{/.test(line.t):c.kind==='cloze')&&clozeBar(front,()=>{})),front,back,bar(B('Save',submit,'go'),B('Cancel',()=>el.remove())));el.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();submit()}};front.focus()}
 
 function options(back){const lines=back.split('\n').filter(x=>x.trim()),marked=lines.some(x=>x.startsWith('* '));return lines.map((x,i)=>({t:x.replace(/^\* /,''),ok:marked?x.startsWith('* '):!i}))}
 const choiceOk=back=>{const o=options(back),ok=o.length>1&&back.split('\n').some(x=>x.startsWith('* '));if(!ok)alert('Add at least two options and tick the correct one.');return ok};
@@ -673,7 +673,7 @@ function swipes(el){if(!el)return;let from;
   el.onpointerup=e=>{if(!from)return;const x=e.clientX-from[0],y=e.clientY-from[1];from=null;if(Math.max(Math.abs(x),Math.abs(y))<50)return showNow();
     rateNow(+swipemap()[Math.abs(x)>Math.abs(y)?(x<0?'left':'right'):(y<0?'up':'down')])}}
 function shortcutSettings(){const keys=keymap(),sw=swipemap(),label=k=>k===' '?'Space':k;
-  return[h('h2',{textContent:'⌨️ Review keys'}),bar(['Show answer',...RATES].map((name,i)=>h('label',{},name+' ',h('input',{size:6,readOnly:true,value:label(keys[i]),placeholder:'Press a key',onkeydown:e=>{if(e.key==='Tab')return;e.preventDefault();keys[i]=e.key;e.target.value=label(e.key);localStorage.setItem('keys',JSON.stringify(keys))}})))),
+  return[h('h2',{textContent:'⌨️ Keyboard'}),h('div',{className:'keylist'},[['E','Edit card'],['Ctrl+Z','Undo rating'],['@','Suspend card'],['Ctrl+Delete','Delete card'],['A','Add card'],['B','Browse cards'],['D','Decks'],['T','Statistics'],['S','Review all (on Decks)'],['Y','Sync'],['Ctrl+Enter','Save card'],['Ctrl+K','Search']].map(([key,what])=>h('div',{},h('kbd',{textContent:key}),h('span',{textContent:what})))),h('h2',{textContent:'⌨️ Review keys'}),bar(['Show answer',...RATES].map((name,i)=>h('label',{},name+' ',h('input',{size:6,readOnly:true,value:label(keys[i]),placeholder:'Press a key',onkeydown:e=>{if(e.key==='Tab')return;e.preventDefault();keys[i]=e.key;e.target.value=label(e.key);localStorage.setItem('keys',JSON.stringify(keys))}})))),
     h('h2',{textContent:'👆 Swipe gestures'}),bar([['up','⬆️'],['down','⬇️'],['left','⬅️'],['right','➡️']].map(([dir,icon])=>{const sel=h('select',{onchange:()=>{sw[dir]=+sel.value;localStorage.setItem('swipes',JSON.stringify(sw))}},['Off',...RATES].map((t,value)=>h('option',{value,textContent:t})));sel.value=sw[dir];return h('label',{},icon+' ',sel)}))]}
 
 function resetCards(list,what){if(!confirm('Reset review progress for '+what+'? The cards stay, but become new again. This cannot be undone.'))return false;
@@ -681,6 +681,22 @@ function resetCards(list,what){if(!confirm('Reset review progress for '+what+'? 
   owners.forEach(o=>save(o,1));return true}
 addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='z'||e.repeat||e.altKey||!rv?.act.isConnected||e.target.matches('textarea,select,input'))return;
   const open=$('dialog[open]');if(open&&!open.contains(rv.act))return;if(Object.values(keymap()).includes(e.key))return;e.preventDefault();rv.undo()});
+
+// paste a picture (screenshot or copied image) into any card or paper box; large ones are scaled down
+const pastedPic=async f=>{const data=await read(f);if(f.size<6e5||f.type==='image/gif')return data;
+  const img=new Image;img.src=data;await img.decode();const k=Math.min(1,1600/Math.max(img.width,img.height));return canvasOf(img,img.width*k,img.height*k,0,0,img.width,img.height).toDataURL('image/jpeg',.88)};
+document.addEventListener('paste',e=>{const cd=e.clipboardData,f=[...cd?.files||[]].find(x=>x.type.startsWith('image/'));if(!f||cd.getData('text/plain').trim())return;
+  const ta=e.target.closest?.('textarea.rt'),ed=$('.sheet.ed'),occ=ed?.isConnected&&ed.takesImage?.()&&!$('dialog[open]');if(!ta&&!occ)return;e.preventDefault();
+  pastedPic(f).then(data=>{if(occ)return ed.onImage(data);const id=add({type:'file',name:'pasted image',data}).id;insertAt(ta,'![]('+id+')')}).catch(()=>alert('That picture could not be pasted.'))});
+
+// Anki-style keys: card actions while reviewing, screens from the review and Decks
+addEventListener('keydown',e=>{if(e.defaultPrevented||e.repeat||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable="true"]')||$('dialog[open]'))return;
+  const inRev=!!rv?.act.isConnected,k=e.key.toLowerCase(),run=fn=>{e.preventDefault();fn()};
+  if(e.ctrlKey||e.metaKey){if(inRev&&(k==='delete'||k==='backspace'))run(rv.remove);return}
+  if(inRev&&k==='e')return run(rv.edit);
+  if(inRev&&e.key==='@')return run(rv.suspend);
+  const onDecks=!!$('.deck');if(!onDecks&&!$('.rvh [aria-label="Back"],.rvh [title="Back"]'))return;
+  const go={d:()=>decks(),a:()=>editCard(null),b:()=>browser(),t:()=>stats(),y:()=>{asked=false;sync()},...(onDecks&&{s:()=>study()})}[k];if(go)run(go)});
 
 // Google Drive sync: change files in a hidden app folder of the person's own Drive
 var token,tokenEnds=0,syncing=false;
@@ -741,6 +757,10 @@ th.onclick=()=>{if(tmin){tmin=false;localStorage.setItem('trayMin',0);trayDraw()
 function trayDraw(){const t=$('#tray'),all=[...tasks],live=all.filter(x=>!x.bad&&!x.fin),pct=live.length?Math.round(live.reduce((a,x)=>a+x.p,0)/live.length):100;
   t.hidden=!all.length;t.classList.toggle('min',tmin);t.classList.toggle('bad',all.some(x=>x.bad));tm.textContent=tmin?'▴':'▾';tp.value=pct;
   tt.textContent=all.some(x=>x.bad)?'⚠ Problem':live.length?(tmin?'⬆ '+pct+'%':live.length===1?live[0].name+' · '+pct+'%':live.length+' in progress · '+pct+'%'):'✓ Done'}
+// shown once a day, when nothing due today or earlier is left open
+function dayDone(){const today=ymd(new Date),all=live('todo').filter(t=>t.due&&t.due<=today),done=all.filter(t=>t.done&&t.at&&ymd(new Date(t.at))===today);
+  if(!done.length||all.some(t=>!t.done)||PG('congrats','')===today)return;PS('congrats',today);
+  const m=modal(h('img',{src:'icon-192.png',alt:''}),h('h2',{textContent:'Congratulations!'}),h('p',{textContent:done.length===1?'Today’s task is complete.':'All '+done.length+' tasks for today are complete.'}),B('Done',()=>m.close(),'go'));m.className='menu congrats'}
 function task(name){const st={p:0,name},small=h('small'),prog=h('progress',{max:100,value:0}),row=h('div',{className:'task'},h('b',{textContent:name}),prog,small),gone=()=>{row.remove();tasks.delete(st);trayDraw()};
   tasks.add(st);tl.append(row);if(!$('#tray').contains(th))$('#tray').append(th,tl);trayDraw();
   return{set(p,msg){st.p=p;prog.value=p;small.textContent=msg||Math.round(p)+'%';trayDraw()},done(msg='Done'){st.p=100;st.fin=true;prog.value=100;small.textContent='✓ '+msg;trayDraw();setTimeout(gone,2500)},
@@ -1916,18 +1936,30 @@ const PRIO=['None','Low','Medium','High'];
 // the running timer is noted on this device, so a refresh carries on from the same place
 let dropTimer;
 function restoreTimer(){const v=PG('ftimer',null),t=v&&items.get(v.id);if(t&&!t.deleted)focusTimer(t,v);else localStorage.removeItem('ftimer')}
-function focusTimer(t,saved){dropTimer?.();keepAwake(true);const total=saved?.total||(t.dur||25)*60;let left=saved?.left??total,run=saved?.run??true,mini=false;
-  const keep=()=>PS('ftimer',{id:t.id,total,left,run,mini}),forget=()=>{clearInterval(tm);localStorage.removeItem('ftimer');dropTimer=null};const disp=h('div',{className:'fclock'}),pt=h('b'),
+function focusTimer(t,saved){dropTimer?.();keepAwake(true);// pomodoro: 25 min focus, 5 min break, 15 after every fourth; pom is null for a plain timer
+  let pom=saved?saved.pom||null:PG('pomo',false)?{n:0,brk:false}:null;const cfg=()=>({f:25,s:5,l:15,n:4,...PG('pomoCfg',{})}),span=()=>{const c=cfg();return(!pom?t.dur||25:!pom.brk?c.f:pom.n%c.n?c.s:c.l)*60};
+  let total=saved?.total||span(),left=saved?.left??total,run=saved?.run??true,mini=false;
+  const keep=()=>PS('ftimer',{id:t.id,total,left,run,mini,pom}),forget=()=>{clearInterval(tm);localStorage.removeItem('ftimer');dropTimer=null};const disp=h('div',{className:'fclock'}),pt=h('b'),
     clock_=()=>left>0?String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0'):'Time is up',
     // the small pill counts whole minutes, so nothing moves on screen until the last minute
     short_=()=>left>60?Math.ceil(left/60)+'m':left>0?left+'s':'Time is up',
     show_=()=>{disp.textContent=clock_();const v=short_();if(pt.textContent!==v)pt.textContent=v},
-    log=()=>{const mins=Math.round((total-left)/60);if(mins>0){t.focus=(t.focus||0)+mins;save(t,1)}left=total};
+    log=()=>{const mins=Math.round((total-left)/60);if(mins>0&&!pom?.brk){t.focus=(t.focus||0)+mins;save(t,1)}left=total};
   const ib=(icon,label,fn,cls)=>{const b=B('',fn,cls),sp=h('span',{textContent:label});b.append(ico(icon,16),sp);b.sp=sp;b.ic=()=>b.firstChild;return b};
   const pb=ib('pause','Pause',()=>toggle()),
     toggle=()=>{run=!run;pb.sp.textContent=run?'Pause':'Resume';pb.firstChild.replaceWith(ico(run?'pause':'play',16));pill.classList.toggle('paused',!run);keep()};
   const pill=h('button',{className:'fpill',title:'Focus timer: '+t.text,ariaLabel:'Open the focus timer',onclick:()=>expand()},ico('pause',12),pt);
-  show_();const tm=setInterval(()=>{if(!run||left<=0)return;left--;show_();keep();if(left===0){navigator.vibrate?.([300,150,300]);disp.classList.add('end');pill.classList.add('end')}},1000);
+  const phase=h('small'),setRun=v=>{if(run!==v)toggle()},
+    label_=()=>{const n=cfg().n;phase.textContent=!pom?'Focus':pom.brk?(pom.n%n?'Short break':'Long break'):'Focus · Pomodoro '+(pom.n%n+1)+' of '+n;cfgBox.hidden=!pom;pill.classList.toggle('brk',!!pom?.brk);skip.hidden=!pom?.brk;pomB.classList.toggle('go',!!pom)},
+    load=()=>{total=left=span();disp.classList.remove('end');pill.classList.remove('end');label_();show_();keep()},
+    // a break starts by itself; the next focus round waits for Resume
+    advance=()=>{if(pom.brk){pom.brk=false;load();setRun(false)}else{log();pom.n++;pom.brk=true;load();setRun(true)}},
+    beep=()=>{try{const a=new AudioContext,g=a.createGain();g.gain.value=.15;g.connect(a.destination);[0,.35,.7].forEach(at=>{const o=a.createOscillator();o.frequency.value=880;o.connect(g);o.start(a.currentTime+at);o.stop(a.currentTime+at+.2)});setTimeout(()=>a.close(),1500)}catch{}},
+    skip=ib('play','Skip break',()=>{advance();setRun(true)}),
+    pomB=ib('refresh','Pomodoro',()=>{log();pom=pom?null:{n:0,brk:false};PS('pomo',!!pom);load()}),
+    // own lengths: a round that has not started takes them at once, otherwise from the next one
+    cfgBox=h('details',{className:'pomcfg'},h('summary',{textContent:'Pomodoro lengths'}),h('div',{},[['f','Focus (min)',180],['s','Short break',60],['l','Long break',120],['n','Rounds before long',12]].map(([k,name,max])=>h('label',{},h('span',{textContent:name}),h('input',{type:'number',min:1,max,value:cfg()[k],onchange:e=>{const fresh=left===total,v=Math.min(max,Math.max(1,Math.round(+e.target.value)||cfg()[k]));e.target.value=v;PS('pomoCfg',{...cfg(),[k]:v});if(fresh)load();else label_()}})))));
+  show_();const tm=setInterval(()=>{if(!run||left<=0)return;left--;show_();keep();if(left===0){navigator.vibrate?.([300,150,300]);if(pom){beep();return advance()}disp.classList.add('end');pill.classList.add('end')}},1000);
   const minimize=()=>{mini=true;keep();m.close();document.body.append(pill)},expand=()=>{mini=false;keep();pill.remove();document.body.append(m);m.showModal()};
   const fill=h('i'),plab=h('small'),subsBox=h('div',{className:'fsubs'}),
     pct=()=>{const tp=taskProg(t),sb=t.subs||[];return tp!=null?tp:sb.length?sb.filter(x=>x.done).length/sb.length:t.done?1:0},
@@ -1937,13 +1969,16 @@ function focusTimer(t,saved){dropTimer?.();keepAwake(true);const total=saved?.to
   const tick=h('button',{className:'ftick',title:'Mark task complete',ariaLabel:'Mark task complete',onclick:finish},ico('check',22));
   const notes=h('textarea',{rows:3,placeholder:'Notes',value:t.notes||'',oninput:e=>{t.notes=e.target.value;save(t,1)}});
   upd();drawSubs();
-  const m=modal(h('div',{className:'fhead'},h('div',{},h('small',{textContent:'Focus'}),h('h2',{textContent:t.text}),t.first&&h('small',{textContent:'First step: '+t.first})),tick),disp,
-    h('div',{className:'pbar fprog'},fill),plab,bar(pb,ib('minimize','Minimize',minimize),ib('stop','Stop',()=>m.close())),
+  const m=modal(h('div',{className:'fhead'},h('div',{},phase,h('h2',{textContent:t.text}),t.first&&h('small',{textContent:'First step: '+t.first})),tick),disp,
+    h('div',{className:'pbar fprog'},fill),plab,bar(pb,ib('minimize','Minimize',minimize),ib('stop','Stop',()=>m.close()),pomB,skip),cfgBox,
     (t.subs||[]).length?h('div',{className:'fsec'},h('b',{textContent:'Subtasks'}),subsBox):null,h('div',{className:'fsec'},h('b',{textContent:'Notes'}),notes));
   m.addEventListener('cancel',e=>{e.preventDefault();minimize()});
+  // a tap or click on the dimmed area minimises; it must start there too, so a drag out of Notes does not
+  m.classList.add('fdlg');const outside=e=>{const r=m.getBoundingClientRect();return e.target===m&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};let downOut=false;
+  m.addEventListener('pointerdown',e=>downOut=outside(e));m.addEventListener('click',e=>{if(downOut&&outside(e))minimize();downOut=false});
   m.addEventListener('close',()=>{if(mini)return;forget();log();pill.remove()});
   dropTimer=()=>{forget();log();mini=false;pill.remove();if(m.open)m.close()};
-  if(saved){if(!run){pb.sp.textContent='Resume';pb.firstChild.replaceWith(ico('play',16));pill.classList.add('paused')}if(left<=0){disp.classList.add('end');pill.classList.add('end')}if(saved.mini)minimize()}keep();return m}
+  if(saved){if(!run){pb.sp.textContent='Resume';pb.firstChild.replaceWith(ico('play',16));pill.classList.add('paused')}if(left<=0){disp.classList.add('end');pill.classList.add('end')}if(saved.mini)minimize()}label_();keep();return m}
 // ---------- task resources: files, pages and videos attached to a task, with progress
 const progOf=i=>!i||i.deleted?0:i.type==='pdf'?(i.pages&&i.last?Math.min(1,i.last/i.pages):0):i.type==='video'?(i.dur&&i.last?Math.min(1,i.last/i.dur):0):Math.min(1,(i.last||0)/100);
 const taskProg=t=>{const r=(t.res||[]).map(id=>items.get(id)).filter(i=>i&&!i.deleted);return r.length?r.reduce((a,i)=>a+progOf(i),0)/r.length:null};

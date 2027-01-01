@@ -522,6 +522,13 @@ dialog.present[open]{display:flex;align-items:center;justify-content:center}
 .findbar input{flex:1;min-width:0;margin:0}.findbar small{color:var(--mute);white-space:nowrap;padding:0 4px}
 .sheet.paper:has(>.findbar){padding-bottom:45vh}
 :has(>.findbar) .pages{padding-bottom:90px}
+.keylist div{display:flex;gap:12px;padding:3px 0;align-items:center}.keylist kbd{min-width:96px;font:600 .85em monospace;opacity:.75}
+dialog.big.fdlg{width:min(90vw,720px);height:fit-content;max-height:calc(var(--vh,100dvh)*.86);margin:auto;padding-bottom:20px}
+@media (hover:hover) and (pointer:fine){.dock,dialog .dock{flex-wrap:wrap;justify-content:center;border-radius:18px;overflow:visible}}
+.fpill.brk{color:#4cc38a;border-color:#4cc38a66}
+.fdlg .bar>button[hidden]{display:none}
+.pomcfg{margin:8px 0}.pomcfg[hidden]{display:none}.pomcfg>div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.pomcfg label{display:flex;flex-direction:column;gap:4px;font-size:.85rem}.pomcfg input{width:100%}
+dialog.menu.congrats{text-align:center;padding:24px 20px;margin:auto}.congrats img{width:96px;height:96px}.congrats button{margin:6px auto 0}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>

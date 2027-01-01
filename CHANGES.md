@@ -1,9 +1,36 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v116` → `kintsu-v117`) and name the zip with the same number.
+(e.g. `kintsu-v123` → `kintsu-v124`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v123
+- Icon changed to the realistic flaming torch on a dark background.
+
+## v122
+- Pomodoro lengths can be set in the timer (focus, short break, long break, rounds before the long one).
+- A Congratulations window, once a day, when every task due today or earlier is done.
+- New realistic, minimal icon: a man on a ridge raising the stolen fire.
+
+## v121
+- Pomodoro in the task focus timer (button "Pomodoro", remembered): 25 min focus, 5 min break, 15 after every fourth. Beeps at each change; the break starts by itself, the next focus waits for Resume. Skip break button. Only focus time is logged on the task.
+
+## v120
+- New app icon: Prometheus leaping with the stolen fire, sun rays and a Greek key border.
+
+## v119
+- New logo: the fennel torch (stolen fire).
+- Paste pictures (screenshot or copied image) into card and paper text boxes, and into the image occlusion card screen.
+- Editor toolbar: with a mouse it wraps onto more rows, so every button is visible. Touch screens still swipe it.
+
+## v118
+- Focus timer: tap or click outside it to minimise. The timer window is now only as tall as its content, so there is room to tap around it on phones.
+
+## v117
+- Anki-style keyboard shortcuts. Review: E edit, @ suspend, Ctrl+Delete delete (Z / Ctrl+Z undo and 1–4 as before). Review and Decks: A add, B browse, D decks, T statistics, Y sync; S review all (Decks).
+- Ctrl+Enter saves in the Add/Edit card screens. Editing on the answer side returns to the answer.
+- Shortcut list in Settings > Controls.
 
 ## v116 — Papers resume where you left
 - Each paper reopens at the same place and in the same mode (reading or editing). Empty papers open in edit mode.
