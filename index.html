@@ -553,7 +553,14 @@ button.kcap,kbd.kcap{min-width:44px;min-height:0;padding:5px 10px;border:1px sol
 button.kcap:hover{border-color:var(--acc)}button.kcap.wait{border-color:var(--acc);color:var(--acc)}kbd.kcap.fixed{opacity:.55;border-bottom-width:1px}
 .kreset{justify-self:start;align-self:center}
 .fdlg .fmore{display:flex;align-items:center;gap:4px;width:max-content;margin:-4px auto 14px;padding:5px 14px;border-radius:999px;font-size:.85rem;color:var(--mute);background:none;border:1px solid var(--line)}
-@media (hover:hover) and (pointer:fine){.cardpick>[data-key]::before{content:attr(data-key);display:inline-block;min-width:1.4em;margin-right:6px;border:1px solid var(--line);border-radius:5px;font-size:.75rem;color:var(--mute)}}
+body.haskbd .cardpick>[data-key]::before{content:attr(data-key);display:inline-block;min-width:1.4em;margin-right:6px;border:1px solid var(--line);border-radius:5px;font-size:.75rem;color:var(--mute)}
+body:not(.haskbd) .kbhint,body:not(.haskbd) nav .navsearch kbd{display:none}
+body.haskbd .tocard[data-hint]::after{content:attr(data-hint);margin-left:8px;padding:0 5px;border:1px solid currentColor;border-radius:5px;font:600 .72rem ui-monospace,monospace;opacity:.75}body.haskbd .selbar .sbi.tocard::after{margin:0}
+/* in card windows the toolbar is a quiet row of icons, not another box; it brightens under the mouse or while text is selected */
+dialog .dock.inline{background:inherit;border:0;border-radius:0;padding:0;margin:0 0 6px;color:var(--mute);opacity:.55;transition:opacity .15s}
+dialog .dock.inline:hover,dialog .dock.inline.more,dialog:has(>.dock.inline):has(textarea.picked) .dock.inline{opacity:1}
+dialog .dock.inline,dialog .dock.inline .czbox{justify-content:flex-start}dialog .dock.inline .czbox{border:0;padding:0;margin:0}dialog .dock.inline .ic{padding:4px 2px;min-width:34px}
+button.kcap.clash{border-color:#ff6b6b;color:#ff6b6b}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>

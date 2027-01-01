@@ -1,4 +1,4 @@
-const APP_VERSION=133;
+const APP_VERSION=139;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -97,7 +97,7 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
       const hd=t.match(/^(#{1,6})\s+(.*)/),task=t.match(/^(\s*)[-*+]\s+\[( |x)\]\s?(.*)/i),bq=t.match(/^\s*>\s?(.*)/),emb=t.match(/^!\[\[(.+?)\]\]\s*$/);
       if(hd){flush();out.push(h('div',{className:'rh h'+Math.min(hd[1].length,3)},richNodes(hd[2])))}
       else if(task){flush();const done=task[2].toLowerCase()==='x',r=h('label',{className:'rb chk'+(done?' done':'')},h('input',{type:'checkbox',checked:done,onchange:e=>{b.t=b.t.replace(/^(\s*[-*+]\s+\[)( |x)(\])/i,'$1'+(e.target.checked?'x':' ')+'$3');p.md=p.blocks.map(x=>x.t).join('\n');mdArea.value=p.md;save(p);drawRead()}}),h('span',{},richNodes(task[3])));r.style.marginLeft=Math.floor(task[1].length/2)*18+'px';out.push(r)}
-      else if(bq){flush();out.push(h('blockquote',{className:'rb'},richNodes(bq[1])))}
+      else if(bq){flush();const last=out[out.length-1];if(last?.tagName==='BLOCKQUOTE')last.append(...richNodes(bq[1]));else out.push(h('blockquote',{className:'rb'},richNodes(bq[1])))}
       else if(emb){flush();const nm=emb[1],dr=live('draw').find(x=>nameOf(x).toLowerCase()===nm.toLowerCase()),cvs=dr&&drawPng(dr,900,'#fff');out.push(h('div',{className:'rb'},dr?(cvs?h('img',{className:'embed',src:cvs.toDataURL(),onclick:()=>drawing(dr)}):B('Open "'+nm+'" (empty)',()=>drawing(dr))):h('small',{textContent:'No drawing named "'+nm+'"'})))}
       else seg.push(t.replace(/^(\s*)[*+] /,'$1- '))});
     flush();readView.replaceChildren(...out);paintMarks()};
@@ -120,10 +120,10 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
   const nb=I('panel','Notes and linked cards',()=>{if(sideBox.hidden)openSide();else{sideBox.hidden=true;nb.classList.remove('go')}});
   let sel=null;const had=hadBtn(()=>{selbar.hidden=true;getSelection().removeAllRanges();openSide(null,had.ids)});
   const selbar=h('div',{className:'bar selbar',hidden:true,onpointerdown:e=>e.preventDefault()},B('Copy',()=>{navigator.clipboard?.writeText(sel.text).catch(()=>{});selbar.hidden=true}),
-    B('Link to card',()=>{const x=sel;selbar.hidden=true;getSelection().removeAllRanges();openSide({p:0,text:x.text,pre:x.pre})},'go linkb'),
+    B('Link to card',()=>{const x=sel;selbar.hidden=true;getSelection().removeAllRanges();openSide({p:0,text:x.text,pre:x.pre})},'go tocard'),
     had);
   const picked=()=>{const ae=document.activeElement;let text='';if(ae&&ae.tagName==='TEXTAREA'&&ae.closest('.paper'))text=ae.value.slice(ae.selectionStart,ae.selectionEnd).trim();else{const g=getSelection();if(g.rangeCount&&!g.isCollapsed&&readView.contains(g.anchorNode))text=g.toString().trim()}
-    text=text.replace(/\s+/g,' ');sel=text.length>1?{text}:null;selbar.hidden=!sel;if(!sel)return;
+    text=text.replace(/\s+/g,' ');sel=text.length>1?{text}:null;selbar.hidden=!sel;if(!sel)return;keyHint(selbar.querySelector('.tocard'),ae?.tagName==='TEXTAREA');
     if(ae&&ae.tagName==='TEXTAREA')sel.pre=bare(ae.value.slice(0,ae.selectionStart)).slice(-24);else{const x=getSelection().getRangeAt(0),b=document.createRange();b.setStart(readView,0);b.setEnd(x.startContainer,x.startOffset);sel.pre=bare(b.toString()).slice(-24)}
     let ids;if(ae&&ae.tagName==='TEXTAREA'){const hay=bare(ae.value),from=bare(ae.value.slice(0,ae.selectionStart)).length,to=from+bare(text).length;ids=carded(p).filter(a=>{const f=mdPos(ae.value,a.text,hay);if(f>1)return false;const i=Math.round(f*Math.max(1,hay.length));return i<to&&i+bare(a.text).length>from})}
     else{const r=getSelection().getRangeAt(0),hit=new Set([...readView.querySelectorAll('mark.pann')].filter(m=>touches(r,m)).map(m=>m.dataset.ann));ids=carded(p).filter(a=>hit.has(a.id))}
@@ -139,7 +139,20 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
   let ready=false,peek=!!from;const keepSpot=()=>{if(!ready||peek||!mdWrap.isConnected)return;const all=PG('paperpos',{});all[p.id]={y:Math.round(main.scrollTop),read:mdWrap.hidden};PS('paperpos',all)};
   const seen=()=>{if(!ready||!mdWrap.isConnected||document.activeElement===mdArea||!mdArea.value.trim())return;const r=(mdWrap.hidden?readView:mdWrap).getBoundingClientRect();if(!r.height)return;
     const pct=Math.round(Math.max(0,Math.min(1,(Math.min(innerHeight,main.getBoundingClientRect().bottom)-r.top)/r.height))*100),all=PG('paperpct',{});if(pct>(all[p.id]||0)){all[p.id]=pct;PS('paperpct',all)}};
-  const readBtn=I('eye','Reading mode',()=>{peek=false;setRead(mdWrap.hidden===false)});
+  // switching views keeps your place: the line at the top of one view is put at the same height in the other
+  const lineTops=()=>{const cs=getComputedStyle(mdArea),m=h('div',{},...mdArea.value.split('\n').map(l=>h('div',{textContent:l||' '})));
+    for(const k of ['font','letterSpacing','tabSize','paddingTop','paddingLeft','paddingRight'])m.style[k]=cs[k];Object.assign(m.style,{position:'absolute',visibility:'hidden',boxSizing:'border-box',width:mdArea.clientWidth+'px',whiteSpace:'pre-wrap',overflowWrap:'break-word'});
+    mdWrap.append(m);const base=m.getBoundingClientRect().top,tops=[...m.children].map(c=>c.getBoundingClientRect().top-base);m.remove();return tops};
+  const parts=()=>[...readView.querySelectorAll('div,li,tr,pre,label')].filter(e=>!e.querySelector('div,li,tr,pre,label')&&e.getClientRects().length).map(e=>({e,k:bare(e.textContent)}));
+  const fits=(a,b)=>a.length>2&&b.length>2&&(a.includes(b)||b.includes(a)),nearest=(list,want)=>list.reduce((best,x)=>best==null||Math.abs(x.f-want)<Math.abs(best.f-want)?x:best,null);
+  const place=()=>{if(main.scrollTop<8)return null;const edge=main.getBoundingClientRect().top+60,lines=mdArea.value.split('\n'),keys=lines.map(bare);
+    if(mdWrap.hidden){const els=parts();for(let i=0;i<els.length;i++){const r=els[i].e.getBoundingClientRect();if(r.bottom<=edge)continue;
+        const hit=nearest(keys.map((k,n)=>({k,n,f:n/lines.length})).filter(x=>fits(x.k,els[i].k)),i/els.length);if(hit)return{line:hit.n,y:r.top}}return null}
+    const tops=lineTops(),base=mdArea.getBoundingClientRect().top;let n=tops.findIndex((t,i)=>base+(tops[i+1]??mdArea.offsetHeight)>edge);if(n<0)return null;
+    while(n<lines.length-1&&keys[n].length<3)n++;return{line:n,y:base+tops[n]}};
+  const goTo=at=>{if(!at)return;if(!mdWrap.hidden){grow();const t=lineTops()[at.line];if(t!=null)main.scrollTop+=mdArea.getBoundingClientRect().top+t-at.y;return}
+    const els=parts(),lines=mdArea.value.split('\n');for(let n=at.line;n<lines.length;n++){const k=bare(lines[n]),hit=nearest(els.map((x,i)=>({...x,f:i/els.length})).filter(x=>fits(k,x.k)),n/lines.length);if(hit){main.scrollTop+=hit.e.getBoundingClientRect().top-at.y;return}}};
+  const readBtn=I('eye','Reading mode',()=>{peek=false;const at=place();setRead(mdWrap.hidden===false);goTo(at);keepSpot()});
   function setRead(on){mdWrap.hidden=on;readView.hidden=!on;info.hidden=on;readBtn.replaceChildren(ico(on?'pencil':'eye',19));readBtn.title=on?'Edit':'Reading mode';readBtn.classList.toggle('go',on);if(on){document.activeElement?.blur?.();drawRead()};keepSpot()}
   show(tools(p,[nb,readBtn],()=>[{icon:'pen',label:'Embed a drawing',fn:()=>menuDialog('Embed drawing',[...live('draw').map(d=>({icon:'pen',label:nameOf(d),fn:()=>ins('\n![['+nameOf(d)+']]\n')})),{icon:'plus',label:'New drawing',fn:()=>{const d=addTo(p.folder||'',{type:'draw',name:'Drawing '+(live('draw').length+1),objs:[],view:{x:0,y:0,z:1}});ins('\n![['+d.name+']]\n');save(p,1);drawing(d)}}])},
     {icon:'upload',label:'Import text file',fn:()=>importTxt()},
@@ -189,7 +202,7 @@ const moreBtn=get=>I('dots','More',()=>menuDialog('',get()));
 const dots=(...k)=>h('details',{className:'dots'},h('summary',{textContent:'⋮',title:'Options'}),h('div',{},k));
 // Where a highlight sits in a Paper. Highlights hold the text as read, the Paper holds Markdown,
 // so both are stripped of formatting marks and spaces before looking.
-const bare=t=>String(t||'').replace(/\[(left|center|right|justify)\] ?/g,'').replace(/!?\[([^\[\]]*)\]\([^)]*\)/g,'$1').replace(/^[ \t]*\|[-:| \t]+\|[ \t]*$/gm,'').replace(/^[ \t]*(?:[-*+]|\d+\.)[ \t]+(?:\[[ xX]\][ \t]*)?/gm,'').replace(/\{\{c\d+::/g,'').replace(/[*_`~#>|\[\]{}•\s]/g,'').toLowerCase();
+const bare=t=>String(t||'').replace(/\\([!-\/:-@[-`{-~])/g,'$1').replace(/\[(left|center|right|justify)\] ?/g,'').replace(/!?\[([^\[\]]*)\]\([^)]*\)/g,'$1').replace(/^[ \t]*\|[-:| \t]+\|[ \t]*$/gm,'').replace(/^[ \t]*(?:[-*+]|\d+\.)[ \t]+(?:\[[ xX]\][ \t]*)?/gm,'').replace(/\{\{c\d+::/g,'').replace(/[*_`~#>|\[\]{}•\s]/g,'').toLowerCase();
 // position as a fraction of the Paper, 0 to 1; 2 when the text is no longer there
 function mdPos(md,text,hay){hay??=bare(md);const n=bare(text);if(!n)return 2;let i=hay.indexOf(n);if(i<0&&n.length>24){i=hay.indexOf(n.slice(0,24));if(i<0){const j=hay.indexOf(n.slice(-24));if(j>=0)i=Math.max(0,j-n.length+24)}}return i<0?2:i/Math.max(1,hay.length)}
 // shading means one thing: a card was already made from this text
@@ -558,8 +571,8 @@ async function reader(p,focus){keepAwake();p.ann||=[];show(h('p',{textContent:'O
   const sbi=(icon,label,fn)=>h('button',{className:'sbi',onclick:fn},ico(icon,20),h('span',{textContent:label}));
   const had=hadBtn(()=>{const ids=had.ids;getSelection().removeAllRanges();selbar.hidden=true;openSide(null,ids)});
   const selbar=h('div',{className:'bar selbar readera',hidden:true,onpointerdown:e=>e.preventDefault()},sbi('copy','Copy',act(x=>navigator.clipboard.writeText(x.text).catch(()=>alert('Copy was blocked by the browser.')))),
-    Object.assign(sbi('cards','Card',act(openSide)),{className:'sbi linkb'}),had);
-  let pt;const picked=()=>{clearTimeout(pt);pt=setTimeout(pick1,70)},pick1=()=>{const g=getSelection(),text=g.toString().trim(),w=g.anchorNode?.parentElement?.closest('.pages .wrap');selbar.hidden=!(text&&w);if(selbar.hidden)return;
+    Object.assign(sbi('cards','Card',act(openSide)),{className:'sbi tocard'}),had);
+  let pt;const picked=()=>{clearTimeout(pt);pt=setTimeout(pick1,70)},pick1=()=>{const g=getSelection(),text=g.toString().trim(),w=g.anchorNode?.parentElement?.closest('.pages .wrap');selbar.hidden=!(text&&w);if(selbar.hidden)return;keyHint(selbar.querySelector('.tocard'));
     const q=w.getBoundingClientRect(),rects=[...g.getRangeAt(0).getClientRects()].filter(r=>r.width&&r.top>=q.top&&r.bottom<=q.bottom+2).map(r=>({x:(r.left-q.left)/q.width,y:(r.top-q.top)/q.height,w:r.width/q.width,h:r.height/q.height}));sel={p:w.n,text,rects};
     const over=(a,b)=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>.005&&Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>.4*Math.min(a.h,b.h);
     hadShow(had,p,carded(p).filter(a=>a.p===w.n&&a.rects?.some(o=>rects.some(r=>over(o,r)))).map(a=>a.id))};
@@ -618,7 +631,7 @@ function clozeBar(area,set){const all=()=>[...area.value.matchAll(/\{\{c(\d+)::(
   const wrap=same=>{const a=area.selectionStart,b=area.selectionEnd;if(a===b)return alert('Select the words to hide first.');const max=Math.max(0,...all().map(m=>+m[1]));area.setRangeText('{{c'+(same?max||1:max+1)+'::'+area.value.slice(a,b)+'}}',a,b,'end');set(area.value);area.focus()};
   const edit=hint=>{const at=area.selectionStart,m=all().find(m=>at>=m.index&&at<=m.index+m[0].length);if(!m)return alert('Put the cursor inside a cloze first.');let out=m[2].split('::')[0];
     if(hint){const t=prompt('Hint',m[2].split('::')[1]||'');if(t===null)return;out='{{c'+m[1]+'::'+out+(t?'::'+t:'')+'}}'}area.setRangeText(out,m.index,m.index+m[0].length,'end');set(area.value)};
-  area.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&e.code==='KeyC'){e.preventDefault();wrap(e.altKey)}});
+  area._cloze=wrap;
   const b=(t,f)=>{const x=B(t,f,'cz');x.onpointerdown=e=>e.preventDefault();return x};
   area._cz=[b('[…] New',()=>wrap()),b('[…] Same',()=>wrap(true)),b('Hint',()=>edit(true)),b('Remove',()=>edit())];return null}
 // Ctrl/trackpad or wheel with a mouse, two fingers on touch screens
@@ -700,24 +713,38 @@ function swipes(el){if(!el)return;let from;
 const KEYSETS=[['Review',[['edit','Edit card','e'],['suspend','Suspend card','@']]],
   ['Go to',[['add','Add card','a'],['browse','Browse cards','b'],['decks','Decks','d'],['stats','Statistics','t'],['studyAll','Review all (on Decks)','s'],['sync','Sync','y']]],
   ['Video',[['vcard','Card at this moment','a'],['vnote','Note at this moment','n'],['vfull','Full screen','f'],['vpanel','Notes and cards','c'],['vplay','Play or pause',' '],['vback','Back 5 seconds','ArrowLeft'],['vfwd','Forward 5 seconds','ArrowRight'],['vback10','Back 10 seconds','j'],['vfwd10','Forward 10 seconds','l'],['vslow','Slower','['],['vfast','Faster',']'],['vloop','Loop last 10 seconds','r'],['vshot','Screenshot','s'],['vpic','Add a picture','p']]],
-  ['Reading',[['link','Card from selected text','l']]]];
+  ['Reading',[['link','Card from selected text','l']]],
+  ['Writing (inside a text box)',[['x_bold','Bold','Ctrl+KeyB'],['x_italic','Italic','Ctrl+KeyI'],['x_underline','Underline','Ctrl+KeyU'],['x_highlight','Highlight','Ctrl+Shift+KeyH'],['x_cloze','Cloze (new number)','Ctrl+Shift+KeyC'],['x_same','Cloze (same number)','Ctrl+Alt+Shift+KeyC'],
+    ['x_sup','Superscript','Ctrl+Shift+Equal'],['x_sub','Subscript','Ctrl+Equal'],['x_strike','Strikethrough','Alt+Shift+Digit5'],['x_clear','Remove formatting','Ctrl+KeyR'],['x_color','Text colour','F7'],['x_hcolor','Highlight colour','F8'],
+    ['x_bullets','Bulleted list','Ctrl+Comma'],['x_numbers','Numbered list','Ctrl+Period'],['x_checkbox','Checkbox','Alt+Shift+KeyX'],['x_quote','Quote','Ctrl+Shift+Period'],['x_indent','Indent','Ctrl+BracketRight'],['x_outdent','Outdent','Ctrl+BracketLeft'],
+    ['x_attach','Attach picture or sound','F3'],['x_record','Record audio','F5'],['x_math','Maths','Ctrl+KeyM'],['x_code','Inline code','Ctrl+Backquote'],['x_codeblock','Code block','Ctrl+Shift+Backquote'],['x_link','Link','Ctrl+Shift+KeyL'],['x_unlink','Remove link','Alt+Shift+KeyU'],
+    ['x_line','Horizontal line','Alt+Shift+Minus'],['x_abbr','Abbreviation','Alt+Shift+KeyA'],['x_left','Align left','Alt+Shift+KeyL'],['x_center','Align centre','Alt+Shift+KeyE'],['x_right','Align right','Alt+Shift+KeyR'],['x_justify','Justify','Alt+Shift+KeyJ'],['x_preview','Preview / reading mode','Ctrl+KeyP']]]];
 const FIXEDKEYS=[['Undo rating','Ctrl+Z'],['Delete card','Ctrl+Delete'],['Save card','Ctrl+Enter'],['Search','Ctrl+K'],['Card type after selecting','1 2 3 4'],['Card from selection while typing','Alt+L'],['Screenshot while typing a note','Alt+S'],['Picture while typing a note','Alt+P']];
 const keyName=e=>e.key.length===1?e.key.toLowerCase():e.key;
 const bind=id=>prefs('binds',{})[id]??KEYSETS.flatMap(g=>g[1]).find(x=>x[0]===id)[2];
-const keyLabel=k=>({' ':'Space',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓','':'None'})[k]??(k.length===1?k.toUpperCase():k);
+const EDITKEYS=KEYSETS[4][1];
+// taken by the browser, by typing, or by the fixed keys above
+const RESERVED=['Ctrl+Enter','Ctrl+KeyK','Ctrl+KeyZ','Ctrl+KeyY','Ctrl+Shift+KeyZ','Ctrl+KeyC','Ctrl+KeyV','Ctrl+KeyX','Ctrl+KeyA','Ctrl+KeyW','Ctrl+KeyT','Ctrl+KeyN','Ctrl+Shift+KeyN','Ctrl+Shift+KeyT','Ctrl+Shift+KeyP','Alt+KeyS','Alt+KeyP','F11','F12'];
+const KEYSIGN={Equal:'=',Minus:'-',Comma:',',Period:'.',Slash:'/',Backslash:'\\',Semicolon:';',Quote:"'",Backquote:'`',BracketLeft:'[',BracketRight:']',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓'};
+const keyLabel=k=>k.length>1&&(k.includes('+')||/^F\d+$/.test(k))?k.split('+').map(x=>KEYSIGN[x]||x.replace(/^(Key|Digit)/,'')).join('+'):({' ':'Space',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓','':'None'})[k]??(k.length===1?k.toUpperCase():k);
 // a button that waits for the next key; Esc or clicking away leaves it as it was
-function keyButton(now,label,set){let waiting=false;const b=h('button',{type:'button',className:'kcap',textContent:keyLabel(now),ariaLabel:'Change the key for '+label}),stop=()=>{waiting=false;b.classList.remove('wait');b.textContent=keyLabel(now)};
+function keyButton(now,label,set,mod){let waiting=false;const b=h('button',{type:'button',className:'kcap',textContent:keyLabel(now),ariaLabel:'Change the key for '+label}),stop=()=>{waiting=false;b.classList.remove('wait');b.textContent=keyLabel(now)};
   b.onclick=()=>{waiting=true;b.classList.add('wait');b.textContent='Press a key'};b.onblur=stop;b.onkeyup=e=>e.preventDefault();
-  b.onkeydown=e=>{if(!waiting||e.key==='Tab'||['Shift','Control','Alt','Meta'].includes(e.key))return;e.preventDefault();e.stopPropagation();if(e.key==='Escape'||e.ctrlKey||e.metaKey||e.altKey)return stop();stop();set(keyName(e))};return b}
+  b.onkeydown=e=>{if(!waiting||e.key==='Tab'||['Shift','Control','Alt','Meta'].includes(e.key))return;e.preventDefault();e.stopPropagation();if(e.key==='Escape')return stop();if(mod){if(e.key==='Backspace'||e.key==='Delete'){stop();return set('')}const c=combo(e);stop();if(!c)return alert('Use Ctrl or Alt with a key, or an F key.');return set(c)}if(e.ctrlKey||e.metaKey||e.altKey)return stop();stop();set(keyName(e))};return b}
 
 function shortcutSettings(){const box=h('div',{className:'kbox'}),sw=swipemap();
   const draw=()=>{const keys=keymap(),line=(name,ctl)=>h('div',{className:'krow'},h('span',{textContent:name}),ctl),card=(title,rows)=>h('section',{className:'kcard'},h('h3',{textContent:title}),...rows);
-    // a key already used in the same place moves to the action that gave up the new one
-    const setBind=(id,k)=>{const group=id[0]==='v'?[KEYSETS[2]]:[KEYSETS[0],KEYSETS[1],KEYSETS[3]],all=group.flatMap(g=>g[1]),old=bind(id),clash=all.find(x=>x[0]!==id&&bind(x[0])===k),m=prefs('binds',{});
-      if(id[0]!=='v'&&Object.values(keys).includes(k))return alert(keyLabel(k)+' is already used for answering cards.');m[id]=k;if(clash)m[clash[0]]=old;localStorage.setItem('binds',JSON.stringify(m));draw()};
+    // two actions never share a key: the person chooses whether to swap them or leave things as they are
+    const ask=(k,other,old)=>confirm(keyLabel(k)+' is already used by "'+other+'".\n\nOK: use it here, and "'+other+'" gets '+(old?keyLabel(old):'no key')+'.\nCancel: keep things as they are.');
+    // doubles can still arrive from another device by sync, so they are marked
+    const doubled=(id,k)=>k&&(id.startsWith('x_')?[KEYSETS[4]]:id[0]==='v'?[KEYSETS[2]]:[KEYSETS[0],KEYSETS[1],KEYSETS[3]]).flatMap(g=>g[1]).some(x=>x[0]!==id&&bind(x[0])===k);
+    const setBind=(id,k)=>{const group=id.startsWith('x_')?[KEYSETS[4]]:id[0]==='v'?[KEYSETS[2]]:[KEYSETS[0],KEYSETS[1],KEYSETS[3]],all=group.flatMap(g=>g[1]),old=bind(id),clash=all.find(x=>x[0]!==id&&bind(x[0])===k),m=prefs('binds',{});
+      if(id.startsWith('x_')&&(RESERVED.includes(k)||k==='Alt+Key'+bind('link').toUpperCase()))return alert(keyLabel(k)+' is already used by the app or the browser. Choose another.');
+      if(!id.startsWith('x_')&&id[0]!=='v'&&Object.values(keys).includes(k))return alert(keyLabel(k)+' is already used for answering cards.');
+      if(k&&clash&&!ask(k,clash[1],old))return;m[id]=k;if(k&&clash)m[clash[0]]=old;localStorage.setItem('binds',JSON.stringify(m));if(dockBuilt)layoutDock();draw()};
     box.replaceChildren(
-      card('Answering',['Show answer',...RATES].map((name,i)=>line(name,keyButton(keys[i],name,k=>{const old=keys[i],other=Object.keys(keys).find(n=>+n!==i&&keys[n]===k);if(other)keys[other]=old;keys[i]=k;localStorage.setItem('keys',JSON.stringify(keys));draw()})))),
-      ...KEYSETS.map(([title,list])=>card(title,list.map(([id,name])=>line(name,keyButton(bind(id),name,k=>setBind(id,k)))))),
+      card('Answering',['Show answer',...RATES].map((name,i)=>line(name,keyButton(keys[i],name,k=>{const old=keys[i],other=Object.keys(keys).find(n=>+n!==i&&keys[n]===k);if(other&&!ask(k,['Show answer',...RATES][other],old))return;if(other)keys[other]=old;keys[i]=k;localStorage.setItem('keys',JSON.stringify(keys));draw()})))),
+      ...KEYSETS.map(([title,list])=>card(title,list.map(([id,name])=>{const b=keyButton(bind(id),name,k=>setBind(id,k),id.startsWith('x_'));if(doubled(id,bind(id))){b.classList.add('clash');b.title='Also used by another action'}return line(name,b)}))),
       card('Fixed',FIXEDKEYS.map(([name,k])=>line(name,h('kbd',{className:'kcap fixed',textContent:k})))),
       card('Swipe gestures',[['up','Swipe up'],['down','Swipe down'],['left','Swipe left'],['right','Swipe right']].map(([dir,name])=>{const sel=h('select',{onchange:()=>{sw[dir]=+sel.value;localStorage.setItem('swipes',JSON.stringify(sw))}},['Off',...RATES].map((t,value)=>h('option',{value,textContent:t})));sel.value=sw[dir];return line(name,sel)})),
       h('button',{className:'kreset',textContent:'Reset keys to default',onclick:()=>{if(!confirm('Put all keys back to default?'))return;localStorage.removeItem('binds');localStorage.removeItem('keys');draw()}}))};
@@ -737,12 +764,16 @@ document.addEventListener('paste',e=>{const cd=e.clipboardData,f=[...cd?.files||
   pastedPic(f).then(data=>{if(occ)return ed.onImage(data);const id=add({type:'file',name:'pasted image',data}).id;insertAt(ta,'![]('+id+')')}).catch(()=>alert('That picture could not be pasted.'))});
 
 // reading with a keyboard: a key turns the selected text into a card (with Alt while typing), then 1-4 picks the type, Esc backs out
+// shortcut hints show only with a keyboard: a computer, or once a plugged-in one has been used (on-screen keyboards send no key codes)
+const hasKeys=()=>document.body.classList.add('haskbd');if(matchMedia('(hover:hover) and (pointer:fine)').matches)hasKeys();
+addEventListener('keydown',e=>{if(/^(Key[A-Z]|Escape|Control|Alt|Meta|Arrow)/.test(e.code))hasKeys()},true);
+function keyHint(btn,typing){if(!btn)return;btn.dataset.hint=(typing?'Alt+':'')+keyLabel(bind('link'))}
 function cardKeys(e){if(e.defaultPrevented||e.repeat||e.ctrlKey||e.metaKey||$('dialog[open]'))return;
   const typing=!!e.target.closest?.('input,textarea,select,[contenteditable="true"]'),seen=el=>el.getClientRects().length>0,take=el=>{e.preventDefault();e.stopPropagation();el.click()};
   const pickBar=[...document.querySelectorAll('.cardpick')].find(seen);
   if(pickBar&&!typing&&!e.altKey){const b=e.key==='Escape'?pickBar.querySelector('.nokey'):pickBar.querySelector('[data-key="'+e.key+'"]');if(b)return take(b)}
   const k=bind('link'),hit=e.altKey?k.length===1&&e.code==='Key'+k.toUpperCase():!typing&&keyName(e)===k;if(!hit)return;
-  const link=[...document.querySelectorAll('.selbar:not([hidden]) .linkb')].find(seen);if(link)take(link)}
+  const link=[...document.querySelectorAll('.selbar:not([hidden]) .tocard')].find(seen);if(link)take(link)}
 addEventListener('keydown',cardKeys);
 
 // Anki-style keys: card actions while reviewing, screens from the review and Decks
@@ -901,8 +932,26 @@ setTimeout(()=>{if(db&&opt('autosync',1))sync(true)},2500);
 // [text](url) $maths$ ![](fileId) [audio:fileId] "- " "1. " "[center] " "---" and ``` code blocks
 let activeRich,katexP;
 document.addEventListener('focusin',e=>{if(e.target.classList?.contains('rt'))activeRich=e.target});
+// writing shortcuts (as in Anki), for every card and paper box; the keys are set in Settings > Controls
+const KEYMARKS={bold:'**',italic:'*',underline:'__',strike:'~~',highlight:'==',sup:'^',sub:'~',code:'`',math:'$'};
+const combo=e=>{if(!(e.ctrlKey||e.metaKey||e.altKey)&&!/^F\d+$/.test(e.code))return null;return(e.ctrlKey||e.metaKey?'Ctrl+':'')+(e.altKey?'Alt+':'')+(e.shiftKey?'Shift+':'')+e.code};
+function toggleMark(ta,m){let a=ta.selectionStart,b=ta.selectionEnd;const v=ta.value,l=m.length,one=m==='*'||m==='~';
+  if(b-a>=2*l&&v.slice(a,a+l)===m&&v.slice(b-l,b)===m&&(!one||v[a+1]!==m)){a+=l;b-=l}
+  // bold shares stars with italic (and strikethrough shares ~ with subscript): an odd run means the single one is on
+  let n=0;while(one&&v[a-1-n]===m&&v[b+n]===m)n++;
+  const on=one?n%2===1:v.slice(a-l,a)===m&&v.slice(b,b+l)===m,text=v.slice(a,b);
+  if(on)ta.setRangeText(text,a-l,b+l,'select');else{ta.setRangeText(m+text+m,a,b,'end');ta.setSelectionRange(a+l,a+l+text.length)}
+  ta.dispatchEvent(new Event('input',{bubbles:true}))}
+document.addEventListener('keydown',e=>{const c=!e.defaultPrevented&&combo(e);if(!c)return;const hit=EDITKEYS.find(x=>bind(x[0])===c);if(!hit)return;
+  const ta=e.target,id=hit[0].slice(2),inBox=ta.classList?.contains('rt'),paperBtn=!$('dialog[open]')&&$('main > .bar.top [title="Reading mode"], main > .bar.top [title="Edit"]');
+  if(id==='preview'){const open=[...document.querySelectorAll('.pvbtn.go')].pop(),btn=inBox&&ta.nextElementSibling?.classList.contains('pvbtn')?ta.nextElementSibling:open||(($('.paper'))&&paperBtn);
+    if(!btn)return;e.preventDefault();if(!e.repeat){btn.click();if(btn===open)open.previousElementSibling?.focus()}return}
+  if(!inBox)return;e.preventDefault();if(e.repeat)return;
+  if(KEYMARKS[id])return toggleMark(ta,KEYMARKS[id]);
+  if(id==='cloze'||id==='same')return ta._cloze?.(id==='same');
+  activeRich=ta;buildDock();const el=DOCKLIST.find(x=>x.id===id)?.el;if(el)(el.querySelector('input')||el).click()});
 const MARKS=/\*\*|__|~~|==|`|\^|\*[^*\n]+\*|~[^~\n]+~|\{c:|\{h:|\{abbr:|!\[|\[audio:|\$[^$\n]+\$|\[[^\]]+\]\(http|^\s*(- |\d+\. |---|\[(left|center|right|justify)\])/m;
-function stripMarks(t){return(t||'').replace(/!\[[^\]]*\]\([\w-]+\)|\[audio:[\w-]+\]/g,'').replace(/\{[ch]:#[0-9a-fA-F]{3,8}\|([^}]+)\}/g,'$1').replace(/\{abbr:([^|}]+)\|[^}]+\}/g,'$1').replace(/\{cl\|([^}]*)\}/g,'$1')
+function stripMarks(t){return(t||'').replace(/\\([.)#>+-])/g,'$1').replace(/!\[[^\]]*\]\([\w-]+\)|\[audio:[\w-]+\]/g,'').replace(/\{[ch]:#[0-9a-fA-F]{3,8}\|([^}]+)\}/g,'$1').replace(/\{abbr:([^|}]+)\|[^}]+\}/g,'$1').replace(/\{cl\|([^}]*)\}/g,'$1')
   .replace(/\[([^\]]+)\]\(https?:[^)]+\)/g,'$1').replace(/\*\*|__|~~|==|`|\^/g,'').replace(/^\s*(\[(left|center|right|justify)\] ?|- |\d+\. )/gm,'')}
 function enhance(ta,withPreview=true){ta.classList.add('rt');if(!withPreview)return ta;
   const pv=h('div',{className:'pv full',hidden:true}),btn=h('button',{className:'pvbtn',type:'button',title:'Preview',ariaLabel:'Preview'},ico('eye',16));
@@ -912,7 +961,7 @@ function enhance(ta,withPreview=true){ta.classList.add('rt');if(!withPreview)ret
 const loadKatex=()=>katexP||=new Promise((ok,no)=>{document.head.append(h('link',{rel:'stylesheet',href:'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css'}),h('script',{src:'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js',onload:ok,onerror:no}))});
 function math(src){const el=h('span',{className:'math',textContent:'$'+src+'$'});loadKatex().then(()=>{el.innerHTML=katex.renderToString(src,{throwOnError:false,trust:false})}).catch(()=>{});return el}
 const span=(tag,css)=>m=>{const e=h(tag,{},inline(m[1]));if(css)Object.assign(e.style,css);return e};
-const PATS=[[/!\[([^\]]*)\]\(([\w-]+)\)/,m=>{const d=items.get(m[2])?.data;if(!d)return'🖼️';const el=h('img',{className:'rimg',src:d}),w=/\|(\d+)$/.exec(m[1]);el.dataset.id=m[2];if(w)el.style.width=w[1]+'%';return el}],[/\[audio:([\w-]+)\]/,m=>{const d=items.get(m[1])?.data;return d?h('audio',{controls:true,src:d}):'🔊'}],
+const PATS=[[/\\([!-\/:-@[-`{-~])/,m=>m[1]],[/!\[([^\]]*)\]\(([\w-]+)\)/,m=>{const d=items.get(m[2])?.data;if(!d)return'🖼️';const el=h('img',{className:'rimg',src:d}),w=/\|(\d+)$/.exec(m[1]);el.dataset.id=m[2];if(w)el.style.width=w[1]+'%';return el}],[/\[audio:([\w-]+)\]/,m=>{const d=items.get(m[1])?.data;return d?h('audio',{controls:true,src:d}):'🔊'}],
   [/\$([^$\n]+)\$/,m=>math(m[1])],[/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/,m=>h('a',{href:m[2],target:'_blank',rel:'noopener',onclick:e=>e.stopPropagation()},inline(m[1]))],
   [/\{c:(#[0-9a-fA-F]{3,8})\|([^}]+)\}/,m=>{const e=h('span',{},inline(m[2]));e.style.color=m[1];return e}],[/\{h:(#[0-9a-fA-F]{3,8})\|([^}]+)\}/,m=>{const e=h('mark',{},inline(m[2]));e.style.background=m[1];return e}],
   [/\{abbr:([^|}]+)\|([^}]+)\}/,m=>h('abbr',{title:m[2]},inline(m[1]))],[/\{cl\|([^}]*)\}/,span('span')&&(m=>h('span',{className:'cloze'},inline(m[1])))],
@@ -960,7 +1009,7 @@ for(const [k,d] of Object.entries({undo:'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3'
 // the floating bar shows the buttons chosen in Settings > Editor, in the chosen order
 function layoutDock(){const cfg=PG('dockCfg',{order:[],hidden:[]}),ids=DOCKLIST.map(x=>x.id),order=[...cfg.order.filter(i=>ids.includes(i)),...ids.filter(i=>!cfg.order.includes(i))];
   const shown=order.filter(i=>!cfg.hidden.includes(i)),main=new Set(cfg.order.length?shown.slice(0,7):['bold','italic','underline','highlight','bullets','numbers','attach']);
-  dock.replaceChildren(czBox,...shown.map(i=>{const el=DOCKLIST.find(x=>x.id===i).el;el.classList.toggle('extra',!main.has(i));return el}),dockMore)}
+  dock.replaceChildren(czBox,...shown.map(i=>{const el=DOCKLIST.find(x=>x.id===i).el;el.classList.toggle('extra',!main.has(i));const d=DOCKLIST.find(x=>x.id===i),k=EDITKEYS.some(x=>x[0]==='x_'+i)&&bind('x_'+i);el.title=d.label+(k?' ('+keyLabel(k)+')':'');return el}),dockMore)}
 const dockMore=h('button',{type:'button',className:'ic dmore',textContent:'⋯',title:'More tools',ariaLabel:'More tools',onclick:()=>{dock.classList.toggle('more');dock.closest('dialog')?.style.setProperty('--dockh',dock.offsetHeight+'px')}});
 function buildDock(){if(dockBuilt)return;dockBuilt=1;let rec;
   const col=(label,title,make)=>{const i=h('input',{type:'color',value:'#e5484d',onchange:()=>edit((ta,a,b)=>{const sel=ta.value.slice(a,b);ta.setRangeText(make(i.value,sel),a,b,'end')})});return h('label',{className:'ic cbtn',title},label,i)};
@@ -991,6 +1040,7 @@ document.addEventListener('focusin',e=>{const ta=e.target;clearTimeout(dockTimer
     if(dlg&&matchMedia('(hover:hover) and (pointer:fine)').matches){let a=dlg.querySelector('textarea.rt');while(a.parentElement!==dlg)a=a.parentElement;dock.classList.add('inline');if(dock.parentElement!==dlg||dock.nextSibling!==a)dlg.insertBefore(dock,a)}
     else{dock.classList.remove('inline');(dlg||document.body).append(dock)}dock.hidden=false;document.body.classList.add('typing');ta.closest('dialog')?.style.setProperty('--dockh',dock.offsetHeight+'px')}else if(!dock.contains(ta))hideDock()});
 document.addEventListener('focusout',()=>{clearTimeout(dockTimer);dockTimer=setTimeout(()=>{const a=document.activeElement;if(!a?.classList?.contains('rt')&&!dock.contains(a))hideDock()},200)});
+document.addEventListener('selectionchange',()=>{const a=document.activeElement;if(a?.classList?.contains('rt'))a.classList.toggle('picked',a.selectionStart!==a.selectionEnd)});
 setInterval(()=>{if(!document.hidden&&!dock.hidden&&(!dock.isConnected||!(document.activeElement?.classList?.contains('rt')||dock.contains(document.activeElement))))hideDock()},1000);
 const richBar=()=>null; // the toolbar is now the shared floating bar above; kept so older call sites still work
 
@@ -1061,8 +1111,8 @@ async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p'
   const sbi=(icon,label,fn)=>h('button',{className:'sbi',onclick:fn},ico(icon,20),h('span',{textContent:label}));
   const had=hadBtn(()=>{const ids=had.ids;doc.getSelection().removeAllRanges();selbar.hidden=true;openSide(null,ids)});
   const selbar=h('div',{className:'bar selbar readera',hidden:true,onpointerdown:e=>e.preventDefault()},sbi('copy','Copy',act(x=>navigator.clipboard.writeText(x.text).catch(()=>alert('Copy was blocked by the browser.')))),
-    Object.assign(sbi('cards','Card',act(openSide)),{className:'sbi linkb'}),had);
-  let pt;const picked=()=>{clearTimeout(pt);pt=setTimeout(()=>{const g=doc?.getSelection();selbar.hidden=!(g&&g.rangeCount&&!g.isCollapsed&&g.toString().trim());if(selbar.hidden)return;
+    Object.assign(sbi('cards','Card',act(openSide)),{className:'sbi tocard'}),had);
+  let pt;const picked=()=>{clearTimeout(pt);pt=setTimeout(()=>{const g=doc?.getSelection();selbar.hidden=!(g&&g.rangeCount&&!g.isCollapsed&&g.toString().trim());if(selbar.hidden)return;keyHint(selbar.querySelector('.tocard'));
     const r=g.getRangeAt(0),hit=new Set([...doc.querySelectorAll('mark[data-ann]')].filter(m=>touches(r,m)).map(m=>m.dataset.ann));hadShow(had,p,carded(p).map(a=>a.id).filter(id=>hit.has(id)))},80)},
     makeSel=()=>{const g=doc.getSelection();if(!g.rangeCount||g.isCollapsed)return null;const r=g.getRangeAt(0),text=r.toString().trim();if(!text)return null;
       const ix=index(),i=ix.nodes.indexOf(r.startContainer),off=i>=0?ix.starts[i]+r.startOffset:0;return{p:pct(),text,pre:ix.full.slice(Math.max(0,off-24),off)}};
@@ -1078,7 +1128,7 @@ async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p'
     p.url&&{q:0,icon:'external',label:'Open the original page',fn:()=>window.open(p.url,'_blank','noopener')}]);
   const split=h('div',{className:'split fill'},h('div',{className:'webwrap'},frame));box.append(head,panel,selbar,split);show(box);
   frame.onload=()=>{doc=frame.contentDocument;win=frame.contentWindow;style=doc.createElement('style');doc.head.append(style);skin();repaint();
-    doc.addEventListener('keydown',cardKeys);doc.addEventListener('selectionchange',picked);doc.addEventListener('scroll',()=>{const n=pct();num.textContent=pageText();if(p.last!==n){p.last=n;save(p)}},{passive:true});
+    doc.addEventListener('keydown',e=>{if(e.code)hasKeys();cardKeys(e)});doc.addEventListener('selectionchange',picked);doc.addEventListener('scroll',()=>{const n=pct();num.textContent=pageText();if(p.last!==n){p.last=n;save(p)}},{passive:true});
     doc.addEventListener('click',e=>{const m=e.target.closest?.('mark[data-ann]');if(m){e.preventDefault();const a=p.ann.find(x=>x.id===m.dataset.ann);if(a)return openSide(null,a.id)}
       const im=e.target.closest?.('img,video[poster]');if(im&&im.getBoundingClientRect().width>60&&!panel.firstChild){e.preventDefault();return menuDialog('',[{icon:'occlude',label:'Image occlusion',fn:()=>occludeImg(im)}])}
       const l=e.target.closest?.('a[href]');if(l){e.preventDefault();const href=l.getAttribute('href')||'';if(href.startsWith('#'))doc.getElementById(href.slice(1))?.scrollIntoView();else if(/^https?:/.test(l.href))window.open(l.href,'_blank','noopener')}});

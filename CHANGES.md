@@ -1,9 +1,30 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v133` → `kintsu-v134`) and name the zip with the same number.
+(e.g. `kintsu-v139` → `kintsu-v140`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v139
+- Anki-style shortcuts for every writing tool (formatting, cloze, lists, alignment, attach, record, maths, link, preview). All can be changed in Settings > Controls > Writing; Backspace clears one.
+- Key conflicts ask first (swap or keep); doubles that arrive by sync are marked red.
+
+## v138
+- Ctrl+B, Ctrl+I, Ctrl+U in any card or paper box (press again to remove).
+- Card window toolbar (mouse) is left aligned.
+
+## v137
+- Card window toolbar (mouse): no box, faded icons; full strength on hover or when text is selected.
+
+## v136
+- "Link to card" has its filled button look again and shows its key (L, or Alt+L while typing).
+- Shortcut hints appear only on a computer, or on a phone/tablet after a connected keyboard is used.
+
+## v135
+- Papers: switching between reading and edit mode keeps your place (both directions) instead of jumping to the start.
+
+## v134
+- Papers: Markdown escapes no longer show the backslash (1\. now reads 1.). Lines of one quote share one continuous bar. The paper text itself is not changed.
 
 ## v133
 - Keyboard: select text, press L (Alt+L while typing) to make a card, then 1 Basic, 2 Reversed, 3 Cloze, 4 Image, Esc cancel. Works in Papers, PDF and web/Word/PowerPoint. L can be changed in Settings > Controls.
