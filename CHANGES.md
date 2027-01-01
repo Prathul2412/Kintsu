@@ -1,9 +1,17 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v171` → `kintsu-v172`) and name the zip with the same number.
+(e.g. `kintsu-v173` → `kintsu-v174`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v173
+- Papers: switching to edit no longer jumps to the end; the cursor starts where you were reading.
+
+## v172
+- Papers: [text](#heading) links show as links and jump to the heading.
+- Code blocks have one even background, not a strip behind each line.
+- A first heading that repeats the Paper's name is shown once.
 
 ## v171
 - Full screen fills the whole screen for PDFs, web/Word/PowerPoint pages and videos.

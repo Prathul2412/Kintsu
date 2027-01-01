@@ -1,4 +1,4 @@
-const APP_VERSION=171;
+const APP_VERSION=173;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -117,7 +117,9 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
       else if(bq){flush();const last=out[out.length-1];if(last?.tagName==='BLOCKQUOTE')last.append(...richNodes(bq[1]));else out.push(h('blockquote',{className:'rb'},richNodes(bq[1])))}
       else if(emb){flush();const nm=emb[1],dr=live('draw').find(x=>nameOf(x).toLowerCase()===nm.toLowerCase()),cvs=dr&&drawPng(dr,900,'#fff');out.push(h('div',{className:'rb'},dr?(cvs?h('img',{className:'embed',src:cvs.toDataURL(),onclick:()=>drawing(dr)}):B('Open "'+nm+'" (empty)',()=>drawing(dr))):h('small',{textContent:'No drawing named "'+nm+'"'})))}
       else seg.push(t.replace(/^(\s*)[*+] /,'$1- '))});
-    flush();readView.replaceChildren(...out);paintMarks()};
+    flush();readView.replaceChildren(...out);
+    // a first heading that only repeats the Paper's name is not shown twice
+    const top=readView.firstElementChild,same=t=>slug(t||'').replace(/-/g,'');if(top?.matches('.rh.h1')&&same(top.textContent)===same(p.title))top.hidden=true;paintMarks()};
   const sideBox=h('div',{className:'pnotes',hidden:true}),paintMarks=()=>{readView.querySelectorAll('mark.pann,mark.plink').forEach(m=>m.replaceWith(...m.childNodes));readView.normalize();
     p.ann.forEach(a=>a.id||=crypto.randomUUID());markAll(readView,carded(p));markAll(readView,linked(p),'plink')};
   const repaintNotes=()=>{if(!readView.hidden)drawRead()},openSide=(pre,only)=>{sideBox.replaceChildren(side(p,()=>0,()=>{},pre,repaintNotes,only));const el=sideBox.firstChild;el.made=closeSide;sideBox.hidden=false;nb.classList.add('go');if(!pre&&!only)requestAnimationFrame(follow)},closeSide=()=>{sideBox.hidden=true;nb.classList.remove('go')};
@@ -168,13 +170,19 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
     mdWrap.append(m);const base=m.getBoundingClientRect().top,tops=[...m.children].map(c=>c.getBoundingClientRect().top-base);m.remove();return tops};
   const parts=()=>[...readView.querySelectorAll('div,li,tr,pre,label')].filter(e=>!e.querySelector('div,li,tr,pre,label')&&e.getClientRects().length).map(e=>({e,k:bare(e.textContent)}));
   const fits=(a,b)=>a.length>2&&b.length>2&&(a.includes(b)||b.includes(a)),nearest=(list,want)=>list.reduce((best,x)=>best==null||Math.abs(x.f-want)<Math.abs(best.f-want)?x:best,null);
-  const place=()=>{if(main.scrollTop<8)return null;const edge=main.getBoundingClientRect().top+60,lines=mdArea.value.split('\n'),keys=lines.map(bare);
+  const place=()=>{if(main.scrollTop<8)return null;const far={ratio:main.scrollTop/Math.max(1,main.scrollHeight-main.clientHeight)},edge=main.getBoundingClientRect().top+60,lines=mdArea.value.split('\n'),keys=lines.map(bare);
     if(mdWrap.hidden){const els=parts();for(let i=0;i<els.length;i++){const r=els[i].e.getBoundingClientRect();if(r.bottom<=edge)continue;
-        const hit=nearest(keys.map((k,n)=>({k,n,f:n/lines.length})).filter(x=>fits(x.k,els[i].k)),i/els.length);if(hit)return{line:hit.n,y:r.top}}return null}
-    const tops=lineTops(),base=mdArea.getBoundingClientRect().top;let n=tops.findIndex((t,i)=>base+(tops[i+1]??mdArea.offsetHeight)>edge);if(n<0)return null;
+        const hit=nearest(keys.map((k,n)=>({k,n,f:n/lines.length})).filter(x=>fits(x.k,els[i].k)),i/els.length);if(hit)return{line:hit.n,y:r.top}}return far}
+    const tops=lineTops(),base=mdArea.getBoundingClientRect().top;let n=tops.findIndex((t,i)=>base+(tops[i+1]??mdArea.offsetHeight)>edge);if(n<0)return far;
     while(n<lines.length-1&&keys[n].length<3)n++;return{line:n,y:base+tops[n]}};
-  const goTo=at=>{if(!at)return;if(!mdWrap.hidden){grow();const t=lineTops()[at.line];if(t!=null)main.scrollTop+=mdArea.getBoundingClientRect().top+t-at.y;return}
-    const els=parts(),lines=mdArea.value.split('\n');for(let n=at.line;n<lines.length;n++){const k=bare(lines[n]),hit=nearest(els.map((x,i)=>({...x,f:i/els.length})).filter(x=>fits(k,x.k)),n/lines.length);if(hit){main.scrollTop+=hit.e.getBoundingClientRect().top-at.y;return}}};
+  // the cursor starts where you were reading; left at the end, the first key press would jump there
+  const caretHere=tops=>{const base=mdArea.getBoundingClientRect().top,box=main.getBoundingClientRect(),low=Math.min(box.bottom,innerHeight),cur=mdArea.value.slice(0,mdArea.selectionStart).split('\n').length-1;
+    if(base+tops[cur]>=box.top+50&&base+tops[cur]<low-40)return;
+    const n=Math.max(0,tops.findIndex(t=>base+t>=box.top+50)),pos=mdArea.value.split('\n').slice(0,n).reduce((a,l)=>a+l.length+1,0);mdArea.setSelectionRange(pos,pos);mdArea.scrollTop=0};
+  const goTo=at=>{const far=()=>{if(at?.ratio!=null)main.scrollTop=at.ratio*(main.scrollHeight-main.clientHeight)};
+    if(!mdWrap.hidden){grow();const tops=lineTops(),t=tops[at?.line];if(t!=null)main.scrollTop+=mdArea.getBoundingClientRect().top+t-at.y;else far();caretHere(tops);return}
+    if(!at)return;if(at.line==null)return far();
+    const els=parts(),lines=mdArea.value.split('\n');for(let n=at.line;n<lines.length;n++){const k=bare(lines[n]),hit=nearest(els.map((x,i)=>({...x,f:i/els.length})).filter(x=>fits(k,x.k)),n/lines.length);if(hit){main.scrollTop+=hit.e.getBoundingClientRect().top-at.y;return}}far()};
   const readBtn=I('eye','Reading mode',()=>{peek=false;const at=place();setRead(mdWrap.hidden===false);goTo(at);keepSpot()});
   function setRead(on){mdWrap.hidden=on;readView.hidden=!on;info.hidden=on;readBtn.replaceChildren(ico(on?'pencil':'eye',19));readBtn.title=on?(hasKeys()?'Edit ('+keyLabel(bind('edit'))+')':'Edit'):'Reading mode';readBtn.dataset.paper=on?'read':'write';readBtn.classList.toggle('go',on);if(on){document.activeElement?.blur?.();drawRead()};keepSpot()}
   show(tools(p,[nb,readBtn],()=>[{icon:'pen',label:'Embed a drawing',fn:()=>menuDialog('Embed drawing',[...live('draw').map(d=>({icon:'pen',label:nameOf(d),fn:()=>ins('\n![['+nameOf(d)+']]\n')})),{icon:'plus',label:'New drawing',fn:()=>{const d=addTo(p.folder||'',{type:'draw',name:'Drawing '+(live('draw').length+1),objs:[],view:{x:0,y:0,z:1}});ins('\n![['+d.name+']]\n');save(p,1);drawing(d)}}])},
@@ -1143,7 +1151,10 @@ function enhance(ta,withPreview=true){ta.classList.add('rt');if(!withPreview)ret
 const loadKatex=()=>katexP||=new Promise((ok,no)=>{document.head.append(h('link',{rel:'stylesheet',href:'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css'}),h('script',{src:'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js',onload:ok,onerror:no}))});
 function math(src){const el=h('span',{className:'math',textContent:'$'+src+'$'});loadKatex().then(()=>{el.innerHTML=katex.renderToString(src,{throwOnError:false,trust:false})}).catch(()=>{});return el}
 const span=(tag,css)=>m=>{const e=h(tag,{},inline(m[1]));if(css)Object.assign(e.style,css);return e};
-const PATS=[[/\[\]\(kl:([\w-]+)\)/,m=>{const a=h('a',{className:'ksrc',href:'#',title:'Open where this is from',ariaLabel:'Open where this is from'},ico('link',15));a.dataset.link=m[1];return a}],[/\[\[([^\[\]|\n]+)(?:\|([^\[\]\n]+))?\]\]/,m=>{const a=h('a',{className:'wl',href:'#',textContent:m[2]||m[1]});a.dataset.note=m[1];return a}],[/\\([!-\/:-@[-`{-~])/,m=>m[1]],[/!\[([^\]]*)\]\(([\w-]+)\)/,m=>{const d=items.get(m[2])?.data;if(!d)return'🖼️';const el=h('img',{className:'rimg',src:d}),w=/\|(\d+)$/.exec(m[1]);el.dataset.id=m[2];if(w)el.style.width=w[1]+'%';return el}],[/\[audio:([\w-]+)\]/,m=>{const d=items.get(m[1])?.data;return d?h('audio',{controls:true,src:d}):'🔊'}],
+// [text](#heading) jumps to that heading, as on GitHub
+const slug=t=>String(t).toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu,'').trim().replace(/\s/g,'-');
+const toHeading=(a,id)=>{try{id=decodeURIComponent(id)}catch{}for(let el=a.parentElement;el;el=el.parentElement){const hit=[...el.querySelectorAll('.rh')].find(x=>slug(x.textContent)===id.toLowerCase());if(hit)return hit.scrollIntoView({behavior:'smooth',block:'start'})}toast('No heading with that name')};
+const PATS=[[/\[([^\]]+)\]\(#([^)\s]*)\)/,m=>h('a',{className:'hl',href:'#',onclick:e=>{e.preventDefault();e.stopPropagation();toHeading(e.currentTarget,m[2])}},inline(m[1]))],[/\[\]\(kl:([\w-]+)\)/,m=>{const a=h('a',{className:'ksrc',href:'#',title:'Open where this is from',ariaLabel:'Open where this is from'},ico('link',15));a.dataset.link=m[1];return a}],[/\[\[([^\[\]|\n]+)(?:\|([^\[\]\n]+))?\]\]/,m=>{const a=h('a',{className:'wl',href:'#',textContent:m[2]||m[1]});a.dataset.note=m[1];return a}],[/\\([!-\/:-@[-`{-~])/,m=>m[1]],[/!\[([^\]]*)\]\(([\w-]+)\)/,m=>{const d=items.get(m[2])?.data;if(!d)return'🖼️';const el=h('img',{className:'rimg',src:d}),w=/\|(\d+)$/.exec(m[1]);el.dataset.id=m[2];if(w)el.style.width=w[1]+'%';return el}],[/\[audio:([\w-]+)\]/,m=>{const d=items.get(m[1])?.data;return d?h('audio',{controls:true,src:d}):'🔊'}],
   [/\$([^$\n]+)\$/,m=>math(m[1])],[/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/,m=>h('a',{href:m[2],target:'_blank',rel:'noopener',onclick:e=>e.stopPropagation()},inline(m[1]))],
   [/\{c:(#[0-9a-fA-F]{3,8})\|([^}]+)\}/,m=>{const e=h('span',{},inline(m[2]));e.style.color=m[1];return e}],[/\{h:(#[0-9a-fA-F]{3,8})\|([^}]+)\}/,m=>{const e=h('mark',{},inline(m[2]));e.style.background=m[1];return e}],
   [/\{abbr:([^|}]+)\|([^}]+)\}/,m=>h('abbr',{title:m[2]},inline(m[1]))],[/\{cl\|([^}]*)\}/,span('span')&&(m=>h('span',{className:'cloze'},inline(m[1])))],
