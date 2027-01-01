@@ -1,9 +1,17 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v161` → `kintsu-v162`) and name the zip with the same number.
+(e.g. `kintsu-v163` → `kintsu-v164`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v163
+- While making a card, the Cards panel lists the parts and cards closest to your selection first.
+
+## v162
+- The source line on a reviewed card shows the file name (and page); it opens the file at your selection.
+- "Back to card" button (and Back) returns to the same card with its answer showing.
+- "Show selected portion" removed.
 
 ## v161
 - Image occlusion (and pictures during review) now fit on screen as a whole; before, the bottom was cut off. Zooming still works.

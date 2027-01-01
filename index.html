@@ -606,6 +606,10 @@ dialog.edlg textarea{width:100%;box-sizing:border-box}
 dialog .zoom{--fit:65dvh}
 .occscreen .occholder .zoom{--fit:max(220px,100dvh - 190px);max-height:calc(var(--fit) + 2px)}
 .zoom img{display:block;width:100%}
+.srcline{text-align:center;margin-top:8px}
+.srcline .srcchip{border:0;margin:0}
+.backcard{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:4px;align-items:center;padding:4px;border-radius:99px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
+.backcard button{border-radius:99px;margin:0}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>
