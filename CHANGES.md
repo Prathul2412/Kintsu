@@ -1,9 +1,12 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v176` → `kintsu-v177`) and name the zip with the same number.
+(e.g. `kintsu-v177` → `kintsu-v178`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v177
+- Bury related cards is now on by default, and never applies to a deck with an exam coming (today included).
 
 ## v176
 - While "Card saved" is showing, E edits the card and Ctrl+Z undoes it. Ctrl+Z also works on other messages with Undo.

@@ -1,4 +1,4 @@
-const APP_VERSION=176;
+const APP_VERSION=177;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -495,9 +495,11 @@ function spreadKin(q){const seen=new Map;q.splice(0,q.length,...q.map(x=>{const 
   for(let i=1;i<q.length;i++){const k=kin(q[i-1].c);if(kin(q[i].c)!==k)continue;const j=q.findIndex((y,j)=>j>i&&kin(y.c)!==k);
     if(j>0)q.splice(i,0,q.splice(j,1)[0]);else if(i>1&&kin(q[i-2].c)!==k)q.splice(i-2,0,q.splice(i-1,1)[0])}}
 // bury: once one side is answered, the related ones wait for the next study day
-function unburied(list){if(!opt('bury',0))return list;const from=day0(),done=new Map;
+// not in a deck that has an exam coming: there every side is needed before the day
+const buries=x=>{if(!opt('bury',1))return false;for(let f=x.owner.type==='page'?deckOfItem(x.owner)||x.owner:items.get(x.c.folder);f;f=items.get(f.folder))if(f.exam&&daysLeft(f)>=0)return false;return true};
+function unburied(list){if(!opt('bury',1))return list;const from=day0(),done=new Map;
   live('card').forEach(c=>keysOf(c).forEach(key=>{const h=c.s[key]?.h;if(!h?.length||h[h.length-1][0]*6e4<from)return;const k=kin(c);(done.get(k)||done.set(k,new Set).get(k)).add(c.id+':'+key)}));
-  return list.filter(({c,key})=>{const d=done.get(kin(c));return!d||d.has(c.id+':'+key)})}
+  return list.filter(x=>{const d=done.get(kin(x.c));return!d||d.has(x.c.id+':'+x.key)||!buries(x)})}
 function cardsIn(folder,paper){const under=i=>!folder||i&&(i.folder===folder||under(items.get(i.folder)));
   const cs=paper?[...(paper.type==='page'?lineCards(paper):[]),...live('card').filter(c=>items.get(c.folder)?.of===paper.id).map(c=>({...c,owner:c}))]:[...live('card').filter(under).map(c=>({...c,s:c.s,owner:c})),...live('page').filter(under).flatMap(lineCards)];
   return cs.filter(c=>!c.suspended).flatMap(c=>keysOf(c).map(key=>({c,key,owner:c.owner})))}
@@ -529,7 +531,7 @@ function study(folder='',all,paper,gate){let view;const out=(...k)=>{view=k[0];g
         if(all?.preview){past.push({x,prev:old,again:g===1});if(g===1)q.push(x);apart(x);return next()}
         const ns={...sched(x,g),forgot:g===1?Date.now():old?.forgot,h:[...(old?.h||[]),[Math.floor(Date.now()/6e4),g]].slice(-120)},req=ns.ivl===0&&ns.due<=Date.now()+LEARN_AHEAD;past.push({x,prev:old,again:req});c.s[key]=ns;save(owner,1);logReview(g,Date.now()-shownAt);
         const gone=ns.lapses>(old?.lapses||0)&&leechCheck(x,ns,q,past);if(req&&!gone)q.push(x);
-        if(!custom&&opt('bury',0)){const k=kin(c),out=q.filter(y=>y!==x&&kin(y.c)===k);if(out.length){past[past.length-1].buried=out;q.splice(0,q.length,...q.filter(y=>!out.includes(y)))}}
+        if(!custom&&buries(x)){const k=kin(c),out=q.filter(y=>y!==x&&kin(y.c)===k&&buries(y));if(out.length){past[past.length-1].buried=out;q.splice(0,q.length,...q.filter(y=>!out.includes(y)))}}
         apart(x);next()})};
       extra.append(h('div',{className:'face',hidden:!msg&&!ans},msg||'',richNodes(ans)));
       const r=items.get(c.ref);if(r&&!r.deleted&&(!gate||gate.title)){const clk=n=>{n=Math.floor(n||0);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')},mk=(r.ann||[]).find(a=>a.id===c.mark),see={...c,at:c.at??mk?.p,rects:c.rects||mk?.rects,quote:c.quote||mk?.text},
@@ -694,7 +696,7 @@ function settings(){const num=(label,k,d,min,max)=>h('label',{},label+' ',h('inp
   return[h('h2',{textContent:'Scheduling (FSRS)'}),bar(num('Target retention %','retention',90,70,97)),
     h('h2',{textContent:'Learning steps'}),bar(txt('New cards','learnSteps','1m 10m'),txt('After forgetting','relearnSteps','10m')),h('small',{textContent:'How soon a new card, or one you forgot, comes back, until it graduates to FSRS. Use m, h or d, for example 1m 10m. Leave empty for no steps.'}),
     h('h2',{textContent:'New day'}),bar(h('label',{},'Next day starts at ',(()=>{const x=h('select',{onchange:()=>localStorage.setItem('dayStart',x.value)},...[...Array(24).keys()].map(n=>h('option',{value:n,textContent:(n%12||12)+(n<12?' am':' pm')})));x.value=opt('dayStart',4);return x})())),h('small',{textContent:'Cards due on a day show from this time.'}),
-    h('h2',{textContent:'Related cards'}),bar(h('label',{},h('input',{type:'checkbox',checked:!!opt('bury',0),onchange:e=>localStorage.setItem('bury',+e.target.checked)}),' Bury related cards')),h('small',{textContent:'After you answer one side of a card, the other sides wait until the next day. When off, they come after all the other cards.'}),
+    h('h2',{textContent:'Related cards'}),bar(h('label',{},h('input',{type:'checkbox',checked:!!opt('bury',1),onchange:e=>localStorage.setItem('bury',+e.target.checked)}),' Bury related cards')),h('small',{textContent:'After you answer one side of a card, the other sides wait until the next day. Decks with an exam coming are never buried. When off, related cards come after all the other cards.'}),
     h('h2',{textContent:'Leeches'}),bar(num('Forgotten this many times (0 = off)','leechN',8,0,50),h('label',{},'Then ',act)),
     h('h2',{textContent:'Gatekeeper'}),
     bar(h('label',{},h('input',{type:'checkbox',checked:!!opt('gate',0),onchange:e=>{localStorage.setItem('gate',+e.target.checked);localStorage.setItem('gateAt',Date.now()+opt('gateMin',30)*6e4)}}),' Interrupt me with due cards')),bar(num('Every (minutes)','gateMin',30,1,480),num('Cards each time','gateN',3,1,50))]}
