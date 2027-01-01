@@ -1,9 +1,13 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v163` → `kintsu-v164`) and name the zip with the same number.
+(e.g. `kintsu-v164` → `kintsu-v165`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v164
+- The source link is now a small arrow in the card's bottom-right corner (with the file name in deck review).
+- The review pop-up over a file no longer repeats the file's title.
 
 ## v163
 - While making a card, the Cards panel lists the parts and cards closest to your selection first.
