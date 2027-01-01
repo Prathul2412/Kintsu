@@ -1,4 +1,4 @@
-const APP_VERSION=183;
+const APP_VERSION=185;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -335,7 +335,7 @@ function markAll(root,list,cls='pann'){if(!list.length)return;const skip=/[*_`~#
 function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),video=src.type==='video';repaint||=()=>{};
   const mine=()=>live('card').filter(c=>c.ref===src.id&&(!only||[].concat(only).some(k=>k===c.mark||k===c.id))).sort((a,b)=>(a.at??1e9)-(b.at??1e9));
   const flat=t=>String(t||'').replace(/([^\n])[ \t]*\r?\n(?!\r?\n)[ \t]*/g,'$1 '),blank=kind=>({kind,front:kind==='cloze'?flat(pre?.text):'',back:kind==='cloze'?'':flat(pre?.text),boxes:[],stamp:true,folder:src.deck||''});
-  let d=null;const fin=()=>{const f=box.afterSave;box.afterSave=null;f?.()};
+  let d=null,asked=snap?.pending;if(asked){snap.pending=null;d={...blank(asked.kind),front:asked.front,back:'',area:asked.area,page:asked.page,touched:true};queueMicrotask(()=>{draw();setTimeout(()=>document.querySelector('dialog[open] textarea[placeholder="Back"]')?.focus(),80)})}const fin=()=>{const f=box.afterSave;box.afterSave=null;f?.()};
   // image occlusion of the marked part: crop the page around it and pre-draw the box
   const fromMark=async kind=>{d=blank(kind);if(kind==='image'){const page=await snap?.(pre.p);if(!page){d=null;return}
       const x=Math.min(...pre.rects.map(r=>r.x)),y=Math.min(...pre.rects.map(r=>r.y)),x2=Math.max(...pre.rects.map(r=>r.x+r.w)),y2=Math.max(...pre.rects.map(r=>r.y+r.h)),top=Math.max(0,y-.1),bottom=Math.min(1,y2+.1),img=new Image;img.src=page;await img.decode();
@@ -350,8 +350,8 @@ function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),vide
     d=blank(kind);if(kind==='image')d.img=await snap?.();draw()};
   const submit=()=>{if(d.kind==='choice'&&!choiceOk(d.back))return;if(d.kind==='cloze')d.front=d.front.replace(/\{\{(?!c\d+::)([\s\S]+?)\}\}/g,'{{c1::$1}}');
     if(d.kind==='image'?!(d.img&&d.boxes.length):d.kind==='cloze'?!/\{\{c\d+::/.test(d.front):!d.front.trim())return alert(d.kind==='image'?'Drag at least one box on the image.':d.kind==='cloze'?'Wrap the hidden words in {{ }}.':'Write the front first.');
-    const o={front:d.front,back:d.back,boxes:d.boxes};if(d.folder){src.deck=d.folder;save(src,1)}
-    const marked=!d.card&&!!pre;if(d.card){const was=keysOf(d.card)[0],changed=d.kind!==(d.card.kind||'basic');Object.assign(d.card,o,{folder:d.folder||deckFor(src)},changed&&{kind:d.kind});if(changed)carrySchedule(d.card,was);save(d.card,1)}else create({...o,kind:d.kind,at:pre?pre.p:d.stamp?now():null,src:d.kind==='image'?picture(d.img):undefined});d=null;fin();if(marked&&box.made){pre=only=null;box.made()}draw()};
+    const o={front:d.front,back:d.back,boxes:d.boxes};if(d.card&&d.area&&d.card.ref===src.id&&!d.card.mark)Object.assign(o,{rects:[d.area],at:d.page});if(d.folder){src.deck=d.folder;save(src,1)}
+    const marked=!d.card&&!!pre;if(d.card){const was=keysOf(d.card)[0],changed=d.kind!==(d.card.kind||'basic');Object.assign(d.card,o,{folder:d.folder||deckFor(src)},changed&&{kind:d.kind});if(changed)carrySchedule(d.card,was);save(d.card,1)}else create({...o,kind:d.kind,at:pre?pre.p:d.stamp?now():null,src:d.kind==='image'?picture(d.img):undefined,...(d.area&&!pre&&{rects:[d.area],at:d.page})});d=null;fin();if(marked&&box.made){pre=only=null;box.made()}draw()};
   // change the type of a card that is not saved yet, keeping what was written
   const retype=async k=>{const was=d.kind;d.kind=k;d.touched=true;
     if(d.card){d.sw||=typeSwitcher(was,d.front,d.back);[d.front,d.back]=d.sw(d.front,d.back,was,k);return draw()}
@@ -360,12 +360,14 @@ function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),vide
     if(k==='image'&&!d.img){if(pre?.rects?.length){const front=d.front,back=d.back;await fromMark('image');if(d){d.front=front||d.front;d.back=back;d.touched=true;draw()}return}d.img=await snap?.()}
     draw();};
   const form=()=>{const field=(k,placeholder)=>{const t=enhance(h('textarea',{rows:k==='front'?3:2,placeholder,value:d[k],oninput:e=>d[k]=e.target.value}));t.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();submit()}});return t};
-    const front=field('front',d.kind==='cloze'?'Type the text, select words, then tap New cloze':d.kind==='image'?'Title':'Front');
+    // a small crop mark beside the eye puts a piece of the PDF page under what is written
+    const fromPage=(t,k)=>{if(snap?.crop){const btn=h('button',{type:'button',className:'pvbtn frompage',title:'Picture from this page',ariaLabel:'Picture from this page',onclick:()=>snap.crop((pic,area,page)=>{if(!d)return;d[k]=(d[k]?d[k].replace(/\n*$/,'\n'):'')+pic;if(!d.area){d.area=area;d.page=page}d.touched=true;draw()})},ico('crop',16));requestAnimationFrame(()=>{if(t.isConnected)t.after(btn)})}return t};
+    let front=field('front',d.kind==='cloze'?'Type the text, select words, then tap New cloze':d.kind==='image'?'Title':'Front');if(d.kind!=='image')fromPage(front,'front');
     const types=['basic','reverse','cloze','typed','choice',...(d.kind==='image'||video||(snap&&pre?.rects?.length)?['image']:[])];
     const pickKind=()=>{const sel=h('select',{className:'kindsel',title:'Card type',onchange:e=>retype(e.target.value)},...types.map(k=>h('option',{value:k,textContent:kinds[k]})));sel.value=d.kind;return sel};
     return[d.card?h('h2',{},'Edit · ',d.kind==='image'?kinds.image:typeSelect(d.kind,retype)):h('h2',{},pickKind()),
       d.kind==='image'&&bar(B('Choose image',()=>pickImage(data=>{d.img=data;d.boxes=[];draw()})),pasteButton(out=>{if(!d)return;d.img=out;d.boxes=[];draw()},d.img),d.img&&cropButton(d.img,()=>d.boxes,out=>{d.img=out;d.boxes=[];draw()}),h('small',{textContent:'Drag to hide labels'})),d.kind==='image'&&d.img&&occluder(d.img,()=>d.boxes),
-      richBar(d.kind==='cloze'&&clozeBar(front,v=>d.front=v)),front,d.kind==='choice'?choiceEditor(d.back,v=>d.back=v):field('back',d.kind==='cloze'||d.kind==='image'?'Extra (optional)':'Back'),
+      richBar(d.kind==='cloze'&&clozeBar(front,v=>d.front=v)),front,d.kind==='choice'?choiceEditor(d.back,v=>d.back=v):fromPage(field('back',d.kind==='cloze'||d.kind==='image'?'Extra (optional)':'Back'),'back'),
       h('details',{className:'qopt'},h('summary',{textContent:'Deck'}),deckPick(d,nameOf(src))),
       bar(B('Save',submit,'go'),B('Cancel',()=>{d=pre=null;fin();draw()}),h('small',{className:'kbhint',textContent:'Ctrl+Enter saves'}))]};
   const preview=c=>{let thumb;const img=items.get(c.src)?.data;if(img){thumb=h('div',{className:'wrap occ'},h('img',{src:img}));boxes(thumb,()=>c.boxes||[],()=>0);thumb.onclick=()=>{const big=thumb.cloneNode(true);const m=modal(zoomBox(big).view,B('Close',()=>m.close()))}}
@@ -650,7 +652,7 @@ async function reader(p,focus){keepAwake();p.ann||=[];let landed=false;show(h('p
     c.width=v.width;c.height=v.height;w.style.aspectRatio=v.width+'/'+v.height;await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;
     const tv=pg.getViewport({scale:w.clientWidth/pg.getViewport({scale:1}).width}),t=h('div',{className:'textLayer'});t.style.setProperty('--scale-factor',tv.scale);w.append(t);
     const layer=pdfjsLib.renderTextLayer({textContentSource:await pg.getTextContent(),container:t,viewport:tv,textDivs:[]});layer.promise.then(()=>fbar?.repaint())};let fbar;
-  const hidden_=n=>live('card').filter(c=>c.kind==='image'&&c.ref===p.id&&c.at===n&&!c.mark&&c.rects?.length&&c.rects[0].w*c.rects[0].h<.85);
+  const hidden_=n=>live('card').filter(c=>c.ref===p.id&&c.at===n&&!c.mark&&c.rects?.length&&c.rects[0].w*c.rects[0].h<.85);
   const paint=w=>{w.querySelectorAll('.ann,.nlink').forEach(x=>x.remove());linked(p).filter(l=>l.p===w.n).forEach(l=>l.rects?.forEach(r=>{const d=h('div',{className:'nlink'});Object.assign(d.style,{left:r.x*100+'%',top:r.y*100+'%',width:r.w*100+'%',height:r.h*100+'%'});w.append(d)}));[...carded(p),...hidden_(w.n).map(c=>({p:w.n,rects:c.rects})),...(focus?.rects?[{p:focus.at,rects:focus.rects,flash:1}]:[])].filter(a=>a.p===w.n).forEach(a=>a.rects.forEach(r=>{const d=h('div',{className:'ann'+(a.flash?' flash':'')});Object.assign(d.style,{left:r.x*100+'%',top:r.y*100+'%',width:r.w*100+'%',height:r.h*100+'%'});w.append(d);if(a.flash&&!landed){landed=true;setTimeout(()=>{const sc=d.closest('.pages');if(sc&&d.isConnected)sc.scrollTop+=d.getBoundingClientRect().top-sc.getBoundingClientRect().top-sc.clientHeight/2},150)}}))},repaint=()=>wraps.forEach(paint);
   // where the pictures sit on a page, as fractions of it
   const picCache=new Map,pagePics=async n=>{if(picCache.has(n))return picCache.get(n);const pg=await doc.getPage(n),ol=await pg.getOperatorList(),O=pdfjsLib.OPS,view=pg.getViewport({scale:1}),stack=[],out=[];let m=[1,0,0,1,0,0];
@@ -705,6 +707,8 @@ async function reader(p,focus){keepAwake();p.ann||=[];let landed=false;show(h('p
   const split=h('div',{className:'split fill'},pages);const themes=['','sepia','night'];const box=h('div',{className:'reader '+(p.theme||'')});
   const snap=async(n=cur,wide=1800)=>{const pg=await doc.getPage(n),one=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(wide/one.width,Math.sqrt(14e6/(one.width*one.height)))}),c=h('canvas',{width:v.width,height:v.height});await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;return c.toDataURL('image/jpeg',wide>1800?.92:.85)};
   snap.occlude=done=>occludeCrop(done); // the Cards panel's Image occlusion opens the same screen
+  snap.crop=async done=>{const n=cur;shotEditor(await snap(n,3400),'Crop page '+n,(out,_,part)=>done('![]('+add({type:'file',name:'page picture',data:out}).id+')',part,n),null,4200)};
+  pageKeys={el:pages,occlude:()=>occludeCrop(),card:()=>snap.crop((pic,area,page)=>{snap.pending={kind:'basic',front:pic,area,page};openSide(null)})};
   let sel;const openSide=(pre,only)=>readPanel('cards',{pre,only,pop:true});
   const settings=()=>{const close=()=>panel.replaceChildren(),zl=h('b'),upd=()=>zl.textContent=Math.round(zoom*100)+'%';upd();
     const row=(l,c)=>h('div',{className:'rsrow'},h('span',{textContent:l}),c),opt=(v,l)=>h('option',{value:v,textContent:l});
@@ -842,6 +846,10 @@ function occluder(src,list,changed=()=>{}){const sel=new Set,wrap=h('div',{class
   z.view.append(h('div',{className:'occacts'},gB,uB,dB));paint();return z.view}
 addEventListener('keydown',e=>{if(e.target.closest?.('input,textarea,select,[contenteditable="true"]'))return;const top=[...document.querySelectorAll('dialog[open]')].pop(),wrap=top?.querySelector('.wrap.occ.edit');
   if(wrap?.offsetParent&&wrap.keys?.(e)){e.preventDefault();e.stopImmediatePropagation()}},true);
+// PDF reader keys that need no selection: O hides parts of the page, P makes a question from a piece of it
+let pageKeys=null;
+addEventListener('keydown',e=>{if(!pageKeys?.el.isConnected||e.defaultPrevented||e.repeat||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||e.target.closest?.('input,textarea,select,[contenteditable="true"]'))return;
+  const k=keyName(e),run=k===bind('pocc')?pageKeys.occlude:k===bind('ppic')?pageKeys.card:null;if(run){e.preventDefault();run()}});
 function cardsUnder(f){const under=i=>!f||!!i&&(i.folder===f||under(items.get(i.folder)));return live('card').filter(under)}
 function cardList(f){const cs=cardsUnder(f),groups=[...new Set(cs.map(c=>c.folder||''))];show(h('div',{className:'sheet'},h('h2',{textContent:(items.get(f)?.name||'Library')+' · '+cs.length+' cards'}),bar(I('←','Back',()=>library(f)),B('🔄 Reset progress',()=>{resetCards(cardsIn(f),f?'this deck and its subdecks':'ALL decks')}),B('+ Card',()=>editCard(null,f)),B('Study',()=>study(f),'go')),
   groups.map(g=>h('details',{open:groups.length<3},h('summary',{textContent:(items.get(g)?.name||'Library')+' ('+cs.filter(c=>(c.folder||'')===g).length+')'}),cs.filter(c=>(c.folder||'')===g).map(c=>h('div',{className:'item'},h('div',{className:'meta'},h('small',{textContent:kinds[c.kind||'basic']+(c.suspended?' · ⏸ suspended':'')}),...cardIcons(()=>editCard(c),()=>trashCard(c,()=>cardList(f))),dots(B('Reset progress',()=>{resetCards([{c,owner:c}],'this card')}),B(c.suspended?'Resume':'Suspend',()=>{c.suspended=!c.suspended;save(c,1);cardList(f)}))),h('div',{textContent:plain(c)})))))))}
@@ -921,7 +929,7 @@ function swipes(el){if(!el)return;let from;
 const KEYSETS=[['Review',[['edit','Edit card','e'],['suspend','Suspend card','@']]],
   ['Go to',[['add','Add card','a'],['browse','Browse cards','b'],['decks','Decks','d'],['stats','Statistics','t'],['studyAll','Review all (on Decks)','s'],['sync','Sync','y']]],
   ['Video',[['vcard','Card at this moment','a'],['vnote','Note at this moment','n'],['vfull','Full screen','f'],['vpanel','Notes and cards','c'],['vplay','Play or pause',' '],['vback','Back 5 seconds','ArrowLeft'],['vfwd','Forward 5 seconds','ArrowRight'],['vback10','Back 10 seconds','j'],['vfwd10','Forward 10 seconds','l'],['vslow','Slower','['],['vfast','Faster',']'],['vloop','Loop last 10 seconds','r'],['vpic','Add a picture','p']]],
-  ['Reading',[['link','Card from selected text','l'],['quick','Instant cloze of selection','c'],['nlink','Link selection to a note','n']]],
+  ['Reading',[['link','Card from selected text','l'],['quick','Instant cloze of selection','c'],['nlink','Link selection to a note','n'],['pocc','Image occlusion from this PDF page','o'],['ppic','Card from a piece of this PDF page','p']]],
   ['Writing (inside a text box)',[['x_bold','Bold','Ctrl+KeyB'],['x_italic','Italic','Ctrl+KeyI'],['x_underline','Underline','Ctrl+KeyU'],['x_highlight','Highlight','Ctrl+Shift+KeyH'],['x_cloze','Cloze (new number)','Ctrl+Shift+KeyC'],['x_same','Cloze (same number)','Ctrl+Alt+Shift+KeyC'],
     ['x_sup','Superscript','Ctrl+Shift+Equal'],['x_sub','Subscript','Ctrl+Equal'],['x_strike','Strikethrough','Alt+Shift+Digit5'],['x_clear','Remove formatting','Ctrl+KeyR'],['x_color','Text colour','F7'],['x_hcolor','Highlight colour','F8'],
     ['x_bullets','Bulleted list','Ctrl+Comma'],['x_numbers','Numbered list','Ctrl+Period'],['x_checkbox','Checkbox','Alt+Shift+KeyX'],['x_quote','Quote','Ctrl+Shift+Period'],['x_indent','Indent','Ctrl+BracketRight'],['x_outdent','Outdent','Ctrl+BracketLeft'],

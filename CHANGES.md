@@ -1,9 +1,16 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v183` → `kintsu-v184`) and name the zip with the same number.
+(e.g. `kintsu-v185` → `kintsu-v186`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v185
+- "From page" is now a small crop icon beside the eye inside Front and Back/Extra; the separate rows and previews are gone.
+
+## v184
+- PDF card window: "From page" under Front and Back/Extra crops a piece of the page into the card; the card links back to that spot.
+- PDF keys (no selection needed): O = image occlusion from this page, P = card with a piece of the page on the front.
 
 ## v183
 - PDF ⋮ menu: the separate Occlude tile is removed. Use Cards > Add > Image occlusion (or tap a picture on the page).
