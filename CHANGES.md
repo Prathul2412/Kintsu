@@ -1,9 +1,12 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v177` → `kintsu-v178`) and name the zip with the same number.
+(e.g. `kintsu-v178` → `kintsu-v179`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v178
+- Papers: when you reword a sentence that has a card or note link, the link follows it. Heavily rewritten or deleted sentences are left alone.
 
 ## v177
 - Bury related cards is now on by default, and never applies to a deck with an exam coming (today included).

@@ -1,4 +1,4 @@
-const APP_VERSION=177;
+const APP_VERSION=178;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -109,7 +109,7 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
     if(e.key==='Tab'){e.preventDefault();if(e.shiftKey){if(line.startsWith('  '))put('',ls,ls+2,Math.max(ls,a-2))}else if(a===b)put('  ');else put('  ',ls,ls)}
     else if(e.key==='Enter'&&!e.shiftKey&&a===b){const m=line.match(/^(\s*)([-*+] (?:\[[ x]\] )?|\d+\. |> )(.*)$/);if(!m)return;e.preventDefault();if(!m[3].trim())put('',ls,ls+line.length,ls);else{const n=/^\d/.test(m[2])?(parseInt(m[2])+1)+'. ':m[2].replace('[x]','[ ]');put('\n'+m[1]+n)}}};
   const ins=t=>{setRead(false);mdArea.focus();const a=mdArea.selectionStart;mdArea.setRangeText(t,a,mdArea.selectionEnd,'end');changed()};
-  let drawn=null;const drawRead=()=>{const key=JSON.stringify([p.md,carded(p).map(a=>a.id),linked(p).map(l=>l.id),live('draw').map(d=>[d.id,d.rev])]);if(key===drawn&&readView.firstChild)return;drawn=key;const out=[];let seg=[],fence=false;const flush=()=>{if(seg.length)out.push(...richNodes(seg.join('\n')));seg=[]};
+  let drawn=null,mdWas=p.md;const follow_=()=>{requote(p,mdWas);mdWas=p.md};const drawRead=()=>{follow_();const key=JSON.stringify([p.md,carded(p).map(a=>a.id),linked(p).map(l=>l.id),live('draw').map(d=>[d.id,d.rev])]);if(key===drawn&&readView.firstChild)return;drawn=key;const out=[];let seg=[],fence=false;const flush=()=>{if(seg.length)out.push(...richNodes(seg.join('\n')));seg=[]};
     p.blocks.forEach(b=>{const t=b.t;if(/^\s*```/.test(t)){fence=!fence;seg.push(t.trim()==='```'||!fence?'```':'```');return}if(fence){seg.push(t);return}
       const hd=t.match(/^(#{1,6})\s+(.*)/),task=t.match(/^(\s*)[-*+]\s+\[( |x)\]\s?(.*)/i),bq=t.match(/^\s*>\s?(.*)/),emb=t.match(/^!\[\[(.+?)\]\]\s*$/);
       if(hd){flush();out.push(h('div',{className:'rh h'+Math.min(hd[1].length,3)},richNodes(hd[2])))}
@@ -192,7 +192,7 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
     {icon:'paperclip',label:'Attach file',fn:()=>pick('',async x=>{add({type:'file',page:p.id,name:x.name,data:await read(x)});att()})}],[menuBtn(),I('search','Search',quickSwitch)]),
     h('div',{className:'sheet paper'},h('input',{className:'ptitle',value:p.title||'',placeholder:'Untitled',oninput:e=>{p.title=e.target.value;save(p)},onfocus:e=>e.target.dataset.was=p.title||'',onchange:e=>{renameLinks(e.target.dataset.was,p.title);e.target.dataset.was=p.title||'';refs()}}),mdWrap,readView,info,sideBox,backlinks,files,selbar));
   const head=document.querySelector('main > .bar.top');head?.classList.add('stick');const unhide=head&&autoHide(head,main);
-  cleanup=()=>{clearTimeout(ft);main.removeEventListener('scroll',onMain);document.removeEventListener('selectionchange',picked);document.removeEventListener('pointerdown',tapDn,true);document.removeEventListener('pointerup',tapUp,true);unhide?.();main.removeEventListener('scroll',keepSpot);main.removeEventListener('scroll',seen)};count();att();refs();
+  cleanup=()=>{clearTimeout(ft);main.removeEventListener('scroll',onMain);document.removeEventListener('selectionchange',picked);document.removeEventListener('pointerdown',tapDn,true);document.removeEventListener('pointerup',tapUp,true);unhide?.();main.removeEventListener('scroll',keepSpot);main.removeEventListener('scroll',seen);follow_()};count();att();refs();
   const was=PG('paperpos',{})[p.id];setRead(p.md.trim()?was?.read??PG('readDefault',false):false);
   main.addEventListener('scroll',keepSpot,{passive:true});main.addEventListener('scroll',seen,{passive:true});setTimeout(seen,700);
   // the second go is for pictures that change the height once they load
@@ -872,6 +872,30 @@ document.addEventListener('paste',e=>{const cd=e.clipboardData,f=[...cd?.files||
 const noteTitle=t=>String(t||'').replace(/[\[\]|\n]/g,' ').replace(/\s+/g,' ').trim();
 const alive=id=>{const i=items.get(id);return i&&!i.deleted?i:null};
 // a link whose quote was deleted from its note counts as gone (and comes back if the quote does)
+// a reworded sentence keeps its cards: after an edit, a quote that has gone is looked for in the lines that replaced its line
+const plainLine=l=>String(l).replace(/\[\]\(kl:[\w-]+\)/g,'').replace(/\[\[(?:[^\[\]|\n]+\|)?([^\[\]\n]+)\]\]/g,'$1').replace(/!?\[([^\[\]]*)\]\([^)]*\)/g,'$1').replace(/\[(left|center|right|justify)\] ?/g,'')
+  .replace(/^\s*(?:#{1,6}\s+|>\s?|(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s*)?)/,'').replace(/\{\{c\d+::/g,'').replace(/\}\}|\*\*|__|~~|==|[*`]/g,'').trim();
+function lineHunks(A,B){let s=0,ea=A.length,eb=B.length;while(s<ea&&s<eb&&A[s]===B[s])s++;while(ea>s&&eb>s&&A[ea-1]===B[eb-1]){ea--;eb--}
+  const n=ea-s,m=eb-s;if(!n&&!m)return[];if(n*m>4e6)return[{a0:s,a1:ea,b0:s,b1:eb}];
+  const L=Array.from({length:n+1},()=>new Uint16Array(m+1));for(let i=n;i--;)for(let j=m;j--;)L[i][j]=A[s+i]===B[s+j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const out=[];let i=0,j=0,h=null;while(i<n||j<m){if(i<n&&j<m&&A[s+i]===B[s+j]&&A[s+i].trim()){h=null;i++;j++;continue}
+    if(!h)out.push(h={a0:s+i,a1:s+i,b0:s+j,b1:s+j});if(i<n&&(j>=m||L[i+1][j]>=L[i][j+1]))h.a1=s+ ++i;else h.b1=s+ ++j}return out}
+// the stretch of text closest to want (fewest letters changed, added or removed)
+function closest(want,text){const n=want.length;if(n*text.length>4e6)return null;let prev=Array.from({length:n+1},(_,i)=>i),from=new Array(n+1).fill(0),best=null;
+  for(let j=1;j<=text.length;j++){const cur=[0],f=[j];for(let i=1;i<=n;i++){let d=prev[i-1]+(want[i-1]===text[j-1]?0:1),k=from[i-1];if(prev[i]+1<d){d=prev[i]+1;k=from[i]}if(cur[i-1]+1<d){d=cur[i-1]+1;k=f[i-1]}cur[i]=d;f[i]=k}
+    const d=cur[n],off=Math.abs(j-f[n]-n);if(!best||d<best.d||d===best.d&&off<best.off)best={d,off,s:f[n],e:j};prev=cur;from=f}
+  return best}
+function requote(p,was){if(was===p.md)return;const A=was.split('\n'),B=p.md.split('\n'),now=bare(p.md),oa=A.map(l=>bare(plainLine(l))),old=oa.join('');let hunks,changed=false;
+  for(const a of [...carded(p),...linked(p)]){const want=bare(a.text);if(want.length<6||now.includes(want))continue;
+    let at=-1,score=-1;for(let k=old.indexOf(want);k>=0;k=old.indexOf(want,k+1)){let v=0;const pre=a.pre||'';while(v<pre.length&&v<k&&old[k-1-v]===pre[pre.length-1-v])v++;if(v>score){score=v;at=k}}if(at<0)continue;
+    let first=0,len=0;while(first<A.length&&len+oa[first].length<=at)len+=oa[first++].length;let last=first;while(last<A.length-1&&len+oa[last].length<at+want.length)len+=oa[last++].length;
+    const hs=(hunks||=lineHunks(A,B)).filter(h=>h.a0<=last&&h.a1>first);if(!hs.length)continue;
+    const b0=hs[0].b0,plain=B.slice(b0,hs.at(-1).b1).map(plainLine).join('\n'),map=[];let flat='';for(let i=0;i<plain.length;i++){const c=bare(plain[i]);if(c){flat+=c[0];map.push(i)}}
+    const m=closest(want,flat);if(!m||m.e<=m.s||m.d>Math.floor(want.length*(want.length<16?.2:want.length<30?.35:.45)))continue;
+    let x=map[m.s],y=map[m.e-1]+1;const word=c=>/[\p{L}\p{N}]/u.test(c||'');while(x>0&&word(plain[x-1])&&word(plain[x]))x--;while(y<plain.length&&word(plain[y-1])&&word(plain[y]))y++;
+    a.pre=(B.slice(0,b0).map(l=>bare(plainLine(l))).join('')+bare(plain.slice(0,x))).slice(-24);a.text=plain.slice(x,y).trim();changed=true;
+    live('card').filter(c=>c.ref===p.id&&c.mark===a.id).forEach(c=>{c.quote=a.text;save(c,1)})}
+  if(changed)save(p,1)}
 const linked=src=>(src.links||[]).filter(l=>{const n=alive(l.to);return n&&(!l.quoted||String(n.md||'').includes('](kl:'+l.id+')'))});
 // the linked words are collected in the note as a quote with a small icon that leads back to them
 const setLines=(n,blocks)=>{n.blocks=blocks.length?blocks:[{t:'',d:0}];n.md=n.blocks.map(b=>b.t).join('\n');save(n,1)};
