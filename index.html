@@ -601,6 +601,11 @@ dialog.revpop .rvt{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;
 dialog.revpop .rvh small{white-space:nowrap;flex:none}
 .bar.top button.duecount{display:inline-flex;align-items:center;justify-content:center;gap:4px;width:auto;flex:none;color:var(--acc);padding:6px 8px}
 .duecount b{font-size:.85rem}
+dialog.edlg textarea{width:100%;box-sizing:border-box}
+.zoom{--fit:max(220px,100dvh - 380px);width:min(100%,calc(var(--fit) * var(--ar,100) + 2px));max-height:calc(var(--fit) + 2px);margin-inline:auto}
+dialog .zoom{--fit:65dvh}
+.occscreen .occholder .zoom{--fit:max(220px,100dvh - 190px);max-height:calc(var(--fit) + 2px)}
+.zoom img{display:block;width:100%}
 </style>
 <nav><b>Kintsu</b><button id="nd">🗂 Decks</button><button id="nl">📚 Library</button><button id="na">🔁 Review</button><button id="nf">⛶ Full screen</button><button id="nb">⚙️ Settings</button></nav><main></main><div id="tray"></div><button id="xf" title="Show menu">⛶</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="app.js"></script></html>

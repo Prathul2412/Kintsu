@@ -1,9 +1,23 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v157` → `kintsu-v158`) and name the zip with the same number.
+(e.g. `kintsu-v161` → `kintsu-v162`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v161
+- Image occlusion (and pictures during review) now fit on screen as a whole; before, the bottom was cut off. Zooming still works.
+
+## v160
+- Related cards (both sides of a reversed card, blanks of one cloze, two cards with front and back swapped) are spread out: all first sides come before any second side.
+- New setting: Bury related cards (off by default). The other sides wait until the next study day.
+
+## v159
+- The review chip on a document now counts new (never studied) cards too, not only scheduled ones. It reads "N to review".
+
+## v158
+- Fixed: a card made from a PDF selection with Card / L did not save (tick and Ctrl+Enter did nothing).
+- Fixed: the fields in the Edit card window were narrow.
 
 ## v157
 - The browser tab now shows the Kintsu icon.
