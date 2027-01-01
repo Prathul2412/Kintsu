@@ -1,9 +1,18 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v173` → `kintsu-v174`) and name the zip with the same number.
+(e.g. `kintsu-v176` → `kintsu-v177`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v176
+- While "Card saved" is showing, E edits the card and Ctrl+Z undoes it. Ctrl+Z also works on other messages with Undo.
+
+## v175
+- The "to review" chip and count in a file now open every card they count, also new cards in a deck with an exam date (before, nothing could open).
+
+## v174
+- Review: the file/deck name line above the card is removed; the exam reminder stays.
 
 ## v173
 - Papers: switching to edit no longer jumps to the end; the cursor starts where you were reading.

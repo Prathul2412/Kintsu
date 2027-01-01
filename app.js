@@ -1,4 +1,4 @@
-const APP_VERSION=173;
+const APP_VERSION=176;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -510,7 +510,7 @@ function decks(){const now=Date.now(),rows=[h('div',{className:'deck'},h('b',{te
   show(h('div',{className:'meta head1'},h('div',{className:'hl'},menuBtn(),h('h1',{textContent:'Decks'})),h('div',{className:'acts'},I('search','Quick switcher (Ctrl+K)',quickSwitch),B('Review all',()=>study(),'go'),moreBtn(()=>[{icon:'chart',label:'Statistics',fn:stats},{icon:'list',label:'Browse cards',fn:()=>browser()},{icon:'calendar',label:'Exams',fn:examList},{icon:'target',label:'Custom study',fn:()=>customStudy('')},
     {icon:'folder-plus',label:'New deck',fn:()=>{const n=prompt('Deck name (Parent::Child makes a subdeck)');if(!n)return;let at='';n.split('::').forEach(name=>at=(live('folder').find(f=>f.name===name&&(f.folder||'')===at)||add({type:'folder',name,folder:at})).id);decks()}}]))),top,rows)}
 function study(folder='',all,paper,gate){let view;const out=(...k)=>{view=k[0];gate?gate.el.replaceChildren(...k.filter(Boolean)):show(...k)};const now=Date.now(),custom=typeof all==='function',q=(paper?.queue||cardsIn(folder,paper)).filter(({c,key})=>{const v=c.s[key];return custom?all(v):!later(v,now)||(v.ivl===0&&v.due<=now+LEARN_AHEAD)});
-  if(!custom){q.splice(0,q.length,...unburied(q));newLimit(q)}
+  if(!custom){q.splice(0,q.length,...unburied(q));if(!paper?.queue)newLimit(q)} // the file's chip was tapped: open everything it counted
   spreadKin(q);
   if(gate)q.splice(gate.n);else dropBack();
   keepAwake(true);let shown,shownAt=Date.now();const past=[],stitle=folder?items.get(folder)?.name||'Cards':paper?paper.title:'All cards';
@@ -556,7 +556,7 @@ function study(folder='',all,paper,gate){let view;const out=(...k)=>{view=k[0];g
     const head=h('div',{className:'bar top rvh'},gate?B(gate.title?'Close':'Skip',()=>gate.el.remove()):I('arrow-left','Back',()=>goBack(()=>decks())),h('b',{className:'rvt',textContent:gate?.title?'':title}),h('span',{className:'sp'}),h('small',{textContent:q.length+1+' left'}),wbBtn,edit,Object.assign(I('trash','Delete card ('+'Ctrl+Delete'+')',()=>bin()),{className:'ic qdel'}),
       moreBtn(()=>[past.length>0&&{icon:'undo',label:'Undo last rating',fn:undo},{icon:'pause',label:'Suspend this card',fn:()=>suspendNow(x,q,past,next)},
         {icon:'refresh',label:'Reset this card’s progress',fn:()=>{if(!resetCards([x],'this card'))return;for(let i=past.length;i--;)if(past[i].x.c.s===c.s)past.splice(i,1);q.unshift(x);next()}}]));
-    const sheet=h('div',{className:'sheet review'},h('div',{className:'crumb'},h('small',{textContent:c.ctx||cardDeck(x)}),rs&&(d=>h('span',{className:'examchip'+(d<=3?' hot':d<=7?' soon':''),title:(rs.examName?rs.examName+' · ':'Exam: ')+rs.exam},ico('calendar',13),h('span',{textContent:(rs.examName||'Exam')+(d<0?' passed':d===0?' today':d===1?' tomorrow':' in '+d+' days')})))(daysLeft(rs))),face,c.img&&zoomBox(h('div',{className:'wrap'},h('img',{src:items.get(c.img)?.data}))).view,extra,act,wbOn&&whiteboard());out(head,sheet);swipes(act.parentElement)};next()}
+    const sheet=h('div',{className:'sheet review'},rs&&h('div',{className:'crumb'},(d=>h('span',{className:'examchip'+(d<=3?' hot':d<=7?' soon':''),title:(rs.examName?rs.examName+' · ':'Exam: ')+rs.exam},ico('calendar',13),h('span',{textContent:(rs.examName||'Exam')+(d<0?' passed':d===0?' today':d===1?' tomorrow':' in '+d+' days')})))(daysLeft(rs))),face,c.img&&zoomBox(h('div',{className:'wrap'},h('img',{src:items.get(c.img)?.data}))).view,extra,act,wbOn&&whiteboard());out(head,sheet);swipes(act.parentElement)};next()}
 async function reader(p,focus){keepAwake();p.ann||=[];let landed=false;show(h('p',{textContent:'Opening…'}));let doc;
   try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     doc=await pdfjsLib.getDocument({data:await(await fetch(await fileData(p.src)||Promise.reject(Error('The file has not reached this device yet. Open Settings and tap Sync now on both devices.')))).arrayBuffer(),isEvalSupported:false}).promise}catch(e){return show(tools(p),h('p',{textContent:'Could not open this PDF. '+e.message}))}
@@ -882,7 +882,14 @@ document.addEventListener('click',e=>{const a=e.target.closest?.('a.ksrc');if(!a
   for(const x of live()){const l=(x.links||[]).find(l=>l.id===id);if(l){document.querySelectorAll('dialog[open]').forEach(d=>d.close());return openSpot(x,l)}}
   alert('The linked document is no longer in your library.')},true);
 const findNote=t=>live('page').find(x=>(x.title||'').trim().toLowerCase()===String(t).trim().toLowerCase());
-function actBar(text,acts){$('.actbar')?.remove();const bar_=h('div',{className:'actbar'},h('span',{textContent:text}),...acts.map(([label,fn])=>h('button',{type:'button',textContent:label,onclick:()=>{bar_.remove();fn()}})));([...document.querySelectorAll('dialog[open]')].pop()||document.body).append(bar_);setTimeout(()=>bar_.remove(),7000)}
+// while a message with Edit or Undo is showing, the keys work on it (the usual edit key, and Ctrl+Z)
+const barKey=label=>label==='Edit'?bind('edit'):label==='Undo'?'ctrl+z':'';
+addEventListener('keydown',e=>{const bar_=document.querySelector('.actbar');if(!bar_||e.repeat||e.altKey||e.shiftKey&&(e.ctrlKey||e.metaKey)||e.target.closest?.('input,textarea,select,[contenteditable="true"]'))return;
+  const top=[...document.querySelectorAll('dialog[open]')].pop();if(top&&!top.contains(bar_))return;
+  const label=e.ctrlKey||e.metaKey?(e.key.toLowerCase()==='z'?'Undo':''):keyName(e)===bind('edit')?'Edit':'',b=label&&bar_.querySelector('button[data-act="'+label+'"]');
+  if(b){e.preventDefault();e.stopImmediatePropagation();b.click()}},true);
+function actBar(text,acts){$('.actbar')?.remove();const bar_=h('div',{className:'actbar'},h('span',{textContent:text}),...acts.map(([label,fn])=>h('button',{type:'button',textContent:label+(hasKeys()&&barKey(label)?' ('+keyLabel(barKey(label))+')':''),onclick:()=>{bar_.remove();fn()}})));
+  acts.forEach(([label],i)=>bar_.querySelectorAll('button')[i].dataset.act=label);([...document.querySelectorAll('dialog[open]')].pop()||document.body).append(bar_);setTimeout(()=>bar_.remove(),7000)}
 // a selection that cuts a word in half is taken as the whole word; Copy still gets exactly what was selected
 const WORD=/[\p{L}\p{N}\p{M}'’-]/u;
 function wholeWords(range){const r=range.cloneRange(),sc=r.startContainer,ec=r.endContainer,so=r.startOffset,eo=r.endOffset;let head='',tail='';
