@@ -1,4 +1,4 @@
-const APP_VERSION=185;
+const APP_VERSION=188;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -335,6 +335,10 @@ function markAll(root,list,cls='pann'){if(!list.length)return;const skip=/[*_`~#
 function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),video=src.type==='video';repaint||=()=>{};
   const mine=()=>live('card').filter(c=>c.ref===src.id&&(!only||[].concat(only).some(k=>k===c.mark||k===c.id))).sort((a,b)=>(a.at??1e9)-(b.at??1e9));
   const flat=t=>String(t||'').replace(/([^\n])[ \t]*\r?\n(?!\r?\n)[ \t]*/g,'$1 '),blank=kind=>({kind,front:kind==='cloze'?flat(pre?.text):'',back:kind==='cloze'?'':flat(pre?.text),boxes:[],stamp:true,folder:src.deck||''});
+  // the icon for the shaded part now shown: edits its occlusion, or makes one from an area a card was cut from (text has Cloze)
+  const occBtn=()=>{const list=mine(),old=list.find(c=>c.kind==='image'),c=old||list.find(c=>!c.mark&&c.rects?.length&&c.at!=null&&c.rects[0].w*c.rects[0].h<.85);
+    if(!c)return null;
+    const b=I('image',old?'Edit occlusion':'Occlude this part',()=>snap.part(c.at,c.rects?.[0],old,()=>{only=null;draw()}));b.classList.add('occpart');return b};
   let d=null,asked=snap?.pending;if(asked){snap.pending=null;d={...blank(asked.kind),front:asked.front,back:'',area:asked.area,page:asked.page,touched:true};queueMicrotask(()=>{draw();setTimeout(()=>document.querySelector('dialog[open] textarea[placeholder="Back"]')?.focus(),80)})}const fin=()=>{const f=box.afterSave;box.afterSave=null;f?.()};
   // image occlusion of the marked part: crop the page around it and pre-draw the box
   const fromMark=async kind=>{d=blank(kind);if(kind==='image'){const page=await snap?.(pre.p);if(!page){d=null;return}
@@ -400,9 +404,9 @@ function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),vide
         if(box.contains(s.el)||s.el.closest?.('dialog,.selbar,#tray,#rfsbar,.top,.rpanel,.actbar'))return;stop();pre=only=null;draw()};
     ds.forEach(x=>{x.addEventListener('pointerdown',dn,true);x.addEventListener('pointerup',up,true)});unwatch=()=>0;unwatch=stop};
   const draw=()=>{if(pre&&!d)queueMicrotask(watchTap);box.replaceChildren(...[
-    h('div',{className:'meta'},h('b',{textContent:'Cards'}),h('details',{className:'dots'},h('summary',{textContent:'＋ Add'}),h('div',{},
+    h('div',{className:'meta'},h('b',{textContent:'Cards'}),only&&!pre&&!d&&snap?.part&&occBtn(),h('details',{className:'dots'},h('summary',{textContent:'＋ Add'}),h('div',{},
       ['basic','cloze','reverse','image','choice','typed'].map(k=>B(kinds[k],()=>start(k))),B(video?'Add moment for review':src.type==='web'?'Add this spot for review':'Add page for review',()=>start('page'))))),
-    pre?.text&&h('blockquote',{textContent:pre.text}),pre&&!d&&h('div',{},h('small',{textContent:'Make a card from this part:'}),h('div',{className:'bar cardpick'},...['basic','reverse','cloze',...(snap&&pre.rects?.length?['image']:[])].map((k,n)=>{const b=B(kinds[k],()=>fromMark(k));b.dataset.key=n+1;return b}),(()=>{const b=B('Existing card',()=>attachCard(src,pre,()=>{pre=null;repaint();draw()}));b.dataset.key=snap&&pre.rects?.length?5:4;return b})(),B('✕ Cancel',()=>{pre=only=d=null;draw()},'nokey'))),only&&!pre&&(a=>a&&h('blockquote',{textContent:a.text}))(src.ann?.find(a=>a.id===only)),only&&B('Show all cards',()=>{only=pre=d=null;draw()}),
+    pre?.text&&h('blockquote',{textContent:pre.text}),pre&&!d&&h('div',{},h('small',{textContent:'Make a card from this part:'}),h('div',{className:'bar cardpick'},...['basic','reverse','cloze',...(snap&&pre.rects?.length?['image']:[])].map((k,n)=>{const b=B(kinds[k],()=>fromMark(k));b.dataset.key=n+1;return b}),(()=>{const b=B('Existing card',()=>attachCard(src,pre,()=>{pre=null;repaint();draw()}));b.dataset.key=snap&&pre.rects?.length?5:4;return b})(),B('✕ Cancel',()=>{pre=only=d=null;draw()},'nokey'))),only&&!pre&&(a=>a&&h('blockquote',{textContent:a.text}))(src.ann?.find(a=>[].concat(only).includes(a.id))),only&&B('Show all cards',()=>{only=pre=d=null;draw()}),
     ...(only?mine().map(preview):summary())].filter(Boolean));
     if(d){let dirty=!!d.touched;const el=h('dialog',{className:'big quick'+(['basic','reverse','typed'].includes(d.kind)?' plain':''),oninput:()=>dirty=true,onchange:()=>dirty=true,onclick:e=>{if(e.target!==el)return;const r=el.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)return;const pop=document.body.classList.contains('vtheater')||document.body.classList.contains('rfs');if(pop||!dirty)el.dispatchEvent(new Event('cancel',{cancelable:true}))},oncancel:e=>{e.preventDefault();d=pre=null;fin();draw()}},form().filter(Boolean));box.append(el);queueMicrotask(()=>{if(!el.isConnected)return;el.showModal();if(!d.card||d.kind!=='image')el.querySelector('textarea')?.focus()})}};
   draw();box.newCard=start;return box}
@@ -415,8 +419,8 @@ function picMenu({occ,edit,width,remove}){menuDialog('',[occ&&{icon:'occlude',la
     h('input',{type:'range',min:20,max:100,step:5,value:width.now,oninput:e=>{out.textContent=e.target.value+'%';width.preview(+e.target.value)},onchange:e=>width.set(+e.target.value)}),h('button',{className:'mi',textContent:'✓',title:'Done',onclick:()=>el.close()}));document.body.append(el);el.showModal()}},
   remove&&{danger:1,icon:'trash',label:'Remove picture',fn:remove}])}
 // make (or reopen) the occlusion card of a picture; `pic` remembers which picture and where it came from
-function occlude({data,from,at=null,rects,pic,front='',done}){
-  const old=from&&live('card').find(c=>c.kind==='image'&&c.ref===from.id&&c.pic===pic),
+function occlude({data,from,at=null,rects,pic,front='',card,done}){
+  const old=card||from&&live('card').find(c=>c.kind==='image'&&c.ref===from.id&&c.pic===pic),
     d=old?{img:items.get(old.src)?.data||data,boxes:structuredClone(old.boxes||[]),front:old.front,back:old.back||'',folder:old.folder}:{img:data,boxes:[],front,back:'',folder:from?.deck||''};
   let changed=false,dirty=false;const holder=h('div',{className:'occholder'}),draw=()=>holder.replaceChildren(occluder(d.img,()=>d.boxes,()=>dirty=true));
   const leave=()=>{if(!dirty||confirm('Discard this occlusion?'))el.close()};
@@ -671,7 +675,7 @@ async function reader(p,focus){keepAwake();p.ann||=[];let landed=false;show(h('p
     pages.classList.toggle('horiz',p.flip==='h');pages.classList.toggle('z',zoom>1);pages.replaceChildren(...wraps);wraps.forEach(w=>{w.style.touchAction=marking?'none':'pan-x pan-y';paint(w);w.classList.toggle('marking',marking);w.onclick=e=>{if(marking||getSelection().toString())return;const q=w.getBoundingClientRect(),x=(e.clientX-q.left)/q.width,y=(e.clientY-q.top)/q.height,hit=r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
       const size=a=>a.rects.reduce((t,r)=>t+r.w*r.h,0),m=carded(p).filter(a=>a.p===w.n&&a.rects?.some(hit)).sort((a,b)=>size(a)-size(b))[0];
       const l=linked(p).find(a=>a.p===w.n&&a.rects?.some(hit));if(l)return peekLink(p,l.id,repaint);
-      const occ=hidden_(w.n).filter(c=>c.rects.some(hit));if(occ.length&&!m)return openSide(null,occ.map(c=>c.id));
+      const occ=hidden_(w.n).filter(c=>c.rects.some(hit));if(occ.length)return openSide(null,[...(m?[m.id]:[]),...occ.map(c=>c.id)]);
       if(m)return openSide(null,m.id);if(panel.firstChild)return;
       pagePics(w.n).then(list=>{const r=list.find(hit);if(r)menuDialog('',[{icon:'occlude',label:'Image occlusion',fn:()=>occludePdf(w.n,r)}])}).catch(()=>{})};obs.observe(w)});jump(cur);
     if(focus?.find){const strip=t=>t.replace(/\s+/g,'').toLowerCase();fbar=findBar(box,focus.find,{loose:true,roots:()=>[...pages.querySelectorAll('.textLayer')],
@@ -708,6 +712,9 @@ async function reader(p,focus){keepAwake();p.ann||=[];let landed=false;show(h('p
   const snap=async(n=cur,wide=1800)=>{const pg=await doc.getPage(n),one=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(wide/one.width,Math.sqrt(14e6/(one.width*one.height)))}),c=h('canvas',{width:v.width,height:v.height});await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;return c.toDataURL('image/jpeg',wide>1800?.92:.85)};
   snap.occlude=done=>occludeCrop(done); // the Cards panel's Image occlusion opens the same screen
   snap.crop=async done=>{const n=cur;shotEditor(await snap(n,3400),'Crop page '+n,(out,_,part)=>done('![]('+add({type:'file',name:'page picture',data:out}).id+')',part,n),null,4200)};
+  // the part of a page a card was cut from, straight to the boxes (an occlusion already made there is opened)
+  // from a shaded part: its occlusion is reopened, or a new one is cut there
+  snap.part=async(n,r,card,done)=>occlude({data:card?items.get(card.src)?.data:await cutPage(n,r),from:p,at:n,rects:[r],card,pic:card?.pic||'pdf:'+n+':'+Date.now(),front:pdfName()+' · page '+n,done:()=>{repaint();done?.()}});
   pageKeys={el:pages,occlude:()=>occludeCrop(),card:()=>snap.crop((pic,area,page)=>{snap.pending={kind:'basic',front:pic,area,page};openSide(null)})};
   let sel;const openSide=(pre,only)=>readPanel('cards',{pre,only,pop:true});
   const settings=()=>{const close=()=>panel.replaceChildren(),zl=h('b'),upd=()=>zl.textContent=Math.round(zoom*100)+'%';upd();

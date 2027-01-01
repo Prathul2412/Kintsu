@@ -1,9 +1,18 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v185` → `kintsu-v186`) and name the zip with the same number.
+(e.g. `kintsu-v188` → `kintsu-v189`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v188
+- Tapping a shaded area whose card is an occlusion now shows the icon as "Edit occlusion", including ones made from highlighted text. Cropped areas without one still offer "Occlude this part"; plain text selections don't (use Cloze).
+
+## v187
+- "Occlude this part" is now a small faded picture icon beside ＋ Add instead of a button.
+
+## v186
+- Tap a shaded area on a PDF page: "Occlude this part" opens the boxes on that same crop (or reopens the occlusion already made there).
 
 ## v185
 - "From page" is now a small crop icon beside the eye inside Front and Back/Extra; the separate rows and previews are gone.
