@@ -1,4 +1,4 @@
-const APP_VERSION=169;
+const APP_VERSION=171;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -52,10 +52,17 @@ function moveDialog(it){const inside=f=>f&&(f.id===it.id||inside(items.get(f.fol
   const go=to=>{it.folder=to;save(it,1);live('folder').filter(f=>f.of===it.id).forEach(f=>{f.folder=to;save(f,1)});drawNav();redraw?.()};
   menuDialog('Move to',[{icon:'folder',label:'Library',fn:()=>go('')},...live('folder').filter(f=>!inside(f)).map(f=>({icon:'folder',label:path(f),fn:()=>go(f.id)}))])}
 // top bar of an item: back, optional always-visible buttons (mid), then one ⋯ menu (extra() + move/exam/rename/delete)
+// full screen shows only the page or video; a click brings the buttons for a few seconds
+let uiTimer;
+function peekUI(on=!document.body.classList.contains('showui')){clearTimeout(uiTimer);document.body.classList.toggle('showui',on);
+  if(on)uiTimer=setTimeout(function hide(){if((matchMedia('(hover:hover)').matches&&document.querySelector('#rfsbar:hover,.vhead:hover,.pgpill:hover'))||document.querySelector('.vhead :focus-visible,#rfsbar :focus-visible'))uiTimer=setTimeout(hide,1500);else document.body.classList.remove('showui')},3500)}
+function fsTap(root){let from=null;root.addEventListener('pointerdown',e=>from=[e.clientX,e.clientY,Date.now()],true);
+  root.addEventListener('pointerup',e=>{const s=from;from=null;if(!s||!document.body.classList.contains('rfs')||Math.hypot(e.clientX-s[0],e.clientY-s[1])>10||Date.now()-s[2]>500||e.target.closest?.('button,a,input,textarea,dialog,aside,.rpanel,.selbar,.findbar'))return;
+    if((root.ownerDocument||root).getSelection?.().toString())return;peekUI()},true)}
 function rfsBar(){let b=document.getElementById('rfsbar');if(!b){b=h('div',{id:'rfsbar'},I('panel','Notes and cards',()=>document.querySelector('.reader .top button[title^="Annotations"]')?.click()),I('minimize','Exit full screen',()=>{document.body.classList.remove('rfs');readFs(false)}));document.body.append(b)}return b}
 function readFs(on){const d=document;if(on)rfsBar();d.body.classList.toggle('focus',on);if(on){d.documentElement.requestFullscreen?.().catch(()=>{})}else if(d.fullscreenElement)d.exitFullscreen().catch(()=>{})}
 addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('rfs'))document.body.classList.remove('focus','rfs')});
-function tools(it,mid=[],extra=()=>[],lead){const fs=['pdf','web'].includes(it.type)?I('maximize','Full screen',()=>{const on=!document.body.classList.contains('rfs');document.body.classList.toggle('rfs',on);readFs(on)}):null;
+function tools(it,mid=[],extra=()=>[],lead){const fs=['pdf','web'].includes(it.type)?I('maximize','Full screen',()=>{const on=!document.body.classList.contains('rfs');document.body.classList.toggle('rfs',on);readFs(on);peekUI(on)}):null;
   return h('div',{className:'bar tb top'},...(lead||[I('arrow-left','Back',()=>library(it.folder||''))]),...mid.filter(Boolean),h('span',{className:'sp'}),fs,moreBtn(()=>[...extra().filter(Boolean).map(m=>({q:1,...m})),...itemActions(it)]))}
 function addMenu(f){menuDialog('Add',[{icon:'file',label:'Paper',fn:()=>note(addTo(f,{type:'page',title:'Untitled',blocks:[{t:'',d:0}]}))},
   {icon:'folder-plus',label:'Folder',fn:()=>{const n=prompt('Folder name');if(n){add({type:'folder',name:n,folder:f});library(f)}}},{icon:'upload',label:'Import file',fn:()=>addFile(f)},
@@ -173,6 +180,7 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
   show(tools(p,[nb,readBtn],()=>[{icon:'pen',label:'Embed a drawing',fn:()=>menuDialog('Embed drawing',[...live('draw').map(d=>({icon:'pen',label:nameOf(d),fn:()=>ins('\n![['+nameOf(d)+']]\n')})),{icon:'plus',label:'New drawing',fn:()=>{const d=addTo(p.folder||'',{type:'draw',name:'Drawing '+(live('draw').length+1),objs:[],view:{x:0,y:0,z:1}});ins('\n![['+d.name+']]\n');save(p,1);drawing(d)}}])},
     {icon:'upload',label:'Import text file',fn:()=>importTxt()},
     {icon:'image',label:'Insert picture',fn:()=>pickImage((data,x)=>ins('\n![picture]('+add({type:'file',name:x.name,data}).id+')\n'))},
+    {icon:'paste',label:'Paste picture',fn:pasteInto(data=>ins('\n![picture]('+add({type:'file',name:'pasted picture',data}).id+')\n'))},
     {icon:'paperclip',label:'Attach file',fn:()=>pick('',async x=>{add({type:'file',page:p.id,name:x.name,data:await read(x)});att()})}],[menuBtn(),I('search','Search',quickSwitch)]),
     h('div',{className:'sheet paper'},h('input',{className:'ptitle',value:p.title||'',placeholder:'Untitled',oninput:e=>{p.title=e.target.value;save(p)},onfocus:e=>e.target.dataset.was=p.title||'',onchange:e=>{renameLinks(e.target.dataset.was,p.title);e.target.dataset.was=p.title||'';refs()}}),mdWrap,readView,info,sideBox,backlinks,files,selbar));
   const head=document.querySelector('main > .bar.top');head?.classList.add('stick');const unhide=head&&autoHide(head,main);
@@ -188,7 +196,7 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
     if(el)setTimeout(()=>{if(!el.isConnected)return;el.scrollIntoView({block:'center'});el.classList.add('found');setTimeout(()=>el.classList.remove('found'),2500)},60)}}
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 // ---- Minimal UI kit: line icons, one "more" menu per screen
-const ICONS={gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z',board:'M3 5h18v12H3zM8 21h8M12 17v4M7 12l3-3 3 3 3-3','arrow-right':'M5 12h14M13 6l6 6-6 6',minimize:'M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3',stop:'M7 7h10v10H7z',pdf:'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4',yt:'M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM10 9.5v5l4.5-2.5z',sun:'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',plus:'M12 5v14M5 12h14',search:'M10 4a6 6 0 1 0 0 12 6 6 0 1 0 0-12zM21 21l-6-6','arrow-left':'M19 12H5M11 18l-6-6 6-6',
+const ICONS={paste:'M9 4H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3M9 3h6v4H9z',gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z',board:'M3 5h18v12H3zM8 21h8M12 17v4M7 12l3-3 3 3 3-3','arrow-right':'M5 12h14M13 6l6 6-6 6',minimize:'M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3',stop:'M7 7h10v10H7z',pdf:'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4',yt:'M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM10 9.5v5l4.5-2.5z',sun:'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',plus:'M12 5v14M5 12h14',search:'M10 4a6 6 0 1 0 0 12 6 6 0 1 0 0-12zM21 21l-6-6','arrow-left':'M19 12H5M11 18l-6-6 6-6',
   dots:'M12 5.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0M12 18.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0',
   folder:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z','folder-plus':'M12 19H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v3M16 19h6M19 16v6',
   file:'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6',book:'M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z',
@@ -264,15 +272,13 @@ function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),vide
     if(was==='cloze'){d.front=d.front.replace(/\{\{c\d+::([\s\S]*?)(::[\s\S]*?)?\}\}/g,'$1');if(pre?.text&&!d.back&&k!=='image'){d.back=d.front;d.front=''}}
     else if(k==='cloze'&&!d.front.trim()){d.front=d.back;d.back=''}
     if(k==='image'&&!d.img){if(pre?.rects?.length){const front=d.front,back=d.back;await fromMark('image');if(d){d.front=front||d.front;d.back=back;d.touched=true;draw()}return}d.img=await snap?.()}
-    draw();
-    // on a video, choosing image occlusion goes straight to capturing the frame (PC only)
-    if(video&&k==='image'&&!d.img)setTimeout(()=>[...box.querySelectorAll('dialog.quick button')].find(b=>b.textContent.includes('Screenshot'))?.click(),60)};
+    draw();};
   const form=()=>{const field=(k,placeholder)=>{const t=enhance(h('textarea',{rows:k==='front'?3:2,placeholder,value:d[k],oninput:e=>d[k]=e.target.value}));t.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();submit()}});return t};
     const front=field('front',d.kind==='cloze'?'Type the text, select words, then tap New cloze':d.kind==='image'?'Title':'Front');
     const types=['basic','reverse','cloze','typed','choice',...(d.kind==='image'||video||(snap&&pre?.rects?.length)?['image']:[])];
     const pickKind=()=>{const sel=h('select',{className:'kindsel',title:'Card type',onchange:e=>retype(e.target.value)},...types.map(k=>h('option',{value:k,textContent:kinds[k]})));sel.value=d.kind;return sel};
     return[d.card?h('h2',{},'Edit · ',d.kind==='image'?kinds.image:typeSelect(d.kind,retype)):h('h2',{},pickKind()),
-      d.kind==='image'&&bar(B('Choose image',()=>pickImage(data=>{d.img=data;d.boxes=[];draw()})),shotButton(out=>{if(!d)return;d.img=out;d.boxes=[];draw()}),h('small',{textContent:'Drag to hide labels'})),d.kind==='image'&&d.img&&occluder(d.img,()=>d.boxes),
+      d.kind==='image'&&bar(B('Choose image',()=>pickImage(data=>{d.img=data;d.boxes=[];draw()})),pasteButton(out=>{if(!d)return;d.img=out;d.boxes=[];draw()},d.img),h('small',{textContent:'Drag to hide labels'})),d.kind==='image'&&d.img&&occluder(d.img,()=>d.boxes),
       richBar(d.kind==='cloze'&&clozeBar(front,v=>d.front=v)),front,d.kind==='choice'?choiceEditor(d.back,v=>d.back=v):field('back',d.kind==='cloze'||d.kind==='image'?'Extra (optional)':'Back'),
       h('details',{className:'qopt'},h('summary',{textContent:'Deck'}),deckPick(d,nameOf(src))),
       bar(B('Save',submit,'go'),B('Cancel',()=>{d=pre=null;fin();draw()}),h('small',{className:'kbhint',textContent:'Ctrl+Enter saves'}))]};
@@ -331,8 +337,10 @@ function occlude({data,from,at=null,rects,pic,front=''}){
     if(old){if(changed||d.img!==items.get(old.src)?.data)o.src=add({type:'file',name:'card image',data:d.img}).id;Object.assign(old,o);save(old,1)}
     else add({type:'card',kind:'image',...o,s:{},src:add({type:'file',name:'card image',data:d.img}).id,ref:from?.id,at,rects,pic});
     el.close();const n=new Set(d.boxes.map(boxKey)).size;toast((old?'Updated: ':'Added: ')+n+(n>1?' cards':' card'))}});
+  const swap=out=>{if(d.boxes.length&&!confirm('Changing the picture removes the boxes. Continue?'))return;d.img=out;d.boxes=[];changed=dirty=true;draw()};
+  const paste=I('paste','Paste a picture (Ctrl+V)',pasteInto(swap));paste.classList.add('pastebtn');paste.takePic=swap;
   const el=h('dialog',{className:'shot occscreen',oncancel:e=>{e.preventDefault();leave()},onclose:()=>el.remove()},
-    h('div',{className:'shothead'},h('button',{className:'ic no',title:'Cancel',textContent:'✕',onclick:leave}),h('b',{textContent:'Image occlusion'}),I('crop','Crop and draw on the picture',()=>shotEditor(d.img,'Picture',(out,ch)=>{if(!ch)return;if(d.boxes.length&&!confirm('Changing the picture removes the boxes. Continue?'))return;d.img=out;d.boxes=[];changed=dirty=true;draw()})),ok),
+    h('div',{className:'shothead'},h('button',{className:'ic no',title:'Cancel',textContent:'✕',onclick:leave}),h('b',{textContent:'Image occlusion'}),paste,I('crop','Crop and draw on the picture',()=>shotEditor(d.img,'Picture',(out,ch)=>{if(!ch)return;if(d.boxes.length&&!confirm('Changing the picture removes the boxes. Continue?'))return;d.img=out;d.boxes=[];changed=dirty=true;draw()})),ok),
     holder,h('details',{className:'qopt'},h('summary',{textContent:'Details'}),h('input',{placeholder:'Title',value:d.front,oninput:e=>{d.front=e.target.value;dirty=true}}),h('input',{placeholder:'Extra (optional)',value:d.back,oninput:e=>{d.back=e.target.value;dirty=true}}),deckPick(d,from?nameOf(from):'Default')));
   draw();document.body.append(el);el.showModal();return el}
 // ---- pictures for video notes: crop and draw, then keep
@@ -363,15 +371,11 @@ function shotEditor(data,title,done,remove){const past=[],cv=h('canvas',{classNa
     stage,h('div',{className:'shottools'},cropB,penB,undoB),h('div',{className:'shotpen'},dots_,sizeRow));
   document.body.append(el);el.showModal();setMode('crop');
   const img=new Image;img.onload=()=>{show_(fitCanvas(img,img.naturalWidth,img.naturalHeight));ready=true};img.src=data;return el}
-// PC only: take one frame of the screen (the browser asks which tab or window)
-async function grabScreen(){const stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'browser'},preferCurrentTab:true,selfBrowserSurface:'include'});
-  try{const v=document.createElement('video');v.muted=true;v.srcObject=stream;await v.play();await new Promise(r=>setTimeout(r,350));return fitCanvas(v,v.videoWidth,v.videoHeight).toDataURL('image/jpeg',.9)}finally{stream.getTracks().forEach(t=>t.stop())}}
-// image occlusion from a screenshot (computers only): the card window steps aside for the shot, then the picture is cropped
-function shotButton(done){if(!navigator.mediaDevices?.getDisplayMedia||matchMedia('(pointer:coarse)').matches)return null;
-  return B('Screenshot',async e=>{const b=e.currentTarget,win=b.closest('dialog')||b.closest('aside')?.parentElement;
-    document.querySelectorAll('iframe').forEach(f=>f.contentWindow?.postMessage(JSON.stringify({event:'command',func:'pauseVideo',args:[]}),'*'));document.querySelectorAll('video').forEach(v=>v.pause?.());
-    const grab=grabScreen;if(win)win.style.visibility='hidden';
-    try{const data=await grab();if(win)win.style.visibility='';shotEditor(data,'Crop the screenshot',done)}catch(err){if(err.name!=='NotAllowedError')alert('Could not capture the screen: '+err.message)}finally{if(win)win.style.visibility=''}})}
+// pictures come from the clipboard (your system's own screenshot) or from the gallery
+const readClip=async()=>{try{for(const it of await navigator.clipboard.read()){const t=it.types.find(t=>t.startsWith('image/'));if(t)return await it.getType(t)}alert('There is no picture on the clipboard. Take a screenshot and copy it first.')}catch{alert('Could not read the clipboard. Press Ctrl+V instead, or use Choose image.')}return null};
+const pasteInto=fn=>async()=>{const f=await readClip();if(f)fn(await pastedPic(f))};
+// `has`: a picture is already there, so pasting while typing goes into the text instead
+function pasteButton(done,has){const take=data=>shotEditor(data,'Pasted picture',done),b=B('Paste',pasteInto(take),'pastebtn');b.takePic=take;if(has)b.dataset.has=1;return b}
 const PICS=/!\[[^\]]*\]\(([\w-]+)\)/g;
 function video(v,start,opts={}){keepAwake();const t0=start??v.last??0;let time=t0,playing=false;const web=location.protocol.startsWith('http'),f=h('iframe',{referrerPolicy:'strict-origin-when-cross-origin',allow:'autoplay; encrypted-media; fullscreen; picture-in-picture',allowFullscreen:true});
   if(web)f.src='https://www.youtube.com/embed/'+v.yt+'?enablejsapi=1&playsinline=1&start='+Math.floor(t0)+'&origin='+encodeURIComponent(location.origin);
@@ -396,10 +400,9 @@ function video(v,start,opts={}){keepAwake();const t0=start??v.last??0;let time=t
   const addShot=(data,when)=>shotEditor(data,clock(when),out=>{const id=add({type:'file',name:'video picture',data:out}).id,tag='['+clock(when)+']',lines=notes.value?notes.value.split('\n'):[],i=lines.findLastIndex(l=>l.trim().startsWith(tag));
     if(i<0)lines.push(tag+' ![]('+id+')');else lines[i]+=' ![]('+id+')';setEdit(false);setNotes(lines.join('\n'))});
   const choose=()=>{const when=Math.floor(time);cmd('pauseVideo');h('input',{type:'file',accept:'image/*',onchange:async e=>{const x=e.target.files[0];if(x)addShot(await read(x),when)}}).click()};
-  const capture=async()=>{const when=Math.floor(time);cmd('pauseVideo');try{addShot(await grabScreen(),when)}catch(e){if(e.name!=='NotAllowedError')alert('Could not capture the screen: '+e.message)}};
-  // PC: a capture icon beside the picture icon. Phones and tablets cannot capture, so they only pick a picture.
-  const canGrab=!!navigator.mediaDevices?.getDisplayMedia&&!matchMedia('(pointer:coarse)').matches;
-  const picBtns=[canGrab&&I('capture','Capture screen ('+keyLabel(bind('vshot'))+', or Alt+S while typing)',capture),I(canGrab?'image':'camera','Add a picture at this moment ('+keyLabel(bind('vpic'))+', or Alt+P while typing)',choose)].filter(Boolean);picBtns.forEach(x=>x.classList.add('vpic'));
+  // a picture is pasted (Ctrl+V after your system's screenshot) or chosen
+  const pasted=data=>{cmd('pauseVideo');addShot(data,Math.floor(time))},pasteBtn=I('paste','Paste a picture (Ctrl+V)',pasteInto(pasted));pasteBtn.classList.add('pastebtn');pasteBtn.takePic=pasted;
+  const picBtns=[pasteBtn,I(matchMedia('(pointer:coarse)').matches?'camera':'image','Add a picture at this moment ('+keyLabel(bind('vpic'))+', or Alt+P while typing)',choose)];picBtns.forEach(x=>x.classList.add('vpic'));
   const list=()=>{const rows=parse();nowAt=undefined;stamps.replaceChildren(...(rows.length?rows.map(r=>{const el=h('div',{className:'vrow',onclick:()=>{if(r.at!=null)seek(r.at)}},r.at!=null?B(r.label,()=>seek(r.at),'vtime'):h('span'),vtext(r));if(r.at!=null)el.dataset.at=r.at;return el}):[h('small',{className:'vnone',textContent:'No notes yet.'})]));mark()};
   // highlight the portion being played: the last note (and card) at or before the current moment
   const mark=()=>{const t=Math.floor(time);for(const [wrap,sel] of [[stamps,'.vrow[data-at]'],[cards,'.item[data-at]']]){if(!wrap)continue;const rows=[...wrap.querySelectorAll(sel)];let on=null;rows.forEach(r=>{if(+r.dataset.at<=t&&(!on||+r.dataset.at>=+on.dataset.at))on=r});
@@ -422,7 +425,8 @@ function video(v,start,opts={}){keepAwake();const t0=start??v.last??0;let time=t
   const cb=I('panel','Notes and cards',()=>{if(th){pane.classList.toggle('shut');cb.classList.toggle('go',!pane.classList.contains('shut'));catchSync()}else{pane.hidden=!pane.hidden;cb.classList.toggle('go',!pane.hidden)}}),outside=e=>{if(th&&!pane.classList.contains('shut')&&!pane.contains(e.target)&&!cb.contains(e.target)&&!e.target.closest?.('dialog'))closePane()};document.addEventListener('pointerdown',outside,true);cb.classList.add('go');
   const rates=[.75,1,1.25,1.5,2];let rate=1,loop=null,lt=null;
   let th=false;const vc=h('div',{className:'vcatch',hidden:true,onpointerdown:()=>closePane()});const catchSync=()=>{vc.hidden=!(th&&!pane.classList.contains('shut'))};
-  const setTheater=on=>{th=on;document.body.classList.toggle('vtheater',on);thB.classList.toggle('go',on);if(on){pane.hidden=false;pane.classList.add('shut');cb.classList.remove('go');document.documentElement.requestFullscreen?.().catch(()=>{})}else{pane.classList.remove('shut');pane.hidden=false;cb.classList.add('go');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catchSync()},
+  const dot=h('button',{className:'vdot',title:'Show buttons',ariaLabel:'Show buttons',textContent:'⋯',onclick:()=>peekUI(true)});
+  const setTheater=on=>{th=on;peekUI(on);document.body.classList.toggle('vtheater',on);thB.classList.toggle('go',on);if(on){pane.hidden=false;pane.classList.add('shut');cb.classList.remove('go');document.documentElement.requestFullscreen?.().catch(()=>{})}else{pane.classList.remove('shut');pane.hidden=false;cb.classList.add('go');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catchSync()},
     thB=I('maximize','Full screen',()=>setTheater(!th)),onFs=()=>{if(!document.fullscreenElement&&th)setTheater(false)};document.addEventListener('fullscreenchange',onFs);
   const head=tools(v,[(x=>{x.classList.add('vcard');x.append(h('span',{textContent:'Card'}));return x})(I('plus','Card at this moment',()=>{cmd('pauseVideo');if(th)closePane();else{pane.hidden=false;cb.classList.add('go')}showTab('cards');cards.afterSave=()=>cmd('playVideo');cards.newCard('basic')})),cb,thB],()=>[
     {short:'Speed '+rate+'×',icon:'play',label:'Playback speed: '+rate+'×',fn:()=>{rate=rates[(rates.indexOf(rate)+1)%rates.length];cmd('setPlaybackRate',[rate])}},
@@ -432,26 +436,26 @@ function video(v,start,opts={}){keepAwake();const t0=start??v.last??0;let time=t
   const poster=h('img',{src:'https://i.ytimg.com/vi/'+v.yt+'/hqdefault.jpg',alt:'',onerror:e=>e.target.remove()}),vf=h('div',{className:'vframe'},poster,h('i',{className:'vspin'}),f),prevLoad=f.onload;f.onload=()=>{prevLoad?.();setTimeout(()=>vf.classList.add('ready'),250)};setTimeout(()=>vf.classList.add('ready'),6000);
   head.classList.add('vhead');
   show(head,h('div',{className:'split vsplit'},h('div',{className:'vmain'},h('h2',{textContent:v.title}),vf,warn),pane));
-  pane.before(vc);
+  pane.before(vc);vc.before(dot);
   // keys on a computer: card, note, full screen, panel, play, seek, speed, loop, picture
   const openPane=()=>{if(th){pane.classList.remove('shut');cb.classList.add('go');catchSync()}else{pane.hidden=false;cb.classList.add('go')}},
     speed=d=>{rate=rates[Math.max(0,Math.min(rates.length-1,rates.indexOf(rate)+d))];cmd('setPlaybackRate',[rate]);toast(rate+'×')},
     toast=t=>{const el=h('div',{className:'vtoast',textContent:t});(document.fullscreenElement?document.body:vf).append(el);setTimeout(()=>el.remove(),900)},
     loopIt=()=>{if(loop){clearInterval(lt);loop=null;return toast('Loop off')}const b=time;loop={a:Math.max(0,b-10),b};seek(loop.a);lt=setInterval(()=>{if(time>=loop.b)seek(loop.a)},400);toast('Loop on')},
     keys=e=>{
-      // Alt+S and Alt+P also work while typing a note
-      if(e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.repeat&&!$('dialog[open]')&&['KeyS','KeyP'].includes(e.code)){e.preventDefault();return e.code==='KeyS'&&canGrab?capture():choose()}
+      // Alt+P also works while typing a note
+      if(e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.repeat&&!$('dialog[open]')&&e.code==='KeyP'){e.preventDefault();return choose()}
       if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable="true"]')||$('dialog[open]'))return;
       const k=keyName(e),jumpBy=d=>{time=Math.max(0,time+d);cmd('seekTo',[time,true]);tick();toast((d>0?'+':'−')+Math.abs(d)+' s')},
         act={vcard:()=>head.querySelector('.vcard').click(),vnote:()=>{openPane();showTab('notes');addBtn.click()},vfull:()=>setTheater(!th),vpanel:()=>cb.click(),
           vplay:()=>{playing=!playing;cmd(playing?'playVideo':'pauseVideo')},vback:()=>jumpBy(-5),vfwd:()=>jumpBy(5),vback10:()=>jumpBy(-10),vfwd10:()=>jumpBy(10),
-          vslow:()=>speed(-1),vfast:()=>speed(1),vloop:loopIt,vshot:canGrab?capture:choose,vpic:choose},
+          vslow:()=>speed(-1),vfast:()=>speed(1),vloop:loopIt,vpic:choose},
         id=Object.keys(act).find(i=>bind(i)===k)||(k==='k'?'vplay':null);
       if(id&&!(e.repeat&&!/^(vback|vfwd)/.test(id))){e.preventDefault();act[id]()}},
     // a click on the video hands the keyboard to YouTube; take it back so the keys keep working
     giveBack=()=>setTimeout(()=>{if(document.activeElement===f){f.blur();window.focus()}},400);
   document.addEventListener('keydown',keys);addEventListener('blur',giveBack);
-  addEventListener('message',on);if(opts.theater)setTimeout(()=>setTheater(true),0);cleanup=()=>{vc.remove();document.removeEventListener('keydown',keys);removeEventListener('blur',giveBack);removeEventListener('message',on);clearInterval(lt);document.removeEventListener('pointerdown',outside,true);document.removeEventListener('fullscreenchange',onFs);document.body.classList.remove('vtheater');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}}
+  addEventListener('message',on);if(opts.theater)setTimeout(()=>setTheater(true),0);cleanup=()=>{vc.remove();document.removeEventListener('keydown',keys);removeEventListener('blur',giveBack);removeEventListener('message',on);clearInterval(lt);document.removeEventListener('pointerdown',outside,true);document.removeEventListener('fullscreenchange',onFs);document.body.classList.remove('vtheater','showui');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}}
 // drag to draw boxes (stored as fractions); tap a box to remove it
 function boxes(wrap,list,on,changed){const paint=()=>{wrap.querySelectorAll('.box').forEach(x=>x.remove());list().forEach(r=>{const d=h('div',{className:'box',onpointerdown:e=>{if(!on())return;e.stopPropagation();if(confirm('Remove this box?')){changed(r,true);paint()}}});
   Object.assign(d.style,{left:r.x*100+'%',top:r.y*100+'%',width:r.w*100+'%',height:r.h*100+'%'});wrap.append(d)})};
@@ -466,7 +470,7 @@ function editCard(c,folder='',img,more={}){let sw;const d=c?structuredClone(c):{
   const tagIn=h('input',{className:'edtags',placeholder:'Tags, separated by spaces',value:(d.tags||[]).join(' '),oninput:e=>{d.tags=e.target.value.split(/\s+/).filter(Boolean)}});
   function draw(){const k=d.kind;if(k!=='image'){const front=field('front',k==='cloze'?'Type the text, select words, then tap New cloze':'');
       return body.replaceChildren(...[richBar(k==='cloze'&&clozeBar(front,v=>d.front=v)),sec(k==='cloze'?'Text':k==='reverse'?'Front (and back)':'Front',front),sec(k==='cloze'||k==='image'?'Extra':'Back',k==='choice'?choiceEditor(d.back,v=>d.back=v):field('back','')),sec('Tags',tagIn)].filter(Boolean))}
-    const src=pic||items.get(d.src)?.data;body.replaceChildren(...[sec('Image',bar(B('Choose image',()=>pickImage(data=>{pic=data;d.boxes=[];draw()})),shotButton(out=>{pic=out;d.boxes=[];draw()}),h('small',{textContent:'Drag over each label to hide it'})),src&&occluder(src,()=>d.boxes)),sec('Title',field('front','Question or title')),sec('Tags',tagIn)].filter(Boolean))}
+    const src=pic||items.get(d.src)?.data;body.replaceChildren(...[sec('Image',bar(B('Choose image',()=>pickImage(data=>{pic=data;d.boxes=[];draw()})),pasteButton(out=>{pic=out;d.boxes=[];draw()},src),h('small',{textContent:'Drag over each label to hide it'})),src&&occluder(src,()=>d.boxes)),sec('Title',field('front','Question or title')),sec('Tags',tagIn)].filter(Boolean))}
   const done=add_=>{if(d.kind==='choice'&&!choiceOk(d.back))return;if(d.kind==='image'?!d.boxes.length||!(pic||d.src):!d.front.trim())return alert('Add the front, or an image with at least one box.');
     if(d.kind==='image'&&pic)d.src=add({type:'file',name:'card image',data:pic}).id;d.folder||=deckFor();
     if(c){if(d.kind!==(c.kind||'basic'))carrySchedule(d,keysOf(c)[0]);save(d,1);return cardList(d.folder)}
@@ -623,7 +627,11 @@ async function reader(p,focus){keepAwake();p.ann||=[];let landed=false;show(h('p
       h('button',{className:'rsdone',textContent:'Close',onclick:close})))};
   const head=tools(p,[num,I('panel','Annotations, cards and bookmarks',()=>readPanel('notes')),I('bookmark','Add bookmark',()=>markDlg()),I('sliders','PDF settings',settings)],()=>[{short:'Find',icon:'search',label:'Find in document',fn:find},
     {short:'Read aloud',icon:'volume',label:'Read aloud',fn:async()=>{if(speechSynthesis.speaking)return speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(await text(cur)))}},{short:'Occlude',icon:'occlude',label:'Image occlusion from this page',fn:()=>occludeCrop()}]);
-  box.append(head,panel,split);autoHide(head,pages);pagePill(box,num);pages.style.filter='brightness('+(p.bright||100)/100+')';
+  box.append(head,panel,split);autoHide(head,pages);pagePill(box,num);fsTap(pages);
+  // when the width changes (full screen), keep the place and draw the pages sharp again
+  let wide=0,spot=0;pages.addEventListener('scroll',()=>{const w=wraps[cur-1];if(w&&pages.clientWidth===wide)spot=(pages.scrollTop-w.offsetTop)/(w.offsetHeight||1)},{passive:true});
+  if(window.ResizeObserver)new ResizeObserver(()=>{const now=pages.clientWidth;if(!now||now===wide)return;const was=wide;wide=now;if(!was||Math.abs(now-was)<40)return;const w=wraps[cur-1];if(w&&p.flip!=='h')pages.scrollTop=w.offsetTop+spot*w.offsetHeight;rerender()}).observe(pages);
+  pages.style.filter='brightness('+(p.bright||100)/100+')';
   const act=fn=>()=>{const{range,...x}=sel;getSelection().removeAllRanges();selbar.hidden=true;fn(x)};
   const sbi=(icon,label,fn)=>h('button',{className:'sbi',onclick:fn},ico(icon,20),h('span',{textContent:label}));
   const had=hadBtn(()=>{const ids=had.ids;getSelection().removeAllRanges();selbar.hidden=true;openSide(null,ids)});
@@ -797,14 +805,14 @@ function swipes(el){if(!el)return;let from;
 // [id, what it does, default key]; only changed ones are stored, and they sync like other settings
 const KEYSETS=[['Review',[['edit','Edit card','e'],['suspend','Suspend card','@']]],
   ['Go to',[['add','Add card','a'],['browse','Browse cards','b'],['decks','Decks','d'],['stats','Statistics','t'],['studyAll','Review all (on Decks)','s'],['sync','Sync','y']]],
-  ['Video',[['vcard','Card at this moment','a'],['vnote','Note at this moment','n'],['vfull','Full screen','f'],['vpanel','Notes and cards','c'],['vplay','Play or pause',' '],['vback','Back 5 seconds','ArrowLeft'],['vfwd','Forward 5 seconds','ArrowRight'],['vback10','Back 10 seconds','j'],['vfwd10','Forward 10 seconds','l'],['vslow','Slower','['],['vfast','Faster',']'],['vloop','Loop last 10 seconds','r'],['vshot','Screenshot','s'],['vpic','Add a picture','p']]],
+  ['Video',[['vcard','Card at this moment','a'],['vnote','Note at this moment','n'],['vfull','Full screen','f'],['vpanel','Notes and cards','c'],['vplay','Play or pause',' '],['vback','Back 5 seconds','ArrowLeft'],['vfwd','Forward 5 seconds','ArrowRight'],['vback10','Back 10 seconds','j'],['vfwd10','Forward 10 seconds','l'],['vslow','Slower','['],['vfast','Faster',']'],['vloop','Loop last 10 seconds','r'],['vpic','Add a picture','p']]],
   ['Reading',[['link','Card from selected text','l'],['quick','Instant cloze of selection','c'],['nlink','Link selection to a note','n']]],
   ['Writing (inside a text box)',[['x_bold','Bold','Ctrl+KeyB'],['x_italic','Italic','Ctrl+KeyI'],['x_underline','Underline','Ctrl+KeyU'],['x_highlight','Highlight','Ctrl+Shift+KeyH'],['x_cloze','Cloze (new number)','Ctrl+Shift+KeyC'],['x_same','Cloze (same number)','Ctrl+Alt+Shift+KeyC'],
     ['x_sup','Superscript','Ctrl+Shift+Equal'],['x_sub','Subscript','Ctrl+Equal'],['x_strike','Strikethrough','Alt+Shift+Digit5'],['x_clear','Remove formatting','Ctrl+KeyR'],['x_color','Text colour','F7'],['x_hcolor','Highlight colour','F8'],
     ['x_bullets','Bulleted list','Ctrl+Comma'],['x_numbers','Numbered list','Ctrl+Period'],['x_checkbox','Checkbox','Alt+Shift+KeyX'],['x_quote','Quote','Ctrl+Shift+Period'],['x_indent','Indent','Ctrl+BracketRight'],['x_outdent','Outdent','Ctrl+BracketLeft'],
     ['x_attach','Attach picture or sound','F3'],['x_record','Record audio','F5'],['x_math','Maths','Ctrl+KeyM'],['x_code','Inline code','Ctrl+Backquote'],['x_codeblock','Code block','Ctrl+Shift+Backquote'],['x_link','Link','Ctrl+Shift+KeyL'],['x_unlink','Remove link','Alt+Shift+KeyU'],
     ['x_line','Horizontal line','Alt+Shift+Minus'],['x_abbr','Abbreviation','Alt+Shift+KeyA'],['x_left','Align left','Alt+Shift+KeyL'],['x_center','Align centre','Alt+Shift+KeyE'],['x_right','Align right','Alt+Shift+KeyR'],['x_justify','Justify','Alt+Shift+KeyJ'],['x_preview','Preview / reading mode','Ctrl+KeyP']]]];
-const FIXEDKEYS=[['Undo rating','Ctrl+Z'],['Delete card','Ctrl+Delete'],['Save card','Ctrl+Enter'],['Search','Ctrl+K'],['Card type after selecting','1 2 3 4'],['Card from selection while typing','Alt+L'],['Screenshot while typing a note','Alt+S'],['Picture while typing a note','Alt+P']];
+const FIXEDKEYS=[['Undo rating','Ctrl+Z'],['Delete card','Ctrl+Delete'],['Save card','Ctrl+Enter'],['Search','Ctrl+K'],['Card type after selecting','1 2 3 4'],['Card from selection while typing','Alt+L'],['Paste a picture','Ctrl+V'],['Picture while typing a note','Alt+P']];
 const keyName=e=>e.key.length===1?e.key.toLowerCase():e.key;
 const bind=id=>prefs('binds',{})[id]??KEYSETS.flatMap(g=>g[1]).find(x=>x[0]===id)[2];
 const EDITKEYS=KEYSETS[4][1];
@@ -845,6 +853,8 @@ addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='z'||e.repeat||e.altKey|
 const pastedPic=async f=>{const data=await read(f);if(f.size<6e5||f.type==='image/gif')return data;
   const img=new Image;img.src=data;await img.decode();const k=Math.min(1,1600/Math.max(img.width,img.height));return canvasOf(img,img.width*k,img.height*k,0,0,img.width,img.height).toDataURL('image/jpeg',.88)};
 document.addEventListener('paste',e=>{const cd=e.clipboardData,f=[...cd?.files||[]].find(x=>x.type.startsWith('image/'));if(!f||cd.getData('text/plain').trim())return;
+  const typing=e.target.closest?.('textarea.rt'),top=[...document.querySelectorAll('dialog[open]')].pop(),want=[...(top||document).querySelectorAll('.pastebtn')].find(b=>b.getClientRects().length);
+  if(want&&!(typing&&want.dataset.has)){e.preventDefault();pastedPic(f).then(want.takePic).catch(()=>alert('That picture could not be pasted.'));return}
   const ta=e.target.closest?.('textarea.rt'),ed=$('.sheet.ed'),occ=ed?.isConnected&&ed.takesImage?.()&&!$('dialog[open]');if(!ta&&!occ)return;e.preventDefault();
   pastedPic(f).then(data=>{if(occ)return ed.onImage(data);const id=add({type:'file',name:'pasted image',data}).id;insertAt(ta,'![]('+id+')')}).catch(()=>alert('That picture could not be pasted.'))});
 
@@ -1260,7 +1270,7 @@ async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p'
   const pageText=()=>pageNow()+' / '+total(),lbl=pc=>unit+' '+(Math.round(pc/100*(total()-1))+1);
   const goPage=n=>{n=Math.min(total(),Math.max(1,n));if(p.fmt==='pptx'&&slides().length)slides()[n-1].scrollIntoView();else doc.scrollingElement.scrollTop=(n-1)*vh()};
   const openSide=(pre,only)=>readPanel('cards',{pre,only,pop:true});
-  const useShot=title=>menuDialog(title,[{icon:'image',label:'Use a screenshot',fn:()=>pickImage(data=>occlude({data,from:p,at:pct(),pic:'shot:'+Date.now(),front:nameOf(p)}))}]);
+  const useShot=title=>{const take=data=>occlude({data,from:p,at:pct(),pic:'shot:'+Date.now(),front:nameOf(p)});menuDialog(title,[{icon:'paste',label:'Paste a screenshot',fn:pasteInto(d=>shotEditor(d,'Pasted picture',take))},{icon:'image',label:'Choose image',fn:()=>pickImage(take)}])};
   const occludeImg=async im=>{try{const src=im.tagName==='VIDEO'?im.poster:im.currentSrc||im.src;let data=src;if(!src.startsWith('data:')){const r=await fetch(src);if(!r.ok)throw 0;const blob=await r.blob();if(!blob.type.startsWith('image'))throw 0;data=await read(blob)}
     occlude({data,from:p,at:pct(),pic:'doc:'+src.length+':'+src.slice(-60),front:nameOf(p)})}catch{useShot('This picture could not be read')}};
   // the biggest picture now on screen
@@ -1311,7 +1321,7 @@ async function webreader(p,focus){keepAwake();p.ann||=[];p.marks||=[];show(h('p'
   const split=h('div',{className:'split fill'},h('div',{className:'webwrap'},frame));box.append(head,panel,selbar,split);show(box);
   frame.onload=()=>{doc=frame.contentDocument;win=frame.contentWindow;style=doc.createElement('style');doc.head.append(style);skin();repaint();
     doc.addEventListener('keydown',e=>{if(e.code)hasKeys();cardKeys(e)});doc.addEventListener('selectionchange',picked);doc.addEventListener('scroll',()=>{const n=pct();num.textContent=pageText();if(p.last!==n){p.last=n;save(p)}},{passive:true});
-    doc.addEventListener('click',e=>{const nl=e.target.closest?.('mark[data-link]');if(nl){e.preventDefault();return peekLink(p,nl.dataset.link,repaint)}const m=e.target.closest?.('mark[data-ann]');if(m){e.preventDefault();const a=p.ann.find(x=>x.id===m.dataset.ann);if(a)return openSide(null,a.id)}
+    fsTap(doc);doc.addEventListener('click',e=>{const nl=e.target.closest?.('mark[data-link]');if(nl){e.preventDefault();return peekLink(p,nl.dataset.link,repaint)}const m=e.target.closest?.('mark[data-ann]');if(m){e.preventDefault();const a=p.ann.find(x=>x.id===m.dataset.ann);if(a)return openSide(null,a.id)}
       const im=e.target.closest?.('img,video[poster]');if(im&&im.getBoundingClientRect().width>60&&!panel.firstChild){e.preventDefault();return menuDialog('',[{icon:'occlude',label:'Image occlusion',fn:()=>occludeImg(im)}])}
       const l=e.target.closest?.('a[href]');if(l){e.preventDefault();const href=l.getAttribute('href')||'';if(href.startsWith('#'))doc.getElementById(href.slice(1))?.scrollIntoView();else if(/^https?:/.test(l.href))window.open(l.href,'_blank','noopener')}});
     setTimeout(()=>{jump(focus?.at??p.last??0);if(focus?.find){const s_=focus.slide!=null?slides()[focus.slide]:null;s_?.scrollIntoView();findBar(box,focus.find,{roots:()=>[doc.body],list:async q=>rangesIn(doc.body,q),first:l=>s_?l.findIndex(r=>s_.contains(r.startContainer)):0,show:async r=>r})}if(focus?.sec!=null)doc.querySelectorAll('h1,h2,h3')[focus.sec]?.scrollIntoView();if(focus?.link)doc.querySelector('mark[data-link="'+focus.link+'"]')?.scrollIntoView({block:'center'});if(focus?.quote&&!focus.find){let m=focus.mark&&doc.querySelector('mark[data-ann="'+focus.mark+'"]');if(!m){markAll(doc.body,[{id:'jump',text:focus.quote}]);m=doc.querySelector('mark[data-ann="jump"]')}
@@ -2235,7 +2245,8 @@ function drawing(it){it.objs||=[];it.view||={x:0,y:0,z:1};keepAwake();
     {icon:'play',label:'YouTube video from a time',fn:()=>menuDialog('Video',[{icon:'external',label:'Paste a YouTube link',fn:()=>askText('YouTube link','https://',u=>{const id=ytId(u);if(!id)return alert('That is not a YouTube link.');const t=String(u).match(/[?&]t=(\d+)/);startAsk(id,'',t?+t[1]:0,'',v=>place({k:'embed',kind:'video',w:420,h:270,...v}))},false)},
       ...live('video').slice(0,30).map(v=>({icon:'play',label:(v.title||'Video').slice(0,40),fn:()=>startAsk(v.yt,v.title,0,v.id,x=>place({k:'embed',kind:'video',w:420,h:270,...x}))}))])},
     {icon:'external',label:'Link',fn:()=>askText('Web address','https://',u=>{if(!/^https?:\/\//i.test(u))u='https://'+u;place({k:'embed',kind:'link',url:u,w:230,h:64})},false)},
-    {icon:'image',label:'Picture',fn:()=>pickImage(async(data,f)=>{const fi=add({type:'file',name:f.name,data}),im=new Image;im.src=data;await im.decode?.().catch(()=>{});const r=Math.min(1,320/(im.naturalWidth||320));place({k:'image',ref:fi.id,w:(im.naturalWidth||320)*r,h:(im.naturalHeight||240)*r})})}]);
+    {icon:'image',label:'Picture',fn:()=>pickImage(putPic)},{icon:'paste',label:'Paste picture',fn:pasteInto(d=>putPic(d,{name:'pasted picture'}))}]);
+  async function putPic(data,f){const fi=add({type:'file',name:f.name,data}),im=new Image;im.src=data;await im.decode?.().catch(()=>{});const r=Math.min(1,320/(im.naturalWidth||320));place({k:'image',ref:fi.id,w:(im.naturalWidth||320)*r,h:(im.naturalHeight||240)*r})}
   // toolbars
   const TL=[['dhand','Move canvas (H)','hand'],['dsel','Select (V)','select'],['drect','Rectangle (R)','rect'],['ddiamond','Diamond (D)','diamond'],['dcircle','Ellipse (O)','ellipse'],['darrow','Arrow (A)','arrow'],['dline','Line (L)','line'],['pen','Pen (P)','pen'],['dtext','Text (T)','text'],['file','Sticky note (N)','sticky'],['eraser','Eraser (E)','eraser']];
   const tl=TL.map(([ic,lb,k])=>{const b=I(ic,lb,()=>{tool=k;PS('dtool',k);if(k!=='select')sel=null;mark();redraw()});b.dataset.tool=k;return b});
@@ -2260,6 +2271,8 @@ function drawing(it){it.objs||=[];it.view||={x:0,y:0,z:1};keepAwake();
   const box=h('div',{className:'reader drawsheet'},tools(it,[name],()=>[{icon:'dfit',label:'Fit drawing to screen',fn:fitAll},{icon:'trash',label:'Clear drawing',fn:()=>{if(objs.length&&confirm('Erase everything in this drawing?')){hist.push({del:objs.map((o,i)=>[i,o]).reverse()});objs.length=0;sel=null;redo.length=0;save(it);redraw();syncUi()}}}]),
     h('div',{className:'dwrap'},cv,liveBox,h('div',{className:'dtop'},...tl,h('i',{className:'dsep'}),ad,fsB)),
     h('div',{className:'dtools'},un,re,I('zoom-out','Zoom out',()=>{const r=cv.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,1/1.25)}),I('zoom-in','Zoom in',()=>{const r=cv.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,1.25)}),I('dfit','Fit',fitAll),h('i',{className:'dsep'}),...dots,fb,wb,h('i',{className:'dsep'}),openB,editB,playB,fullB,dup,front,del));
+  // where Ctrl+V puts a picture on the board
+  const sink=h('span',{className:'pastebtn pastesink'});sink.takePic=d=>putPic(d,{name:'pasted picture'});box.append(sink);
   show(box);cleanup=()=>{document.removeEventListener('keydown',key);window.removeEventListener('kintsu-draw',onImg);document.removeEventListener('fullscreenchange',onFs);document.body.classList.remove('focus');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};mark();if(window.ResizeObserver)new ResizeObserver(fit).observe(cv);requestAnimationFrame(()=>{fit();if(objs.length&&V.z===1&&!V.x&&!V.y)fitAll()})}
 // ---- Tasks: Inbox / Today / Upcoming / All, overdue, time, duration, project, priority, labels, subtasks, notes, focus timer
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');

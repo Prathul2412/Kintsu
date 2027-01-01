@@ -1,9 +1,17 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v169` → `kintsu-v170`) and name the zip with the same number.
+(e.g. `kintsu-v171` → `kintsu-v172`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v171
+- Full screen fills the whole screen for PDFs, web/Word/PowerPoint pages and videos.
+- Buttons appear when you click the page (on video: the faint corner button) and fade again.
+
+## v170
+- Removed the in-app screenshot (card windows and video notes; Alt+S too).
+- Paste a picture instead: Ctrl+V, or a Paste button, wherever pictures can be added.
 
 ## v169
 - Video card window: Image occlusion is now in the card type list. On PC it captures the screen for you to crop.
