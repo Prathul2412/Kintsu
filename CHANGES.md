@@ -1,9 +1,15 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v188` → `kintsu-v189`) and name the zip with the same number.
+(e.g. `kintsu-v190` → `kintsu-v191`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v190
+- PDF, Word, PowerPoint and web pages: tapping a highlight's text in the Cards panel scrolls to it and flashes it, like in Papers.
+
+## v189
+- Papers: tapping a highlight in the Cards panel now scrolls the Paper to it and flashes it.
 
 ## v188
 - Tapping a shaded area whose card is an occlusion now shows the icon as "Edit occlusion", including ones made from highlighted text. Cropped areas without one still offer "Occlude this part"; plain text selections don't (use Cloze).
