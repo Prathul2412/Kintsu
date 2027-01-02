@@ -1,9 +1,15 @@
 # Kintsu changes
 
 Newest first. **Rule for every update:** add a new entry here, bump `APP_VERSION` (top of `app.js`) and the cache name in `sw.js` together
-(e.g. `kintsu-v190` → `kintsu-v191`) and name the zip with the same number.
+(e.g. `kintsu-v192` → `kintsu-v193`) and name the zip with the same number.
 If a chat is ever lost, give Claude this file together with the zip.
 Before uploading, check that `sw.js` is not empty (it should be about 650 bytes).
+
+## v192
+- A table selected in a Paper keeps its rows when made into a card.
+
+## v191
+- Bold italic (`***text***`) no longer shows stray `*` marks, including in table headers.
 
 ## v190
 - PDF, Word, PowerPoint and web pages: tapping a highlight's text in the Cards panel scrolls to it and flashes it, like in Papers.

@@ -1,4 +1,4 @@
-const APP_VERSION=190;
+const APP_VERSION=192;
 const $=s=>document.querySelector(s),main=$('main');
 const h=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.flat(Infinity).filter(x=>x||x===0));return e};
 const B=(t,fn,cls='')=>{const b=h('button',{textContent:t,onclick:fn,className:cls}),k=/^(Save|Save changes)$/.test(t)?'check':/^(Close|Cancel|Dismiss)$/.test(t)?'x':'';
@@ -226,7 +226,8 @@ function note(p,from){p.ann||=[];if(p.md==null){p.md=toMd(p.blocks||[]);p.blocks
       return[clean(v.slice(ls,a).replace(/^\s*(?:#{1,6}\s+|>\s?|[-*+]\s+|\d+\\?\.\s+)+/,'')),clean(v.slice(a,b)),clean(v.slice(b,nl<0?v.length:nl))]}
     const g=getSelection(),r=g.rangeCount&&wholeWords(g.getRangeAt(0)).range;return r?around(blockOf(r),r):null};
   const picked=()=>{const ae=document.activeElement;let text='',raw='';if(ae&&ae.tagName==='TEXTAREA'&&ae.closest('.paper'))text=ae.value.slice(ae.selectionStart,ae.selectionEnd).trim();else{const g=getSelection();if(g.rangeCount&&!g.isCollapsed&&readView.contains(g.anchorNode)){const w=wholeWords(g.getRangeAt(0));raw=g.toString().trim();text=(w.head+g.toString()+w.tail).trim()}}
-    text=text.replace(/\s+/g,' ');sel=text.length>1?{text,raw}:null;selbar.hidden=!sel;if(!sel)return;keyHint(selbar.querySelector('.tocard'),ae?.tagName==='TEXTAREA');keyHint(selbar.querySelector('.toblank'),ae?.tagName==='TEXTAREA','quick');
+    // a selected table keeps one row a line, or it stops being a table on the card
+    text=/^[ \t]*\|.*\|[ \t]*$/m.test(text)&&text.includes('\n')?text.replace(/[ \t]+/g,' '):text.replace(/\s+/g,' ');sel=text.length>1?{text,raw}:null;selbar.hidden=!sel;if(!sel)return;keyHint(selbar.querySelector('.tocard'),ae?.tagName==='TEXTAREA');keyHint(selbar.querySelector('.toblank'),ae?.tagName==='TEXTAREA','quick');
     if(ae&&ae.tagName==='TEXTAREA')sel.pre=bare(ae.value.slice(0,ae.selectionStart)).slice(-24);else{const x=wholeWords(getSelection().getRangeAt(0)).range,b=document.createRange();b.setStart(readView,0);b.setEnd(x.startContainer,x.startOffset);sel.pre=bare(b.toString()).slice(-24)}
     let ids;if(ae&&ae.tagName==='TEXTAREA'){const hay=bare(ae.value),from=bare(ae.value.slice(0,ae.selectionStart)).length,to=from+bare(text).length;ids=carded(p).filter(a=>{const f=mdPos(ae.value,a.text,hay);if(f>1)return false;const i=Math.round(f*Math.max(1,hay.length));return i<to&&i+bare(a.text).length>from})}
     else{const r=getSelection().getRangeAt(0),hit=new Set([...readView.querySelectorAll('mark.pann')].filter(m=>touches(r,m)).map(m=>m.dataset.ann));ids=carded(p).filter(a=>hit.has(a.id))}
@@ -338,7 +339,7 @@ function markAll(root,list,cls='pann'){if(!list.length)return;const skip=/[*_`~#
     n.replaceWith(out)})}
 function side(src,now,jump,pre,repaint,only,snap,docs){const box=h('aside'),video=src.type==='video';repaint||=()=>{};
   const mine=()=>live('card').filter(c=>c.ref===src.id&&(!only||[].concat(only).some(k=>k===c.mark||k===c.id))).sort((a,b)=>(a.at??1e9)-(b.at??1e9));
-  const flat=t=>String(t||'').replace(/([^\n])[ \t]*\r?\n(?!\r?\n)[ \t]*/g,'$1 '),blank=kind=>({kind,front:kind==='cloze'?flat(pre?.text):'',back:kind==='cloze'?'':flat(pre?.text),boxes:[],stamp:true,folder:src.deck||''});
+  const flat=t=>String(t||'').replace(/([^\n|])[ \t]*\r?\n(?!\r?\n|[ \t]*\|)[ \t]*/g,'$1 '),blank=kind=>({kind,front:kind==='cloze'?flat(pre?.text):'',back:kind==='cloze'?'':flat(pre?.text),boxes:[],stamp:true,folder:src.deck||''});
   // the icon for the shaded part now shown: edits its occlusion, or makes one from an area a card was cut from (text has Cloze)
   const occBtn=()=>{const list=mine(),old=list.find(c=>c.kind==='image'),c=old||list.find(c=>!c.mark&&c.rects?.length&&c.at!=null&&c.rects[0].w*c.rects[0].h<.85);
     if(!c)return null;
@@ -1319,7 +1320,7 @@ const PATS=[[/\[([^\]]+)\]\(#([^)\s]*)\)/,m=>h('a',{className:'hl',href:'#',oncl
   [/\$([^$\n]+)\$/,m=>math(m[1])],[/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/,m=>h('a',{href:m[2],target:'_blank',rel:'noopener',onclick:e=>e.stopPropagation()},inline(m[1]))],
   [/\{c:(#[0-9a-fA-F]{3,8})\|([^}]+)\}/,m=>{const e=h('span',{},inline(m[2]));e.style.color=m[1];return e}],[/\{h:(#[0-9a-fA-F]{3,8})\|([^}]+)\}/,m=>{const e=h('mark',{},inline(m[2]));e.style.background=m[1];return e}],
   [/\{abbr:([^|}]+)\|([^}]+)\}/,m=>h('abbr',{title:m[2]},inline(m[1]))],[/\{cl\|([^}]*)\}/,span('span')&&(m=>h('span',{className:'cloze'},inline(m[1])))],
-  [/\*\*(.+?)\*\*/,span('b')],[/__(.+?)__/,span('u')],[/~~(.+?)~~/,span('s')],[/==(.+?)==/,span('mark')],[/`([^`]+)`/,m=>h('code',{textContent:m[1]})],[/\^([^^\n]+)\^/,span('sup')],[/~([^~\n]+)~/,span('sub')],[/\*([^*\n]+)\*/,span('i')]];
+  [/\*\*\*(?!\s)(.+?)\*\*\*/,m=>h('b',{},h('i',{},inline(m[1])))],[/\*\*(.+?)\*\*/,span('b')],[/__(.+?)__/,span('u')],[/~~(.+?)~~/,span('s')],[/==(.+?)==/,span('mark')],[/`([^`]+)`/,m=>h('code',{textContent:m[1]})],[/\^([^^\n]+)\^/,span('sup')],[/~([^~\n]+)~/,span('sub')],[/\*([^*\n]+)\*/,span('i')]];
 function inline(t){const out=[];while(t){let best,at=1e9;for(const p of PATS){const m=p[0].exec(t);if(m&&m.index<at){best=[m,p[1]];at=m.index}}
   if(!best){out.push(t);break}if(at)out.push(t.slice(0,at));out.push(best[1](best[0]));t=t.slice(at+best[0][0].length)}return out}
 function richNodes(text){const out=[];let code,list;
